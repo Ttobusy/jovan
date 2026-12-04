@@ -81,3 +81,31 @@ create policy "Vendors can update payment details on their own stores"
         and s.owner_id = (select auth.uid())
     )
   );
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'jovan-store-images',
+  'jovan-store-images',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Anyone can view JOVAN store images" on storage.objects;
+create policy "Anyone can view JOVAN store images"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'jovan-store-images');
+
+drop policy if exists "Vendors can upload their own JOVAN store images" on storage.objects;
+create policy "Vendors can upload their own JOVAN store images"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'jovan-store-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );

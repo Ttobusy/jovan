@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const J = window.Jovan, K = J.KEYS;
+  const STORE_IMAGE_BUCKET = "jovan-store-images";
   let sharedStoreCache = [];
   let sharedStoreLoad = Promise.resolve();
   function publicStores() {
@@ -48,24 +49,28 @@
     if (!authenticatedUser || authenticatedUser.id !== store.ownerId) {
       throw new Error("Sign in to your Supabase vendor account to publish this store for everyone.");
     }
+    const publishableStore = await externalizeStoreImages(store, J.currentUser());
     const timestamp = new Date().toISOString();
     const storeResult = await client.from("jovan_public_stores").upsert({
-      store_id: store.id,
+      store_id: publishableStore.id,
       owner_id: authenticatedUser.id,
-      store_data: publicStoreData(store),
-      created_at: store.createdAt || timestamp,
+      store_data: publicStoreData(publishableStore),
+      created_at: publishableStore.createdAt || timestamp,
       updated_at: timestamp
     }, { onConflict: "store_id" });
     if (storeResult.error) throw storeResult.error;
     const paymentResult = await client.from("jovan_store_payment_details").upsert({
-      store_id: store.id,
+      store_id: publishableStore.id,
       owner_id: authenticatedUser.id,
-      bank_name: String(store.bankName || ""),
-      account_name: String(store.accountName || ""),
-      account_number: String(store.accountNumber || "")
+      bank_name: String(publishableStore.bankName || ""),
+      account_name: String(publishableStore.accountName || ""),
+      account_number: String(publishableStore.accountNumber || "")
     }, { onConflict: "store_id" });
-    if (paymentResult.error) throw paymentResult.error;
-    const sharedStore = Object.assign({}, store);
+    if (paymentResult.error) {
+      console.error("Could not sync private vendor payment details:", paymentResult.error.message);
+      J.toast("Your public store synced, but checkout details did not. Check Supabase payment-table access.", true);
+    }
+    const sharedStore = Object.assign({}, publishableStore);
     delete sharedStore.bankName;
     delete sharedStore.accountName;
     delete sharedStore.accountNumber;
@@ -73,6 +78,7 @@
     if (existingIndex >= 0) sharedStoreCache[existingIndex] = sharedStore;
     else sharedStoreCache.push(sharedStore);
     document.dispatchEvent(new CustomEvent("jovan:stores"));
+    return publishableStore;
   }
   async function loadSharedStores() {
     const supabase = await J.getSupabaseClient();
@@ -92,8 +98,11 @@
       const paymentResult = await supabase.from("jovan_store_payment_details")
         .select("store_id,bank_name,account_name,account_number")
         .eq("owner_id", authUser.id);
-      if (paymentResult.error) throw paymentResult.error;
-      const paymentDetails = new Map((paymentResult.data || []).map(function (item) {
+      if (paymentResult.error) {
+        console.error("Could not load private vendor payment details:", paymentResult.error.message);
+        J.toast("Your store loaded, but checkout details could not sync. Check Supabase payment-table access.", true);
+      }
+      const paymentDetails = new Map(((paymentResult.data || [])).map(function (item) {
         return [item.store_id, item];
       }));
       remoteStores.forEach(function (store) {
@@ -120,15 +129,14 @@
           return store.id === localStore.id && store.ownerId === authUser.id;
         });
         if (remoteIndex < 0) {
-          await publishSharedStore(localStore, supabase);
-          remoteStores.push(localStore);
+          const publishedStore = await publishSharedStore(localStore, supabase);
+          remoteStores.push(publishedStore);
           continue;
         }
         const localUpdatedAt = Date.parse(localStore.updatedAt || localStore.createdAt || "");
         const remoteUpdatedAt = Date.parse(remoteStores[remoteIndex].updatedAt || remoteStores[remoteIndex].createdAt || "");
         if (Number.isFinite(localUpdatedAt) && localUpdatedAt > remoteUpdatedAt) {
-          await publishSharedStore(localStore, supabase);
-          remoteStores[remoteIndex] = localStore;
+          remoteStores[remoteIndex] = await publishSharedStore(localStore, supabase);
         }
       }
     }
@@ -159,39 +167,122 @@
   }
   function optimizeImage(file) {
     return new Promise(function (resolve, reject) {
-      if (!file || ["image/jpeg", "image/png", "image/webp"].indexOf(file.type) < 0) { reject(new Error("Choose a JPG, PNG, or WebP image.")); return; }
-      if (file.size > 10 * 1024 * 1024) { reject(new Error("Choose an image smaller than 10 MB.")); return; }
-      const reader = new FileReader();
-      reader.onerror = function () { reject(new Error("Could not read the selected image.")); };
-      reader.onload = function () {
-        const image = new Image();
-        image.onerror = function () { reject(new Error("That image could not be opened.")); };
-        image.onload = function () {
-          let width = image.naturalWidth, height = image.naturalHeight;
-          const scale = Math.min(1, 1200 / Math.max(width, height));
-          width = Math.max(1, Math.round(width * scale));
-          height = Math.max(1, Math.round(height * scale));
-          const canvas = document.createElement("canvas");
-          const context = canvas.getContext("2d");
-          if (!context) { reject(new Error("Image processing is unavailable in this browser.")); return; }
-          let quality = 0.82, result = "";
-          for (let attempt = 0; attempt < 7; attempt += 1) {
-            canvas.width = width;
-            canvas.height = height;
-            context.clearRect(0, 0, width, height);
-            context.drawImage(image, 0, 0, width, height);
-            result = canvas.toDataURL("image/webp", quality);
-            if (result.length <= 650000) break;
-            if (quality > 0.62) quality -= 0.1;
-            else { width = Math.max(1, Math.round(width * 0.82)); height = Math.max(1, Math.round(height * 0.82)); }
-          }
-          if (result.length > 650000) { reject(new Error("This image is still too large after resizing. Choose a simpler image.")); return; }
-          resolve(result);
-        };
-        image.src = String(reader.result);
+      const extension = String(file && file.name || "").split(".").pop().toLowerCase();
+      const acceptedExtension = ["jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "gif", "bmp"].indexOf(extension) >= 0;
+      if (!file || (file.type && file.type.indexOf("image/") !== 0) || (!file.type && !acceptedExtension)) {
+        reject(new Error("Choose an image file such as JPG, PNG, WebP, or a photo from your phone."));
+        return;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        reject(new Error("Choose a photo smaller than 25 MB, or reduce its size before uploading."));
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.onerror = function () {
+        URL.revokeObjectURL(objectUrl);
+        const phoneFormat = /heic|heif/i.test((file.type || "") + " " + (file.name || ""));
+        reject(new Error(phoneFormat
+          ? "This browser could not read the HEIC photo. Export it as JPG and try again."
+          : "This browser could not open the selected image. Try a JPG or PNG."));
       };
-      reader.readAsDataURL(file);
+      image.onload = function () {
+        URL.revokeObjectURL(objectUrl);
+        let width = image.naturalWidth, height = image.naturalHeight;
+        if (!width || !height) { reject(new Error("The selected image has invalid dimensions.")); return; }
+        const scale = Math.min(1, 1200 / Math.max(width, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) { reject(new Error("Image processing is unavailable in this browser.")); return; }
+        let quality = 0.82;
+        let attempts = 0;
+        function encode() {
+          canvas.width = width;
+          canvas.height = height;
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, width, height);
+          context.drawImage(image, 0, 0, width, height);
+          canvas.toBlob(function (blob) {
+            if (!blob) { reject(new Error("This browser could not prepare the image. Try a JPG or PNG.")); return; }
+            if (blob.size <= 450 * 1024) { resolve(blob); return; }
+            attempts += 1;
+            if (attempts >= 10 || width <= 320 || height <= 320) {
+              reject(new Error("This image is still too large after resizing. Choose a simpler image."));
+              return;
+            }
+            if (quality > 0.5) quality -= 0.12;
+            else {
+              width = Math.max(320, Math.round(width * 0.8));
+              height = Math.max(320, Math.round(height * 0.8));
+              quality = 0.78;
+            }
+            encode();
+          }, "image/webp", quality);
+        }
+        encode();
+      };
+      image.src = objectUrl;
     });
+  }
+  function imageBlobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onerror = function () { reject(new Error("The browser could not save the prepared image.")); };
+      reader.onload = function () { resolve(String(reader.result || "")); };
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function saveStoreImage(blob, user, store, label) {
+    const supabase = await J.getSupabaseClient();
+    if (supabase) {
+      const sessionResult = await supabase.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      const authUser = sessionResult.data.session && sessionResult.data.session.user;
+      if (authUser) {
+        if (!user || authUser.id !== user.id || authUser.id !== store.ownerId) {
+          throw new Error("Sign in to the Supabase account that owns this store before uploading images.");
+        }
+        const extension = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
+        const objectPath = authUser.id + "/" + store.id + "/" + label + "-" + Date.now().toString(36) + "." + extension;
+        const upload = await supabase.storage.from(STORE_IMAGE_BUCKET).upload(objectPath, blob, {
+          cacheControl: "3600",
+          contentType: blob.type || "image/jpeg",
+          upsert: false
+        });
+        if (upload.error) {
+          console.error("Could not upload the store image:", upload.error.message);
+          throw new Error("Image upload failed. Confirm the jovan-store-images bucket is set up by running SUPABASE_PUBLIC_STORES.sql, then try again.");
+        }
+        const publicUrl = supabase.storage.from(STORE_IMAGE_BUCKET).getPublicUrl(objectPath).data.publicUrl;
+        if (!publicUrl) throw new Error("Supabase did not return a public URL for the uploaded image.");
+        return publicUrl;
+      }
+    }
+    return imageBlobToDataUrl(blob);
+  }
+  async function externalizeStoreImages(store, user) {
+    const updated = Object.assign({}, store);
+    for (const field of ["bannerImage", "logoImage"]) {
+      const source = updated[field];
+      if (typeof source === "string" && source.indexOf("data:image/") === 0) {
+        const response = await fetch(source);
+        const blob = await response.blob();
+        updated[field] = await saveStoreImage(blob, user, store, field);
+      }
+    }
+    if (Array.isArray(updated.portfolio)) {
+      updated.portfolio = await Promise.all(updated.portfolio.map(async function (item, index) {
+        if (!item || typeof item.image !== "string" || item.image.indexOf("data:image/") !== 0) return item;
+        const response = await fetch(item.image);
+        const blob = await response.blob();
+        return Object.assign({}, item, {
+          image: await saveStoreImage(blob, user, store, "portfolio-" + (item.id || index))
+        });
+      }));
+    }
+    return updated;
   }
   function filePreviewMarkup(id, source, label) {
     const image = safeImageUrl(source);
@@ -646,7 +737,21 @@
     });
   }
   function renderVendorPanel(user, view, root) {
-    const store = J.getStores().find(function (item) { return item.ownerId === user.id; });
+    let store = J.getStores().find(function (item) { return item.ownerId === user.id; });
+    if (!store && user.storeId) {
+      const stores = J.getStores();
+      const linkedStore = stores.find(function (item) { return item.id === user.storeId; });
+      if (linkedStore) {
+        store = Object.assign({}, linkedStore, { ownerId: user.id });
+        const repaired = stores.map(function (item) { return item.id === linkedStore.id ? store : item; });
+        if (J.write(K.stores, repaired)) {
+          J.flush().then(function () { return publishSharedStore(store); }).catch(function (error) {
+            console.error("Could not restore the linked vendor store sync:", error.message);
+            J.toast("Your saved store is back in the dashboard, but Supabase sync needs attention.", true);
+          });
+        }
+      }
+    }
     if (!store) { root.innerHTML = '<div class="empty-state"><strong>Your store needs a home.</strong>Create a store profile to get started. <a class="store-link" href="dashboard.html?mode=vendor-setup">Create a new store ↗</a></div>'; return; }
     const orders = J.getOrders().filter(function (order) { return order.vendorId === user.id; });
     if (view === "overview") {
@@ -663,7 +768,7 @@
       bindDashboardSwitches(root);
     } else if (view === "store") {
       const artworkMode = store.artworkMode || (store.bannerImage || store.logoImage ? "custom" : "default");
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Store builder</h2><p>Make your storefront feel like the business behind it.</p></div></div><form id="store-form" class="dashboard-form"><div class="form-grid"><label>Store name<input name="name" required value="' + J.escapeHtml(store.name) + '"></label><label>Category<select name="category">' + ["Fashion","Food & Pastries","Tech","Graphic/Web Design","Beauty","Home & Living","Other"].map(function (item) { return '<option' + (item === store.category ? " selected" : "") + '>' + item + "</option>"; }).join("") + '</select></label><label>Brand color<input name="theme" type="color" value="' + J.escapeHtml(store.theme || "#b66a3d") + '"></label><label>Contact link (WhatsApp or website)<input name="contact" value="' + J.escapeHtml(store.contact || "") + '" placeholder="https://wa.me/234…"></label></div><label>Store description<textarea name="description" rows="3">' + J.escapeHtml(store.description || "") + '</textarea></label><label>Store policies<textarea name="policies" rows="2" placeholder="Delivery, returns, and custom order details">' + J.escapeHtml(store.policies || "") + '</textarea></label><section class="store-artwork-editor"><div><h3>Store artwork</h3><p class="form-hint">Use the JOVAN default artwork or make the storefront yours with a cover and logo.</p></div><label>Artwork style<select name="artworkMode"><option value="default"' + (artworkMode === "default" ? " selected" : "") + '>JOVAN default artwork</option><option value="custom"' + (artworkMode === "custom" ? " selected" : "") + '>Use my own images</option></select></label><div id="store-image-fields"' + (artworkMode === "custom" ? "" : ' class="hidden"') + '><div class="form-grid">      <label>Store cover image<input type="file" name="bannerImage" accept="image/png,image/jpeg,image/webp"><small>JPG, PNG, or WebP. Images are resized before saving.</small>' + filePreviewMarkup("store-banner-preview", store.bannerImage, "Store cover preview") + '</label><label>Store logo (optional)<input type="file" name="logoImage" accept="image/png,image/jpeg,image/webp"><small>Square images work best.</small>' + filePreviewMarkup("store-logo-preview", store.logoImage, "Store logo preview") + '</label></div></div></section><button class="button button-primary">Save store updates <span>↗</span></button></form><div class="dashboard-subpanel"><h3>Store privacy</h3><p class="form-hint">Your store profile is public. Sales, customer details, and this order inbox remain private to your account.</p></div><div class="dashboard-subpanel store-delete-panel"><h3>Delete store</h3><p class="form-hint">This removes your public storefront and payment details. Past orders and inquiries are retained.</p><button type="button" class="button button-outline" id="delete-store-button">Delete my store</button></div>';
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Store builder</h2><p>Make your storefront feel like the business behind it.</p></div></div><form id="store-form" class="dashboard-form"><div class="form-grid"><label>Store name<input name="name" required value="' + J.escapeHtml(store.name) + '"></label><label>Category<select name="category">' + ["Fashion","Food & Pastries","Tech","Graphic/Web Design","Beauty","Home & Living","Other"].map(function (item) { return '<option' + (item === store.category ? " selected" : "") + '>' + item + "</option>"; }).join("") + '</select></label><label>Brand color<input name="theme" type="color" value="' + J.escapeHtml(store.theme || "#b66a3d") + '"></label><label>Contact link (WhatsApp or website)<input name="contact" value="' + J.escapeHtml(store.contact || "") + '" placeholder="https://wa.me/234…"></label></div><label>Store description<textarea name="description" rows="3">' + J.escapeHtml(store.description || "") + '</textarea></label><label>Store policies<textarea name="policies" rows="2" placeholder="Delivery, returns, and custom order details">' + J.escapeHtml(store.policies || "") + '</textarea></label><section class="store-artwork-editor"><div><h3>Store artwork</h3><p class="form-hint">Use the JOVAN default artwork or make the storefront yours with a cover and logo.</p></div><label>Artwork style<select name="artworkMode"><option value="default"' + (artworkMode === "default" ? " selected" : "") + '>JOVAN default artwork</option><option value="custom"' + (artworkMode === "custom" ? " selected" : "") + '>Use my own images</option></select></label><div id="store-image-fields"' + (artworkMode === "custom" ? "" : ' class="hidden"') + '><div class="form-grid">      <label>Store cover image<input type="file" name="bannerImage" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small>' + filePreviewMarkup("store-banner-preview", store.bannerImage, "Store cover preview") + '</label><label>Store logo (optional)<input type="file" name="logoImage" accept="image/*"><small>Square images work best.</small>' + filePreviewMarkup("store-logo-preview", store.logoImage, "Store logo preview") + '</label></div></div></section><button class="button button-primary">Save store updates <span>↗</span></button></form><div class="dashboard-subpanel"><h3>Store privacy</h3><p class="form-hint">Your store profile is public. Sales, customer details, and this order inbox remain private to your account.</p></div><div class="dashboard-subpanel store-delete-panel"><h3>Delete store</h3><p class="form-hint">This removes your public storefront and payment details. Past orders and inquiries are retained.</p><button type="button" class="button button-outline" id="delete-store-button">Delete my store</button></div>';
       const storeForm = document.getElementById("store-form");
       const currentDesign = store.siteDesign && typeof store.siteDesign === "object" ? store.siteDesign : null;
       const currentSections = currentDesign && Array.isArray(currentDesign.sections) ? currentDesign.sections : [];
@@ -746,32 +851,40 @@
         const mode = String(data.get("artworkMode"));
         let bannerImage = mode === "custom" ? store.bannerImage || "" : "";
         let logoImage = mode === "custom" ? store.logoImage || "" : "";
+        const submit = storeForm.querySelector('button[type="submit"], button:not([type])');
+        if (submit) submit.disabled = true;
         try {
           const bannerFile = storeForm.elements.bannerImage.files[0];
           const logoFile = storeForm.elements.logoImage.files[0];
-          if (bannerFile) bannerImage = await optimizeImage(bannerFile);
-          if (logoFile) logoImage = await optimizeImage(logoFile);
-        } catch (error) { J.toast(error.message, true); return; }
-        if (mode === "custom" && !bannerImage && !logoImage) { J.toast("Upload a cover image or logo, or choose JOVAN default artwork.", true); return; }
-        const bankName = String(data.get("bankName") || "").trim();
-        const accountName = String(data.get("accountName") || "").trim();
-        const accountNumber = String(data.get("accountNumber") || "").replace(/\D/g, "");
-        const hasPaymentDetails = !!(bankName || accountName || accountNumber);
-        if (hasPaymentDetails && (!bankName || !accountName || !/^\d{6,20}$/.test(accountNumber))) {
-          J.toast("Enter the bank name, account name, and a valid account number, or leave all three blank.", true);
-          return;
+          const currentUser = J.currentUser();
+          if (bannerFile) bannerImage = await saveStoreImage(await optimizeImage(bannerFile), currentUser, store, "cover");
+          if (logoFile) logoImage = await saveStoreImage(await optimizeImage(logoFile), currentUser, store, "logo");
+          if (mode === "custom" && !bannerImage && !logoImage) { J.toast("Upload a cover image or logo, or choose JOVAN default artwork.", true); return; }
+          const bankName = String(data.get("bankName") || "").trim();
+          const accountName = String(data.get("accountName") || "").trim();
+          const accountNumber = String(data.get("accountNumber") || "").replace(/\D/g, "");
+          const hasPaymentDetails = !!(bankName || accountName || accountNumber);
+          if (hasPaymentDetails && (!bankName || !accountName || !/^\d{6,20}$/.test(accountNumber))) {
+            J.toast("Enter the bank name, account name, and a valid account number, or leave all three blank.", true);
+            return;
+          }
+          const changes = { name: String(data.get("name")).trim(), category: String(data.get("category")), theme: String(data.get("theme")), contact: String(data.get("contact")).trim(), description: String(data.get("description")).trim(), policies: String(data.get("policies")).trim(), artworkMode: mode, bannerImage: bannerImage, logoImage: logoImage, bankName: bankName, accountName: accountName, accountNumber: accountNumber };
+          await saveStore(store, changes, "Store updated!", "store");
+        } catch (error) {
+          console.error("Could not save store profile and images:", error);
+          J.toast("Could not save your store: " + error.message, true);
+        } finally {
+          if (submit) submit.disabled = false;
         }
-        const changes = { name: String(data.get("name")).trim(), category: String(data.get("category")), theme: String(data.get("theme")), contact: String(data.get("contact")).trim(), description: String(data.get("description")).trim(), policies: String(data.get("policies")).trim(), artworkMode: mode, bannerImage: bannerImage, logoImage: logoImage, bankName: bankName, accountName: accountName, accountNumber: accountNumber };
-        saveStore(store, changes, "Store updated!", "store");
       });
     } else if (view === "catalog") {
       root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label></div><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { return '<div class="broadcast-row"><span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + (product.stock != null ? " · Stock " + product.stock : "") + '</small></span><span><button class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
-      document.getElementById("product-form").addEventListener("submit", function (event) { event.preventDefault(); const data = new FormData(event.currentTarget); const product = { id: "p-" + Date.now().toString(36), name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null }; saveStore(store, { products: (store.products || []).concat([product]) }, "Listing added to your store."); });
-      root.querySelectorAll("[data-edit-product]").forEach(function (button) { button.addEventListener("click", function () { const product = store.products.find(function (item) { return item.id === button.dataset.editProduct; }); if (!product) return; const name = window.prompt("Listing name", product.name); if (name === null) return; const priceText = window.prompt("Price in " + (product.currency || "NGN"), String(product.price)); if (priceText === null) return; const price = Number(priceText); if (!Number.isFinite(price) || price < 0) { J.toast("Enter a valid non-negative price.", true); return; } const stockText = window.prompt("Stock quantity (leave blank for made to order)", product.stock == null ? "" : String(product.stock)); if (stockText === null) return; const stock = stockText.trim() === "" ? null : Number(stockText); if (stock !== null && (!Number.isInteger(stock) || stock < 0)) { J.toast("Enter a valid non-negative stock quantity.", true); return; } const products = store.products.map(function (item) { return item.id === product.id ? Object.assign({}, item, { name: name.trim(), price: price, stock: stock }) : item; }); saveStore(store, { products: products }, "Listing updated."); }); });
-      root.querySelectorAll("[data-remove-product]").forEach(function (button) { button.addEventListener("click", function () { saveStore(store, { products: store.products.filter(function (item) { return item.id !== button.dataset.removeProduct; }) }, "Listing removed."); }); });
+      document.getElementById("product-form").addEventListener("submit", async function (event) { event.preventDefault(); const data = new FormData(event.currentTarget); const product = { id: "p-" + Date.now().toString(36), name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null }; try { await saveStore(store, { products: (store.products || []).concat([product]) }, "Listing added to your store."); } catch (error) { J.toast("Could not save your listing: " + error.message, true); } });
+      root.querySelectorAll("[data-edit-product]").forEach(function (button) { button.addEventListener("click", function () { const product = store.products.find(function (item) { return item.id === button.dataset.editProduct; }); if (!product) return; const name = window.prompt("Listing name", product.name); if (name === null) return; const priceText = window.prompt("Price in " + (product.currency || "NGN"), String(product.price)); if (priceText === null) return; const price = Number(priceText); if (!Number.isFinite(price) || price < 0) { J.toast("Enter a valid non-negative price.", true); return; } const stockText = window.prompt("Stock quantity (leave blank for made to order)", product.stock == null ? "" : String(product.stock)); if (stockText === null) return; const stock = stockText.trim() === "" ? null : Number(stockText); if (stock !== null && (!Number.isInteger(stock) || stock < 0)) { J.toast("Enter a valid non-negative stock quantity.", true); return; } const products = store.products.map(function (item) { return item.id === product.id ? Object.assign({}, item, { name: name.trim(), price: price, stock: stock }) : item; }); saveStore(store, { products: products }, "Listing updated.").catch(function (error) { J.toast("Could not save your listing: " + error.message, true); }); }); });
+      root.querySelectorAll("[data-remove-product]").forEach(function (button) { button.addEventListener("click", function () { saveStore(store, { products: store.products.filter(function (item) { return item.id !== button.dataset.removeProduct; }) }, "Listing removed.").catch(function (error) { J.toast("Could not remove the listing: " + error.message, true); }); }); });
     } else if (view === "portfolio") {
       const portfolio = store.portfolio || [];
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Bespoke portfolio</h2><p>Share selected work and invite customers to request a quote.</p></div></div><form id="portfolio-form" class="dashboard-form"><div class="form-grid"><label>Project / case study title<input name="title" required placeholder="A brand made for slow mornings"></label><label>Project image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"><small>Or upload a project image below.</small></label></div><label>Upload a project image<input name="imageFile" type="file" accept="image/png,image/jpeg,image/webp"><small>JPG, PNG, or WebP. Your image will be resized before saving.</small><img id="portfolio-image-preview" class="image-upload-preview hidden" alt="Project image preview"></label><label>Project description<textarea name="description" rows="3" required placeholder="What was the brief, and what did you create?"></textarea></label><button class="button button-primary">Add portfolio piece <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your work</h3>' + (portfolio.length ? '<div class="portfolio-manager-grid">' + portfolio.map(function (item) { return '<article class="portfolio-manager-card">' + (safeImageUrl(item.image) ? '<img src="' + J.escapeHtml(safeImageUrl(item.image)) + '" alt="' + J.escapeHtml(item.title) + '">' : "") + '<div><strong>' + J.escapeHtml(item.title) + '</strong><small>' + J.escapeHtml(item.description) + '</small></div><button class="card-action" data-remove-portfolio="' + J.escapeHtml(item.id) + '">Remove</button></article>'; }).join("") + '</div>' : '<p class="form-hint">Add your first case study to start your portfolio.</p>') + '</div>';
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Bespoke portfolio</h2><p>Share selected work and invite customers to request a quote.</p></div></div><form id="portfolio-form" class="dashboard-form"><div class="form-grid"><label>Project / case study title<input name="title" required placeholder="A brand made for slow mornings"></label><label>Project image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"><small>Or upload a project image below.</small></label></div><label>Upload a project image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="portfolio-image-preview" class="image-upload-preview hidden" alt="Project image preview"></label><label>Project description<textarea name="description" rows="3" required placeholder="What was the brief, and what did you create?"></textarea></label><button class="button button-primary">Add portfolio piece <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your work</h3>' + (portfolio.length ? '<div class="portfolio-manager-grid">' + portfolio.map(function (item) { return '<article class="portfolio-manager-card">' + (safeImageUrl(item.image) ? '<img src="' + J.escapeHtml(safeImageUrl(item.image)) + '" alt="' + J.escapeHtml(item.title) + '">' : "") + '<div><strong>' + J.escapeHtml(item.title) + '</strong><small>' + J.escapeHtml(item.description) + '</small></div><button class="card-action" data-remove-portfolio="' + J.escapeHtml(item.id) + '">Remove</button></article>'; }).join("") + '</div>' : '<p class="form-hint">Add your first case study to start your portfolio.</p>') + '</div>';
       const portfolioForm = document.getElementById("portfolio-form");
       bindFilePreview(portfolioForm.elements.imageFile, document.getElementById("portfolio-image-preview"));
       portfolioForm.addEventListener("submit", async function (event) {
@@ -782,13 +895,14 @@
         try {
           const imageFile = portfolioForm.elements.imageFile.files[0];
           if (imageFile) {
-            image = await optimizeImage(imageFile);
+            image = await saveStoreImage(await optimizeImage(imageFile), J.currentUser(), store, "portfolio-" + itemId);
           }
         } catch (error) { J.toast(error.message, true); return; }
         const item = { id: itemId, title: String(data.get("title")).trim(), image: image, description: String(data.get("description")).trim() };
-        saveStore(store, { portfolio: portfolio.concat([item]) }, "Portfolio updated.", "portfolio");
+        try { await saveStore(store, { portfolio: portfolio.concat([item]) }, "Portfolio updated.", "portfolio"); }
+        catch (error) { J.toast("Could not save your portfolio piece: " + error.message, true); }
       });
-      root.querySelectorAll("[data-remove-portfolio]").forEach(function (button) { button.addEventListener("click", function () { saveStore(store, { portfolio: portfolio.filter(function (item) { return item.id !== button.dataset.removePortfolio; }) }, "Portfolio piece removed.", "portfolio"); }); });
+      root.querySelectorAll("[data-remove-portfolio]").forEach(function (button) { button.addEventListener("click", function () { saveStore(store, { portfolio: portfolio.filter(function (item) { return item.id !== button.dataset.removePortfolio; }) }, "Portfolio piece removed.", "portfolio").catch(function (error) { J.toast("Could not remove the portfolio piece: " + error.message, true); }); }); });
     } else if (view === "orders") {
       root.innerHTML = '<div class="panel-title-row"><div><h2>Your private order inbox</h2><p>Only orders placed with your store are shown here.</p></div></div>' + (orders.length ? '<div class="dashboard-subpanel">' + orders.map(orderMarkup).join("") + "</div>" : '<div class="empty-state"><strong>No orders just yet.</strong>When customers order from your store, they’ll show up here.</div>');
       root.querySelectorAll("[data-order-status]").forEach(function (select) { select.addEventListener("change", function () { updateOrder(select.dataset.orderStatus, select.value, user); }); });
@@ -877,9 +991,10 @@
   }
   async function saveStore(store, changes, message, view) {
     const updatedAt = new Date().toISOString();
+    const candidate = await externalizeStoreImages(Object.assign({}, store, changes), J.currentUser());
     const stores = J.getStores().map(function (item) {
       return item.id === store.id && item.ownerId === store.ownerId
-        ? Object.assign({}, item, changes, { published: true, updatedAt: updatedAt })
+        ? Object.assign({}, item, candidate, { published: true, updatedAt: updatedAt })
         : item;
     });
     if (!J.write(K.stores, stores)) return false;
@@ -989,14 +1104,11 @@
   }
   document.addEventListener("DOMContentLoaded", function () {
     J.whenReady().then(async function () {
-      try {
-        sharedStoreLoad = loadSharedStores();
-        await sharedStoreLoad;
-      }
-      catch (error) {
+      sharedStoreLoad = loadSharedStores().catch(function (error) {
         console.error("Could not load or synchronize public stores:", error.message);
-        J.toast("Shared stores could not sync from Supabase. Check the public-store table and access policies.", true);
-      }
+        J.toast("Your locally saved store stays on this device, but Supabase sync failed: " + error.message, true);
+      });
+      await sharedStoreLoad;
       if (document.getElementById("market-grid") || document.getElementById("marketplace-store-grid")) {
         const search = document.getElementById("store-search");
         const category = document.getElementById("store-category");
