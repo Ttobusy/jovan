@@ -16,8 +16,8 @@
   <header class="site-header">
     <a class="brand" href="index.html">JOVAN</a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav">
-      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a class="active" href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a class="active" href="marketplace.html" aria-current="page">Marketplace</a><a href="ai-studio.html">AI Studio</a>
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
@@ -29,7 +29,7 @@
       <div class="masthead-inner">
         <span class="eyebrow">JOVAN / THE STORE DIRECTORY</span>
         <h1>Small shops.<br><em>Big worlds.</em></h1>
-        <p>Every storefront here was made by a JOVAN vendor. Select a card for a quick preview, then choose Step inside to explore the full storefront, products, and selected work.</p>
+        <p>Every storefront here was made by a JOVAN vendor and confirmed online. Search by shop, maker, or category, preview a store, then step inside to explore its products and selected work.</p>
         <div class="masthead-foot"><span>INDEPENDENT BY NATURE</span><span>MADE TO BE DISCOVERED ↘</span></div>
       </div>
       <div class="masthead-art" aria-hidden="true"><div class="sun-disc"></div><div class="sand-dune dune-back"></div><div class="sand-dune dune-front"></div><span class="art-caption">THE<br>MAKERS<br>ARE HERE</span></div>
@@ -37,17 +37,19 @@
     <section class="directory-section">
       <div class="directory-heading">
         <div><span class="eyebrow">OPEN THE DOOR</span><h2>Find a store<br><em>that feels like you.</em></h2></div>
-        <span class="store-count" id="store-count">0 STORES</span>
+        <span class="store-count" id="store-count">CHECKING STORES</span>
       </div>
       <div class="directory-toolbar">
-        <label class="store-search"><span>⌕</span><input id="store-search" type="search" placeholder="Search a store, maker, or idea…" autocomplete="off"></label>
+        <label class="store-search"><span aria-hidden="true">⌕</span><input id="store-search" type="search" aria-label="Search stores, makers, and ideas" placeholder="Search a store, maker, or idea…" autocomplete="off"></label>
         <select id="store-category" aria-label="Filter stores by category">
           <option value="all">Every category</option><option>Fashion</option><option>Food &amp; Pastries</option><option>Tech</option><option>Graphic/Web Design</option><option>Beauty</option><option>Home &amp; Living</option><option>Other</option>
         </select>
       </div>
       <div class="directory-grid" id="marketplace-store-grid"></div>
+      <div class="directory-empty store-directory-loading" id="marketplace-loading" role="status"><p>Loading confirmed JOVAN stores…</p></div>
+      <div class="directory-empty store-directory-error hidden" id="marketplace-load-error" role="status"><h3>Store listings could not be refreshed.</h3><p>Any confirmed stores already loaded remain available. Try again before assuming a store is missing.</p><button type="button" class="button button-outline" data-retry-store-list>Retry connection</button></div>
       <div class="directory-empty hidden" id="store-no-results"><h3>No stores match that search.</h3><p>Try a different name or category.</p></div>
-      <div class="directory-empty hidden" id="marketplace-empty"><span class="empty-sigil">✳</span><h3>No stores here yet.</h3><p>JOVAN stores are created by vendors. Start a shop and it will appear here as soon as it’s saved.</p><a class="button button-primary" href="auth.html?role=vendor">Create a store <span>↗</span></a></div>
+      <div class="directory-empty hidden" id="marketplace-empty"><span class="empty-sigil">✳</span><h3>No stores here yet.</h3><p>JOVAN stores are created by vendors. A new shop appears here after its online save is confirmed.</p><a class="button button-primary" href="auth.html?role=vendor">Create a store <span>↗</span></a></div>
     </section>
     <section class="marketplace-vendor-cta"><div><span class="eyebrow">HAVE SOMETHING TO SHARE?</span><h2>Your store belongs<br><em>in this directory.</em></h2></div><a class="button button-light" href="auth.html?role=vendor">Build your JOVAN store <span>↗</span></a></section>
   </main>
@@ -55,7 +57,7 @@
     <button class="store-dialog-close" type="button" aria-label="Close store details">×</button>
     <div id="store-detail-content"></div>
   </dialog>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Independent stores, all in one place.</span><span>© 2026 JOVAN</span></footer>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Independent stores, all in one place.</span><nav aria-label="Footer navigation"><a href="ai-studio.html">AI Studio</a><a href="how-it-works.html">How it works</a><a href="auth.html">Account</a></nav><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>

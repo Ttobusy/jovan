@@ -1,8 +1,161 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JOVAN AI Studio</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/theme.css"></head>
-<body><header class="site-header"><a class="brand" href="index.html">JOVAN</a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="main-nav"><a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a class="active" href="ai-studio.html">AI Studio</a></nav><div class="header-actions"><button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button><a class="nav-account" href="auth.html">Login / Dashboard</a></div></header>
-<main class="studio-wrap"><div class="studio-heading"><div><span class="eyebrow">YOUR CREATIVE CO-PILOT</span><h1>Ideas in.<br><em>Possibility out.</em></h1></div><p>Get practical help with your JOVAN journey or sketch out a storefront for your business.</p></div>
-<div class="studio-grid"><section class="studio-panel studio-chat"><div class="panel-heading"><div><span class="eyebrow">JOVAN CONCIERGE</span><h2>How can I help?</h2></div><span class="online-badge"><i></i> HERE TO HELP</span></div><div id="studio-chat-log" class="chat-log"><div class="chat-message assistant-message">Hi there! I can guide you through setting up your store, shopping on JOVAN, managing orders, or planning a custom storefront. What are you working on?</div></div><div class="quick-prompts"><button type="button">How do I set up my store?</button><button type="button">How do I track an order?</button></div><form id="studio-chat-form" class="chat-compose"><input id="studio-chat-input" placeholder="Ask anything about JOVAN…" autocomplete="off"><button type="submit" aria-label="Send message">↑</button></form></section>
-<section class="studio-panel generator-panel"><div class="panel-heading"><div><span class="eyebrow">STOREFRONT BUILDER</span><h2>Shape your next idea.</h2></div><span class="sparkle">✳</span></div><label class="generator-prompt">Describe the storefront you have in mind<textarea id="generator-prompt" rows="3" maxlength="2000" placeholder="A warm, editorial cake studio with a gallery, signature menu, and a simple order form…"></textarea></label><div class="generator-actions"><button id="generate-site" class="button button-primary">Generate storefront <span>✳</span></button><span class="form-hint">Your prompt shapes a storefront preview using your vendor profile. No external AI service is needed. Publish it to your vendor store, then return here anytime to edit it.</span></div><div id="vendor-store-context" class="studio-vendor-context hidden" aria-live="polite"></div><div class="preview-tabs"><button class="preview-tab active" data-preview="preview">Live Preview</button><button class="preview-tab" data-preview="code">Code View</button></div><div class="preview-frame" id="preview-pane"><div class="preview-placeholder"><span>✳</span><strong>Your idea takes shape here.</strong><small>Describe your business above and generate a starting point.</small></div></div><pre class="code-pane hidden" id="code-pane"></pre><div class="generator-footer"><button id="publish-site" class="button button-dark" disabled>Publish to my store <span>↗</span></button><button id="download-site" class="button button-outline" disabled>Download HTML</button></div></section></div>
-<section class="guide-section"><span class="eyebrow">A FIELD GUIDE TO JOVAN</span><h2>Not sure where to start?</h2><div class="guide-cards"><article><b>01</b><h3>Build your store</h3><p>Choose a memorable name, add your branding, set your policies, and make your shop feel like you.</p><a href="dashboard.html">Go to store builder ↗</a></article><article><b>02</b><h3>Show what you do</h3><p>Add products, prices, bespoke services, portfolio work, and the details customers need to say yes.</p><a href="dashboard.html">Manage your catalog ↗</a></article><article><b>03</b><h3>Make connections</h3><p>Post broadcasts to share updates, respond to inquiries, and keep an eye on your private order inbox.</p><a href="dashboard.html">Open your dashboard ↗</a></article></div></section>
-</main><div id="notification-root"></div><div id="toast-root" class="toast-root"></div><button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JOVAN AI Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="studio-page">
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a class="active" href="ai-studio.html" aria-current="page">AI Studio</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
+      <a class="nav-account" href="auth.html">Login / Dashboard</a>
+    </div>
+  </header>
+
+  <main class="studio-wrap">
+    <section class="studio-hero">
+      <div class="studio-hero-copy">
+        <span class="studio-product-label"><span aria-hidden="true">✳</span> JOVAN AI STUDIO <span class="studio-label-divider">/</span> YOUR BUSINESS, IN MOTION</span>
+        <h1>Turn a clear idea into a storefront.</h1>
+        <p>Describe the feeling and the essentials. Shape a preview, refine it with your vendor profile, then publish it to your JOVAN store.</p>
+        <a class="studio-hero-link" href="dashboard.html">Go to your workspace <span aria-hidden="true">↗</span></a>
+      </div>
+      <ol class="studio-process" aria-label="Storefront creation steps">
+        <li><span>01</span><strong>Describe</strong></li>
+        <li><span>02</span><strong>Preview</strong></li>
+        <li><span>03</span><strong>Publish</strong></li>
+      </ol>
+    </section>
+
+    <div class="studio-workspace">
+      <section class="studio-panel generator-panel" id="storefront-builder" aria-labelledby="builder-heading">
+        <div class="panel-heading studio-panel-heading">
+          <div>
+            <span class="eyebrow">PROMPT-LED STOREFRONT BUILDER</span>
+            <h2 id="builder-heading">Start with your idea.</h2>
+            <p class="studio-panel-intro">Choose a direction or write your own. You can edit the design after it’s published.</p>
+          </div>
+          <span class="studio-panel-index" aria-hidden="true">01</span>
+        </div>
+
+        <div class="studio-prompt-starters" aria-label="Prompt examples">
+          <span class="studio-field-label">START WITH A DIRECTION</span>
+          <div class="studio-prompt-chips">
+            <button type="button" data-prompt-starter="A warm, editorial cake studio with a signature menu, custom celebration orders, and a gallery of recent work.">Cake studio</button>
+            <button type="button" data-prompt-starter="A considered fashion label with a new-season collection, a clear size guide, and a story about how each piece is made.">Independent fashion</button>
+            <button type="button" data-prompt-starter="A friendly digital design practice with selected projects, clear services, and an easy way to start a conversation.">Creative services</button>
+            <button type="button" data-prompt-starter="A thoughtful home and living shop with a small curated collection, material details, and a welcoming brand story.">Home &amp; living</button>
+          </div>
+        </div>
+
+        <label class="generator-prompt" for="generator-prompt"><span class="studio-field-label">DESCRIBE THE STOREFRONT YOU HAVE IN MIND</span></label>
+        <textarea id="generator-prompt" rows="4" maxlength="2000" aria-describedby="prompt-help prompt-counter" placeholder="A warm, editorial cake studio with a gallery, signature menu, and a simple order form…"></textarea>
+        <div class="studio-prompt-meta"><span id="prompt-help">Include your business, audience, tone, and what customers can do.</span><span id="prompt-counter">0 / 2,000</span></div>
+
+        <div class="generator-actions studio-generator-actions">
+          <button id="generate-site" class="button button-primary"><span>Shape my storefront</span><span aria-hidden="true">✳</span></button>
+          <span class="form-hint">A JOVAN prompt-based preview. No external AI service is required.</span>
+        </div>
+        <div id="vendor-store-context" class="studio-vendor-context hidden" aria-live="polite"></div>
+
+        <div class="studio-preview-heading">
+          <div>
+            <span class="studio-field-label">YOUR WORKING CANVAS</span>
+            <p id="studio-status" role="status" aria-live="polite">Your preview will appear here. Generate a draft to begin.</p>
+          </div>
+          <div class="preview-tabs" role="tablist" aria-label="Preview format">
+            <button class="preview-tab active" type="button" role="tab" aria-selected="true" aria-controls="preview-pane" data-preview="preview">Preview</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" aria-controls="code-pane" tabindex="-1" data-preview="code">HTML</button>
+          </div>
+        </div>
+        <div class="preview-frame" id="preview-pane" role="tabpanel" tabindex="0" aria-label="Storefront preview">
+          <div class="preview-placeholder">
+            <span aria-hidden="true">✳</span>
+            <strong>Your idea takes shape here.</strong>
+            <small>Describe your business above and generate a starting point.</small>
+          </div>
+        </div>
+        <pre class="code-pane hidden" id="code-pane" role="tabpanel" tabindex="0" aria-label="Generated storefront HTML"></pre>
+        <div class="generator-footer studio-generator-footer">
+          <div><strong>Ready when you are.</strong><span>Publishing updates your vendor store. You can refine it later.</span></div>
+          <div class="studio-publish-actions">
+            <button id="publish-site" class="button button-dark" disabled>Publish to my store <span aria-hidden="true">↗</span></button>
+            <button id="download-site" class="button button-outline" disabled>Download HTML</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="studio-side-column">
+        <section class="studio-panel studio-chat" id="concierge" aria-labelledby="concierge-heading">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">JOVAN CONCIERGE</span>
+              <h2 id="concierge-heading">A hand when you need one.</h2>
+              <p class="studio-panel-intro">Get help with JOVAN accounts, shopping, orders, and vendor tools.</p>
+            </div>
+            <span class="online-badge"><i></i> READY TO HELP</span>
+          </div>
+          <div id="studio-chat-log" class="chat-log" aria-live="polite" aria-relevant="additions">
+            <div class="chat-message assistant-message">Hi there! Ask about a JOVAN feature, or choose a common question to get started.</div>
+          </div>
+          <div class="quick-prompts">
+            <button type="button">How do I set up my store?</button>
+            <button type="button">How do I track an order?</button>
+          </div>
+          <form id="studio-chat-form" class="chat-compose">
+            <label class="visually-hidden" for="studio-chat-input">Ask the JOVAN Concierge</label>
+            <input id="studio-chat-input" maxlength="2000" placeholder="Ask a question about JOVAN…" autocomplete="off">
+            <button type="submit" aria-label="Send message">↑</button>
+          </form>
+          <p class="studio-assistant-note">Answers cover JOVAN’s documented features. For store-specific orders or policies, contact the vendor directly.</p>
+        </section>
+
+        <section class="studio-side-note">
+          <span class="studio-field-label">YOUR STORE, YOUR CONTROL</span>
+          <h2>Draft here. Manage everywhere.</h2>
+          <p>Use your dashboard to update products, services, artwork, policies, payment details, and customer orders.</p>
+          <a href="dashboard.html" class="studio-note-link">Open the dashboard <span aria-hidden="true">↗</span></a>
+        </section>
+      </aside>
+    </div>
+
+    <section class="guide-section studio-guide">
+      <div class="studio-guide-heading">
+        <div><span class="eyebrow">FROM FIRST DRAFT TO OPEN DOORS</span><h2>Keep building after the preview.</h2></div>
+        <p>Your studio and dashboard work together. Start with a prompt, then make the store yours.</p>
+      </div>
+      <div class="guide-cards">
+        <article><b>01</b><h3>Make it yours</h3><p>Set your store details, color, contact link, policies, and artwork in one place.</p><a href="dashboard.html?tab=store">Edit store details ↗</a></article>
+        <article><b>02</b><h3>Give people something to find</h3><p>Add products, bespoke services, and selected work to your public storefront.</p><a href="dashboard.html?tab=catalog">Manage your catalog ↗</a></article>
+        <article><b>03</b><h3>Stay close to customers</h3><p>Review orders and inquiries, share updates, and keep your community informed.</p><a href="dashboard.html?tab=overview">Open your dashboard ↗</a></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Make a storefront that feels like your business.</span><nav aria-label="Footer navigation"><a href="marketplace.html">Marketplace</a><a href="how-it-works.html">How it works</a><a href="auth.html">Account</a></nav><span>© 2026 JOVAN</span></footer>
+  <div id="notification-root"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button>
+  <div id="ai-widget-root"></div>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/notifications.js"></script>
+  <script defer src="js/ai.js"></script>
+</body>
+</html>

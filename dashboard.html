@@ -1,7 +1,52 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your JOVAN Dashboard</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/theme.css"></head>
-<body class="dashboard-page"><header class="site-header"><a class="brand" href="index.html">JOVAN</a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="main-nav"><a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a></nav><div class="header-actions"><button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button><button class="nav-account" id="logout-button">Log out</button></div></header>
-<main class="dashboard-wrap"><div class="dashboard-welcome"><div><span class="eyebrow" id="dashboard-eyebrow">YOUR JOVAN SPACE</span><h1>Good to see you, <em id="dashboard-name">there</em>.</h1><p id="dashboard-subtitle">Your business and community, all in one place.</p></div><a href="ai-studio.html" class="button button-dark">Open AI Studio <span>↗</span></a></div>
-<div class="dashboard-tabs" id="dashboard-tabs"></div>
-<section class="dashboard-panel" id="dashboard-content"></section></main>
-<div id="notification-root"></div><div id="toast-root" class="toast-root"></div><button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your JOVAN Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="dashboard-page">
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
+      <button class="nav-account" id="logout-button">Log out</button>
+    </div>
+  </header>
+  <main class="dashboard-wrap">
+    <section class="dashboard-welcome" aria-labelledby="dashboard-title">
+      <div>
+        <span class="eyebrow" id="dashboard-eyebrow">YOUR JOVAN SPACE</span>
+        <h1 id="dashboard-title">Good to see you, <em id="dashboard-name">there</em>.</h1>
+        <p id="dashboard-subtitle">Your finds, orders, and favorite makers.</p>
+      </div>
+      <a href="ai-studio.html" class="button button-dark" id="dashboard-primary-action">Open AI Studio <span aria-hidden="true">↗</span></a>
+    </section>
+    <nav class="dashboard-tabs" id="dashboard-tabs" aria-label="Dashboard sections"></nav>
+    <section class="dashboard-panel" id="dashboard-content"></section>
+  </main>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Your workspace for stores, customers, and what comes next.</span><nav aria-label="Footer navigation"><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a><a href="how-it-works.html">How it works</a></nav><span>© 2026 JOVAN</span></footer>
+  <div id="notification-root"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button>
+  <div id="ai-widget-root"></div>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/notifications.js"></script>
+  <script defer src="js/ai.js"></script>
+</body>
+</html>

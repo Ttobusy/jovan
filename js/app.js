@@ -170,13 +170,6 @@
     ensureMemberActions(user);
     updateHomeActions(user);
   }
-  function guardHomepage() {
-    if (location.pathname !== "/" && !/(?:^|\/)index\.html$/i.test(location.pathname)) return;
-    whenReady().then(function () {
-      const user = currentUser();
-      if (!user || !user.id) location.replace("how-it-works.html");
-    });
-  }
   function initMobileNav() {
     const nav = document.querySelector(".main-nav");
     if (!nav) return;
@@ -251,7 +244,6 @@
     requireUser: requireUser,     navigateAccount: navigateAccount, paystackCheckout: paystackCheckout,
     whenReady: whenReady, flush: flush, getSupabaseClient: getSupabaseClient
   };
-  guardHomepage();
   document.addEventListener("DOMContentLoaded", function () {
     initMobileNav();
     initPointerEffects();

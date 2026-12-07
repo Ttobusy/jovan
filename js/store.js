@@ -4,12 +4,19 @@
   const STORE_IMAGE_BUCKET = "jovan-store-images";
   let sharedStoreCache = [];
   let sharedStoreLoad = Promise.resolve();
+  let sharedStoreLoadPending = true;
+  let sharedStoreLoadError = null;
+  let sharedStoreSyncError = "";
+  let storeRetirementSupported = null;
+  const STORE_RETIREMENT_SETUP_ERROR = "Store sync and deletion need the updated Supabase policies. Run SUPABASE_PUBLIC_STORES.sql and SUPABASE_STORE_DELETE.sql, then retry.";
+  function isMissingDeletedAt(error) {
+    return !!(error && /column .*deleted_at does not exist/i.test(error.message || ""));
+  }
   function publicStores() {
     const stores = new Map();
-    J.getStores().forEach(function (store) { stores.set(store.id, store); });
     sharedStoreCache.forEach(function (store) {
-      const local = stores.get(store.id);
-      stores.set(store.id, local && local.ownerId === store.ownerId
+      const local = J.getStores().find(function (item) { return item.id === store.id && item.ownerId === store.ownerId; });
+      stores.set(store.id, local
         ? Object.assign({}, store, {
           bankName: local.bankName,
           accountName: local.accountName,
@@ -49,6 +56,25 @@
     if (!authenticatedUser || authenticatedUser.id !== store.ownerId) {
       throw new Error("Sign in to your Supabase vendor account to publish this store for everyone.");
     }
+    if (storeRetirementSupported === false) throw new Error(STORE_RETIREMENT_SETUP_ERROR);
+    const existingResult = await client.from("jovan_public_stores")
+      .select("owner_id,deleted_at")
+      .eq("store_id", store.id)
+      .maybeSingle();
+    if (existingResult.error) {
+      if (isMissingDeletedAt(existingResult.error)) {
+        storeRetirementSupported = false;
+        throw new Error(STORE_RETIREMENT_SETUP_ERROR);
+      }
+      throw existingResult.error;
+    }
+    storeRetirementSupported = true;
+    if (existingResult.data && existingResult.data.owner_id !== authenticatedUser.id) {
+      throw new Error("This store ID belongs to another vendor and cannot be overwritten.");
+    }
+    if (existingResult.data && existingResult.data.deleted_at) {
+      throw new Error("This store was deleted by its vendor. Create a new store instead of restoring an old browser copy.");
+    }
     const publishableStore = await externalizeStoreImages(store, J.currentUser());
     const timestamp = new Date().toISOString();
     const storeResult = await client.from("jovan_public_stores").upsert({
@@ -74,26 +100,65 @@
     delete sharedStore.bankName;
     delete sharedStore.accountName;
     delete sharedStore.accountNumber;
+    sharedStore.updatedAt = timestamp;
     const existingIndex = sharedStoreCache.findIndex(function (item) { return item.id === sharedStore.id; });
     if (existingIndex >= 0) sharedStoreCache[existingIndex] = sharedStore;
     else sharedStoreCache.push(sharedStore);
+    const localStores = J.getStores();
+    const localIndex = localStores.findIndex(function (item) {
+      return item.id === publishableStore.id && item.ownerId === authenticatedUser.id;
+    });
+    if (localIndex >= 0) {
+      localStores[localIndex] = Object.assign({}, localStores[localIndex], publishableStore, { updatedAt: timestamp });
+      if (J.write(K.stores, localStores)) await J.flush();
+      else J.toast("Your store is online, but this browser could not update its local copy.", true);
+    }
     document.dispatchEvent(new CustomEvent("jovan:stores"));
     return publishableStore;
   }
   async function loadSharedStores() {
+    sharedStoreSyncError = "";
     const supabase = await J.getSupabaseClient();
     if (!supabase) return;
-    const result = await supabase.from("jovan_public_stores")
-      .select("store_id,owner_id,store_data,created_at,updated_at")
-      .order("created_at", { ascending: false });
-    if (result.error) throw result.error;
-    const remoteRows = Array.isArray(result.data) ? result.data.slice() : [];
     const sessionResult = await supabase.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
     const appUser = J.currentUser();
     const verifiedAppSession = authUser && appUser && authUser.id === appUser.id;
-    const remoteStores = remoteRows.map(storeFromRow).filter(Boolean);
+    const hasOwnedLocalStore = verifiedAppSession && J.getStores().some(function (store) {
+      return store.ownerId === authUser.id;
+    });
+    const canCheckRetirement = verifiedAppSession && (appUser.role === "vendor" || hasOwnedLocalStore);
+    let result;
+    if (canCheckRetirement) {
+      result = await supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_data,created_at,updated_at,deleted_at")
+        .order("created_at", { ascending: false });
+      if (result.error && isMissingDeletedAt(result.error)) {
+        storeRetirementSupported = false;
+        J.toast(STORE_RETIREMENT_SETUP_ERROR + " Existing confirmed stores are still shown.", true);
+        result = await supabase.from("jovan_public_stores")
+          .select("store_id,owner_id,store_data,created_at,updated_at")
+          .order("created_at", { ascending: false });
+      } else if (!result.error) {
+        storeRetirementSupported = true;
+      }
+    } else {
+      result = await supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_data,created_at,updated_at")
+        .order("created_at", { ascending: false });
+    }
+    if (result.error) throw result.error;
+    const remoteRows = (Array.isArray(result.data) ? result.data.slice() : []).map(function (row) {
+      return Object.prototype.hasOwnProperty.call(row, "deleted_at") ? row : Object.assign({}, row, { deleted_at: null });
+    });
+    const deletedStoreIds = new Set(verifiedAppSession
+      ? remoteRows.filter(function (row) {
+        return row.owner_id === authUser.id && !!row.deleted_at;
+      }).map(function (row) { return row.store_id; })
+      : []);
+    const remoteStores = remoteRows.filter(function (row) { return !row.deleted_at; }).map(storeFromRow).filter(Boolean);
+    sharedStoreCache = remoteStores.slice();
     if (verifiedAppSession) {
       const paymentResult = await supabase.from("jovan_store_payment_details")
         .select("store_id,bank_name,account_name,account_number")
@@ -123,21 +188,63 @@
       const localStores = J.getStores().filter(function (store) {
         return store.ownerId === authUser.id;
       });
-      for (let index = 0; index < localStores.length; index += 1) {
+      if (deletedStoreIds.size) {
+        const storesAfterRetirement = J.getStores().filter(function (store) {
+          return store.ownerId !== authUser.id || !deletedStoreIds.has(store.id);
+        });
+        if (storesAfterRetirement.length !== J.getStores().length) {
+          if (!J.write(K.stores, storesAfterRetirement)) {
+            throw new Error("A vendor-deleted store was confirmed online, but its stale browser copy could not be removed.");
+          }
+          await J.flush();
+        }
+        const users = J.read(K.users, []);
+        if (Array.isArray(users)) {
+          const updatedUsers = users.map(function (user) {
+            return user.id === authUser.id && deletedStoreIds.has(user.storeId)
+              ? Object.assign({}, user, { storeId: "" })
+              : user;
+          });
+          if (JSON.stringify(users) !== JSON.stringify(updatedUsers)) {
+            if (!J.write(K.users, updatedUsers)) throw new Error("The deleted store was cleared, but its account link could not be updated.");
+            await J.flush();
+          }
+        }
+        if (appUser && deletedStoreIds.has(appUser.storeId)) {
+          const updatedSession = Object.assign({}, appUser, { storeId: "" });
+          if (!J.write(K.session, updatedSession)) throw new Error("The deleted store was cleared, but its account link could not be updated.");
+          await J.flush();
+        }
+      }
+      const syncErrors = [];
+      if (storeRetirementSupported === false) {
+        sharedStoreSyncError = STORE_RETIREMENT_SETUP_ERROR;
+      }
+      for (let index = 0; storeRetirementSupported !== false && index < localStores.length; index += 1) {
         const localStore = localStores[index];
+        if (deletedStoreIds.has(localStore.id)) continue;
         const remoteIndex = remoteStores.findIndex(function (store) {
           return store.id === localStore.id && store.ownerId === authUser.id;
         });
-        if (remoteIndex < 0) {
-          const publishedStore = await publishSharedStore(localStore, supabase);
-          remoteStores.push(publishedStore);
-          continue;
+        try {
+          if (remoteIndex < 0) {
+            const publishedStore = await publishSharedStore(localStore, supabase);
+            remoteStores.push(publishedStore);
+            continue;
+          }
+          const localUpdatedAt = Date.parse(localStore.updatedAt || localStore.createdAt || "");
+          const remoteUpdatedAt = Date.parse(remoteStores[remoteIndex].updatedAt || remoteStores[remoteIndex].createdAt || "");
+          if (Number.isFinite(localUpdatedAt) && localUpdatedAt > remoteUpdatedAt) {
+            remoteStores[remoteIndex] = await publishSharedStore(localStore, supabase);
+          }
+        } catch (error) {
+          console.error("Could not sync this vendor store:", error.message);
+          syncErrors.push(error.message);
         }
-        const localUpdatedAt = Date.parse(localStore.updatedAt || localStore.createdAt || "");
-        const remoteUpdatedAt = Date.parse(remoteStores[remoteIndex].updatedAt || remoteStores[remoteIndex].createdAt || "");
-        if (Number.isFinite(localUpdatedAt) && localUpdatedAt > remoteUpdatedAt) {
-          remoteStores[remoteIndex] = await publishSharedStore(localStore, supabase);
-        }
+      }
+      if (syncErrors.length) {
+        sharedStoreSyncError = syncErrors.join(" ");
+        J.toast("Your browser-saved store is still available here, but cloud sync needs attention. Retry from your dashboard. " + sharedStoreSyncError, true);
       }
     }
     sharedStoreCache = remoteStores;
@@ -145,7 +252,12 @@
       const merged = new Map();
       J.getStores().forEach(function (store) { merged.set(store.id, store); });
       remoteStores.filter(function (store) { return store.ownerId === authUser.id; }).forEach(function (store) {
-        merged.set(store.id, store);
+        const local = merged.get(store.id);
+        const localUpdatedAt = Date.parse(local && (local.updatedAt || local.createdAt) || "");
+        const remoteUpdatedAt = Date.parse(store.updatedAt || store.createdAt || "");
+        if (!local || local.ownerId !== store.ownerId || !Number.isFinite(localUpdatedAt) || !Number.isFinite(remoteUpdatedAt) || localUpdatedAt <= remoteUpdatedAt) {
+          merged.set(store.id, store);
+        }
       });
       const stores = Array.from(merged.values());
       if (JSON.stringify(stores) !== JSON.stringify(J.getStores())) {
@@ -154,8 +266,36 @@
       }
     }
   }
+  function reportStoreLoadError(error) {
+    sharedStoreLoadPending = false;
+    sharedStoreLoadError = error;
+    console.error("Could not confirm JOVAN's online stores:", error.message);
+    J.toast("JOVAN could not confirm saved online stores. Your browser data was not removed; retry before creating a replacement store.", true);
+    document.dispatchEvent(new CustomEvent("jovan:stores"));
+    return false;
+  }
+  J.retryStoreSync = function () {
+    sharedStoreLoadPending = true;
+    document.dispatchEvent(new CustomEvent("jovan:store-loading"));
+    sharedStoreLoad = loadSharedStores().then(function () {
+      sharedStoreLoadPending = false;
+      sharedStoreLoadError = null;
+      document.dispatchEvent(new CustomEvent("jovan:stores"));
+      return true;
+    }).catch(reportStoreLoadError);
+    return sharedStoreLoad;
+  };
   J.whenStoresReady = function () { return sharedStoreLoad; };
+  window.addEventListener("online", function () {
+    if (!J.currentUser()) return;
+    J.retryStoreSync().then(function (loaded) {
+      if (loaded && document.getElementById("dashboard-content")) renderDashboard();
+    });
+  });
   function safeThemeColor(color) { return /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#b66a3d"; }
+  function createStoreId(ownerId) {
+    return String(ownerId) + "-store-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
   function safeImageUrl(value) {
     const source = String(value || "").trim();
     if (!source) return "";
@@ -315,9 +455,26 @@
     const stores = publicStores();
     const homeGrid = document.getElementById("market-grid");
     const directoryGrid = document.getElementById("marketplace-store-grid");
+    const homeLoading = document.getElementById("market-loading");
+    if (homeLoading) homeLoading.classList.toggle("hidden", !sharedStoreLoadPending || stores.length > 0);
     if (homeGrid) {
       homeGrid.innerHTML = stores.slice(0, 3).map(function (store) { return storeCardMarkup(store, true); }).join("");
-      const empty = document.getElementById("market-empty"); if (empty) empty.classList.toggle("hidden", stores.length > 0);
+      const empty = document.getElementById("market-empty");
+      if (empty) {
+        if (!empty.dataset.defaultMarkup) empty.dataset.defaultMarkup = empty.innerHTML;
+        empty.classList.toggle("hidden", stores.length > 0 || sharedStoreLoadPending || !!sharedStoreLoadError);
+        if (sharedStoreLoadError && !stores.length) {
+          empty.innerHTML = '<strong>We could not confirm the published stores.</strong><span>Retry the connection before assuming no stores are available.</span><button type="button" class="button button-outline" data-retry-home-stores>Retry store check</button>';
+          empty.querySelector("[data-retry-home-stores]").addEventListener("click", async function (event) {
+            const button = event.currentTarget;
+            button.disabled = true;
+            const loaded = await J.retryStoreSync();
+            if (!loaded) button.disabled = false;
+          });
+        } else {
+          empty.innerHTML = empty.dataset.defaultMarkup;
+        }
+      }
     }
     if (!directoryGrid) return;
     const query = (document.getElementById("store-search").value || "").trim().toLowerCase();
@@ -328,11 +485,26 @@
     });
     directoryGrid.innerHTML = filtered.map(function (store) { return storeCardMarkup(store, false); }).join("");
     const empty = document.getElementById("marketplace-empty");
-    if (empty) empty.classList.toggle("hidden", stores.length > 0);
+    if (empty) empty.classList.toggle("hidden", stores.length > 0 || sharedStoreLoadPending || !!sharedStoreLoadError);
     const noResults = document.getElementById("store-no-results");
-    if (noResults) noResults.classList.toggle("hidden", stores.length === 0 || filtered.length > 0);
-    directoryGrid.classList.toggle("hidden", filtered.length === 0);
-    document.getElementById("store-count").textContent = filtered.length + (filtered.length === 1 ? " STORE" : " STORES");
+    if (noResults) noResults.classList.toggle("hidden", stores.length === 0 || filtered.length > 0 || sharedStoreLoadPending);
+    directoryGrid.classList.toggle("hidden", filtered.length === 0 || (sharedStoreLoadPending && !stores.length));
+    document.getElementById("store-count").textContent = sharedStoreLoadPending && !stores.length
+      ? "CHECKING STORES"
+      : sharedStoreLoadError ? "CONNECTION CHECK"
+      : filtered.length + (filtered.length === 1 ? " STORE" : " STORES");
+    const loading = document.getElementById("marketplace-loading");
+    if (loading) loading.classList.toggle("hidden", !sharedStoreLoadPending || stores.length > 0);
+    const loadError = document.getElementById("marketplace-load-error");
+    if (loadError) {
+      loadError.classList.toggle("hidden", !sharedStoreLoadError);
+      const retryButton = loadError.querySelector("[data-retry-store-list]");
+      retryButton.onclick = async function () {
+        retryButton.disabled = true;
+        const loaded = await J.retryStoreSync();
+        if (!loaded) retryButton.disabled = false;
+      };
+    }
     directoryGrid.querySelectorAll("[data-store-link]").forEach(function (link) {
       link.addEventListener("click", function (event) {
         event.preventDefault();
@@ -453,6 +625,17 @@
     const storeId = new URLSearchParams(location.search).get("store");
     const store = publicStores().find(function (item) { return item.id === storeId; });
     if (!store) {
+      if (sharedStoreLoadError) {
+        root.innerHTML = '<div class="directory-empty store-load-error" role="status"><h2>We could not confirm this store.</h2><p>The connection failed, so JOVAN cannot tell whether this store is still available. Try again before treating it as removed.</p><button type="button" class="button button-outline" data-retry-store-list>Retry connection</button><a class="button button-primary" href="marketplace.html">Back to the marketplace <span>↗</span></a></div>';
+        root.querySelector("[data-retry-store-list]").addEventListener("click", async function (event) {
+          const button = event.currentTarget;
+          button.disabled = true;
+          const loaded = await J.retryStoreSync();
+          if (loaded) renderFullStore();
+          else button.disabled = false;
+        });
+        return;
+      }
       root.innerHTML = '<div class="directory-empty"><h2>Store not found</h2><p>This store may have been unpublished or the link may be incorrect.</p><a class="button button-primary" href="marketplace.html">Back to the marketplace <span>↗</span></a></div>';
       return;
     }
@@ -465,7 +648,10 @@
     const content = document.getElementById("store-detail-content");
     if (!dialog || !content) return;
     const store = publicStores().find(function (item) { return item.id === storeId; });
-    if (!store) { J.toast("That store is no longer available.", true); return; }
+    if (!store) {
+      J.toast(sharedStoreLoadError ? "JOVAN could not confirm this store because the connection failed." : "That store is no longer available.", true);
+      return;
+    }
     content.innerHTML = storePreviewMarkup(store);
     if (!dialog.open) dialog.showModal();
   }
@@ -592,6 +778,15 @@
     const user = J.requireUser(); if (!user) return;
     document.getElementById("dashboard-name").textContent = user.name.split(/\s+/)[0];
     document.getElementById("dashboard-subtitle").textContent = user.role === "vendor" ? "Your business and community, all in one place." : "Your finds, orders, and favorite makers.";
+    const eyebrow = document.getElementById("dashboard-eyebrow");
+    if (eyebrow) eyebrow.textContent = user.role === "vendor" ? "YOUR VENDOR WORKSPACE" : "YOUR CUSTOMER SPACE";
+    const primaryAction = document.getElementById("dashboard-primary-action");
+    if (primaryAction) {
+      primaryAction.href = user.role === "vendor" ? "ai-studio.html" : "marketplace.html";
+      primaryAction.innerHTML = user.role === "vendor"
+        ? 'Build with AI <span aria-hidden="true">↗</span>'
+        : 'Explore the marketplace <span aria-hidden="true">↗</span>';
+    }
     const logout = document.getElementById("logout-button");
     if (logout) logout.onclick = async function () {
       localStorage.removeItem(K.session);
@@ -673,48 +868,63 @@
     root.innerHTML = '<div class="panel-title-row"><div><h2>Become an Online Vendor</h2><p>Your existing account will manage both your store and your customer activity.</p></div></div><form id="vendor-setup-form" class="dashboard-form"><div class="form-grid"><label>Business / store name<input name="name" required maxlength="70" placeholder="The name customers know"></label><label>Category<select name="category" required><option value="">Choose a category</option><option>Fashion</option><option>Food &amp; Pastries</option><option>Tech</option><option>Graphic/Web Design</option><option>Beauty</option><option>Home &amp; Living</option><option>Other</option></select></label><label>Contact link (optional)<input name="contact" type="url" placeholder="https://wa.me/234…"></label><label>Brand color<input name="theme" type="color" value="#b66a3d"></label></div><label>What do you make or sell?<textarea name="description" rows="3" required maxlength="500" placeholder="Tell customers what makes your business special."></textarea></label><button class="button button-primary">Create my vendor store <span>↗</span></button></form>';
     document.getElementById("vendor-setup-form").addEventListener("submit", async function (event) {
       event.preventDefault();
-      const existing = J.getStores().find(function (store) { return store.ownerId === user.id; });
-      if (existing) { J.toast("Your vendor store already exists.", true); return; }
-      const data = new FormData(event.currentTarget);
-      const store = {
-        id: user.id + "-store",
-        ownerId: user.id,
-        name: String(data.get("name")).trim(),
-        category: String(data.get("category")),
-        description: String(data.get("description")).trim(),
-        contact: String(data.get("contact")).trim(),
-        theme: String(data.get("theme")),
-        policies: "",
-        products: [],
-        portfolio: [],
-        published: true,
-        createdAt: new Date().toISOString()
-      };
-      const stores = J.getStores();
-      if (!J.write(K.stores, stores.concat([store]))) return;
-      const users = J.read(K.users, []);
-      const updatedUsers = users.map(function (item) { return item.id === user.id ? Object.assign({}, item, { role: "vendor", hasCustomerAccess: true, storeId: store.id }) : item; });
-      const updatedUser = updatedUsers.find(function (item) { return item.id === user.id; });
-      if (!updatedUser || !J.write(K.users, updatedUsers)) {
-        J.write(K.stores, stores);
-        J.toast("Could not update your account. Your store was not activated.", true);
-        return;
-      }
-      const session = Object.assign({}, updatedUser);
-      delete session.password;
-      if (!J.write(K.session, session)) return;
+      const form = event.currentTarget;
+      const submitButton = form.querySelector('button[type="submit"]');
+      if (submitButton.disabled) return;
+      submitButton.disabled = true;
       try {
+        const existing = J.getStores().find(function (store) { return store.ownerId === user.id; });
+        if (existing) { J.toast("Your vendor store already exists.", true); return; }
+        const data = new FormData(form);
+        const store = {
+          id: createStoreId(user.id),
+          ownerId: user.id,
+          name: String(data.get("name")).trim(),
+          category: String(data.get("category")),
+          description: String(data.get("description")).trim(),
+          contact: String(data.get("contact")).trim(),
+          theme: String(data.get("theme")),
+          policies: "",
+          products: [],
+          portfolio: [],
+          published: true,
+          createdAt: new Date().toISOString()
+        };
+        const stores = J.getStores();
+        if (!J.write(K.stores, stores.concat([store]))) {
+          J.toast("This browser could not save your store draft. Nothing was published.", true);
+          return;
+        }
+        const users = J.read(K.users, []);
+        const updatedUsers = users.map(function (item) { return item.id === user.id ? Object.assign({}, item, { role: "vendor", hasCustomerAccess: true, storeId: store.id }) : item; });
+        const updatedUser = updatedUsers.find(function (item) { return item.id === user.id; });
+        if (!updatedUser || !J.write(K.users, updatedUsers)) {
+          J.write(K.stores, stores);
+          J.toast("Could not update your account. Your store was not activated.", true);
+          return;
+        }
+        const session = Object.assign({}, updatedUser);
+        delete session.password;
+        if (!J.write(K.session, session)) {
+          J.toast("Could not update your account session. Your store draft remains saved in this browser.", true);
+          return;
+        }
         await J.flush();
         await publishSharedStore(store);
       }
       catch (error) {
         console.error("Could not publish the new vendor store:", error.message);
-        J.toast("The store is saved in this browser, but could not be fully shared through Supabase: " + error.message, true);
+        J.toast("Your store draft is saved only in this browser; it is not live or backed up online yet. Keep this browser data and retry sync from your dashboard. " + error.message, true);
         location.href = "dashboard.html";
         return;
       }
+      finally {
+        submitButton.disabled = false;
+      }
+      const currentStores = J.getStores();
+      const createdStore = currentStores.find(function (store) { return store.ownerId === user.id; });
       J.navigateAccount();
-      J.addNotification(user.id, "Your vendor store is live", store.name + " now appears in the JOVAN marketplace.", "welcome");
+      J.addNotification(user.id, "Your vendor store is live", (createdStore && createdStore.name || "Your store") + " now appears in the JOVAN marketplace.", "welcome");
       await J.flush();
       J.toast("Your JOVAN store is published!");
       location.href = "dashboard.html";
@@ -736,8 +946,31 @@
       });
     });
   }
+  function vendorChecklistMarkup(store) {
+    const tasks = [
+      { label: "Tell customers what you do", detail: "Add a clear store description.", done: !!String(store.description || "").trim(), tab: "store" },
+      { label: "Add your first listing", detail: "Products and services make your store discoverable.", done: !!(store.products || []).length, tab: "catalog" },
+      { label: "Add a visual signature", detail: "Upload a cover or logo in Store builder.", done: !!(store.bannerImage || store.logoImage), tab: "store" },
+      { label: "Set up checkout details", detail: "Add bank transfer details for customer checkout.", done: !!(store.bankName && store.accountName && store.accountNumber), tab: "store" },
+      { label: "Shape your storefront with AI", detail: "Draft a design, then publish it to this store.", done: !!(store.siteDesign || store.siteConcept), href: "ai-studio.html" }
+    ];
+    const complete = tasks.filter(function (task) { return task.done; }).length;
+    const items = tasks.map(function (task) {
+      const action = task.href
+        ? '<a href="' + task.href + '">' + (task.done ? "Edit draft" : "Start") + ' <span aria-hidden="true">↗</span></a>'
+        : '<button type="button" data-switch="' + task.tab + '">' + (task.done ? "Review" : "Start") + ' <span aria-hidden="true">↗</span></button>';
+      return '<li class="vendor-checklist-item' + (task.done ? " is-complete" : "") + '"><span class="vendor-checklist-mark" aria-hidden="true">' + (task.done ? "✓" : "＋") + '</span><span class="vendor-checklist-copy"><strong>' + J.escapeHtml(task.label) + '</strong><small>' + J.escapeHtml(task.detail) + '</small></span>' + action + '</li>';
+    }).join("");
+    return '<section class="vendor-checklist" aria-labelledby="vendor-checklist-title"><div class="vendor-checklist-heading"><div><span class="eyebrow">YOUR STORE, STEP BY STEP</span><h2 id="vendor-checklist-title">Build a stronger storefront</h2><p>Keep the essentials moving. Each step opens the right place to make an update.</p></div><strong class="vendor-checklist-progress">' + complete + '<span> / ' + tasks.length + ' ready</span></strong></div><div class="vendor-checklist-track" role="progressbar" aria-label="Store setup progress" aria-valuemin="0" aria-valuemax="' + tasks.length + '" aria-valuenow="' + complete + '"><span style="width:' + Math.round(complete / tasks.length * 100) + '%"></span></div><ul class="vendor-checklist-list">' + items + '</ul></section>';
+  }
+  function customerActionsMarkup() {
+    return '<section class="customer-next-steps" aria-labelledby="customer-next-title"><div class="customer-next-heading"><span class="eyebrow">YOUR NEXT GOOD FIND</span><h2 id="customer-next-title">Make JOVAN work for you.</h2><p>Discover independent makers, save what you love, and get help whenever you need it.</p></div><div class="customer-next-grid"><a class="customer-next-action" href="marketplace.html"><span aria-hidden="true">↗</span><strong>Find your next favorite</strong><small>Explore stores and discover independent vendors.</small></a><button type="button" class="customer-next-action" data-switch="wishlist"><span aria-hidden="true">♡</span><strong>Keep a shortlist</strong><small>Revisit products and work you have saved.</small></button><a class="customer-next-action" href="ai-studio.html#concierge"><span aria-hidden="true">✳</span><strong>Ask the JOVAN Concierge</strong><small>Get help with shopping, accounts, and order steps.</small></a></div></section>';
+  }
   function renderVendorPanel(user, view, root) {
     let store = J.getStores().find(function (item) { return item.ownerId === user.id; });
+    if (!store) {
+      store = sharedStoreCache.find(function (item) { return item.ownerId === user.id; }) || null;
+    }
     if (!store && user.storeId) {
       const stores = J.getStores();
       const linkedStore = stores.find(function (item) { return item.id === user.storeId; });
@@ -752,6 +985,17 @@
         }
       }
     }
+    if (!store && sharedStoreLoadError) {
+      root.innerHTML = '<div class="empty-state store-load-error" role="status"><strong>We could not confirm your saved store.</strong>Your online store has not been removed. Retry the connection before creating another one.<button type="button" class="button button-outline" data-retry-store-list>Retry store check</button></div>';
+      root.querySelector("[data-retry-store-list]").addEventListener("click", async function (event) {
+        const button = event.currentTarget;
+        button.disabled = true;
+        const loaded = await J.retryStoreSync();
+        if (loaded) renderDashboardPanel(view);
+        else button.disabled = false;
+      });
+      return;
+    }
     if (!store) { root.innerHTML = '<div class="empty-state"><strong>Your store needs a home.</strong>Create a store profile to get started. <a class="store-link" href="dashboard.html?mode=vendor-setup">Create a new store ↗</a></div>'; return; }
     const orders = J.getOrders().filter(function (order) { return order.vendorId === user.id; });
     if (view === "overview") {
@@ -759,6 +1003,52 @@
       const listingCount = (store.products || []).length + (store.portfolio || []).length;
       const broadcastCount = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === user.id; }).length;
       root.innerHTML = '<section class="vendor-store-spotlight" style="--store-tone:' + safeThemeColor(store.theme) + '"><div class="spotlight-copy"><span class="spotlight-kicker"><i></i> YOUR STORE IS LIVE ON JOVAN</span><h2>' + J.escapeHtml(store.name) + '</h2><p>' + J.escapeHtml(store.description || "Your public storefront is ready for its next chapter.") + '</p><div class="spotlight-actions"><a class="button button-light" href="store.html?store=' + encodeURIComponent(store.id) + '">Visit public store <span>↗</span></a><button type="button" class="button button-outline" data-switch="store">Edit storefront</button></div></div><span class="spotlight-sigil" aria-hidden="true">✳</span></section><div class="dashboard-stat-grid"><article class="dashboard-stat"><span>PRODUCTS &amp; WORK</span><strong>' + listingCount + '</strong><small>Published in your store</small></article><article class="dashboard-stat"><span>PRIVATE ORDERS</span><strong>' + orders.length + '</strong><small>' + pending + ' waiting for your attention</small></article><article class="dashboard-stat"><span>LIVE UPDATES</span><strong>' + broadcastCount + '</strong><small>Broadcasts shared with followers</small></article></div><section class="dashboard-quick-section"><div class="panel-title-row"><div><span class="eyebrow">KEEP YOUR MOMENTUM</span><h2>Your next move</h2><p>Jump straight into the work that grows your store.</p></div></div><div class="dashboard-quick-grid"><button type="button" class="dashboard-quick-card" data-switch="catalog"><span class="quick-card-icon">＋</span><strong>Add a product or service</strong><small>Keep your storefront fresh and shoppable.</small><b>Open your catalog ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="broadcasts"><span class="quick-card-icon">✳</span><strong>Tell your story</strong><small>Share a new arrival, offer, or business update.</small><b>Publish a broadcast ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="orders"><span class="quick-card-icon">↗</span><strong>Manage customer orders</strong><small>Review private order details and update progress.</small><b>Open your inbox ↗</b></button></div></section>';
+      const onlineStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === user.id; });
+      const localUpdatedAt = Date.parse(store.updatedAt || store.createdAt || "");
+      const onlineUpdatedAt = Date.parse(onlineStore && (onlineStore.updatedAt || onlineStore.createdAt) || "");
+      const storeIsShared = !!onlineStore && (!Number.isFinite(localUpdatedAt) || localUpdatedAt <= onlineUpdatedAt);
+      const spotlight = root.querySelector(".vendor-store-spotlight");
+      let checklistAnchor = spotlight;
+      if (!storeIsShared) {
+        const status = spotlight.querySelector(".spotlight-kicker");
+        status.classList.add("is-local");
+        status.innerHTML = '<i aria-hidden="true"></i> SAVED IN THIS BROWSER';
+        const previewLink = spotlight.querySelector(".spotlight-actions a");
+        previewLink.href = "ai-studio.html";
+        previewLink.innerHTML = 'Preview in AI Studio <span aria-hidden="true">↗</span>';
+        const syncNotice = document.createElement("section");
+        syncNotice.className = "store-sync-notice";
+        syncNotice.setAttribute("role", "status");
+        const statusCopy = sharedStoreLoadError
+          ? ["We could not confirm your online store.", "Your browser copy is kept. Retry the connection before treating the store as missing."]
+          : onlineStore
+            ? ["Your latest changes are saved only in this browser.", "The last confirmed version is still live. Keep this browser data and retry sync."]
+            : ["Your store is saved only in this browser—not live yet.", "Keep this browser data until cloud sync succeeds. Retry when you are online."];
+        syncNotice.innerHTML = '<span><strong>' + statusCopy[0] + '</strong><small>' + statusCopy[1] + '</small></span><button type="button" class="button button-outline" data-retry-store-sync>Retry sync</button>';
+        spotlight.insertAdjacentElement("afterend", syncNotice);
+        checklistAnchor = syncNotice;
+        syncNotice.querySelector("[data-retry-store-sync]").addEventListener("click", async function (event) {
+          const button = event.currentTarget;
+          button.disabled = true;
+          try {
+            const loaded = await J.retryStoreSync();
+            const syncedStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === user.id; });
+            const localTimestamp = Date.parse(store.updatedAt || store.createdAt || "");
+            const remoteTimestamp = Date.parse(syncedStore && (syncedStore.updatedAt || syncedStore.createdAt) || "");
+            if (!loaded || !syncedStore || (Number.isFinite(localTimestamp) && localTimestamp > remoteTimestamp)) {
+              throw new Error(sharedStoreSyncError || "Supabase has not confirmed the latest store changes yet.");
+            }
+            J.toast("Your store is now shared on JOVAN.");
+            renderDashboardPanel("overview");
+          } catch (error) {
+            console.error("Could not retry vendor store sync:", error.message);
+            J.toast("Your store is still saved in this browser. Sync needs attention: " + error.message, true);
+          } finally {
+            button.disabled = false;
+          }
+        });
+      }
+      checklistAnchor.insertAdjacentHTML("afterend", vendorChecklistMarkup(store));
       const aiStorefrontAction = document.createElement("button");
       aiStorefrontAction.type = "button";
       aiStorefrontAction.className = "dashboard-quick-card";
@@ -928,54 +1218,90 @@
         renderDashboardPanel("broadcasts");
       });
     }
+    if (storeRetirementSupported === false) {
+      const setupNotice = document.createElement("section");
+      setupNotice.className = "store-sync-notice";
+      setupNotice.setAttribute("role", "status");
+      setupNotice.innerHTML = '<span><strong>Your store is online, but protection setup is incomplete.</strong><small>Run the updated SUPABASE_PUBLIC_STORES.sql and SUPABASE_STORE_DELETE.sql. Store changes will stay in this browser and deletion is paused until Supabase confirms the setup.</small></span>';
+      root.prepend(setupNotice);
+    }
   }
   async function deleteVendorStore(store, user) {
     if (!store || !user || store.ownerId !== user.id || !J.currentUser() || J.currentUser().id !== user.id) {
       throw new Error("Only the signed-in store owner can delete this store.");
     }
-    if (!window.confirm("Permanently remove your public store and payment details? Past orders and inquiries will remain.")) return;
     const supabase = await J.getSupabaseClient();
-    let remoteStoreExists = false;
-    if (supabase) {
-      const sessionResult = await supabase.auth.getSession();
-      if (sessionResult.error) throw sessionResult.error;
-      const authUser = sessionResult.data.session && sessionResult.data.session.user;
-      if (!authUser || authUser.id !== user.id) {
-        throw new Error("Sign in to the Supabase account that owns this store before deleting it.");
-      }
-      const existingResult = await supabase.from("jovan_public_stores")
-        .select("store_id")
+    if (!supabase) throw new Error("The online store service is unavailable. Your store was kept; reconnect before deleting it.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const authUser = sessionResult.data.session && sessionResult.data.session.user;
+    if (!authUser || authUser.id !== user.id) {
+      throw new Error("Sign in to the Supabase account that owns this store before deleting it.");
+    }
+    if (storeRetirementSupported === false) throw new Error(STORE_RETIREMENT_SETUP_ERROR);
+    if (!window.confirm("Delete your public store and checkout details? This cannot be undone. Past orders and inquiries will remain.")) return;
+    const existingResult = await supabase.from("jovan_public_stores")
+      .select("store_id,owner_id,deleted_at")
+      .eq("store_id", store.id)
+      .maybeSingle();
+    if (existingResult.error) throw existingResult.error;
+    if (existingResult.data && existingResult.data.owner_id !== authUser.id) {
+      throw new Error("This store is not owned by the signed-in account; nothing was deleted.");
+    }
+    if (existingResult.data && !existingResult.data.deleted_at) {
+      const retirement = await supabase.from("jovan_public_stores")
+        .update({ deleted_at: new Date().toISOString(), store_data: {} })
         .eq("store_id", store.id)
         .eq("owner_id", authUser.id)
-        .maybeSingle();
-      if (existingResult.error) throw existingResult.error;
-      remoteStoreExists = !!existingResult.data;
+        .is("deleted_at", null)
+        .select("store_id");
+      if (retirement.error) throw retirement.error;
+      if (!Array.isArray(retirement.data) || !retirement.data.some(function (item) { return item.store_id === store.id; })) {
+        throw new Error("Supabase did not confirm the store deletion. Check the owner-only policies in SUPABASE_STORE_DELETE.sql.");
+      }
     }
-    const savedStores = J.getStores();
-    const remainingStores = savedStores.filter(function (item) {
-      return item.id !== store.id || item.ownerId !== user.id;
-    });
-    if (!J.write(K.stores, remainingStores)) throw new Error("This browser could not prepare the store list for deletion.");
-    await J.flush();
+    const paymentCleanup = await supabase.from("jovan_store_payment_details")
+      .delete()
+      .eq("store_id", store.id)
+      .eq("owner_id", authUser.id);
+    const paymentCleanupFailed = !!paymentCleanup.error;
+    if (paymentCleanupFailed) {
+      console.error("Could not clear private payment details after retiring the store:", paymentCleanup.error.message);
+    }
+    let imageCleanupFailed = false;
     try {
-      if (supabase && remoteStoreExists) {
-        const result = await supabase.from("jovan_public_stores")
-          .delete()
-          .eq("store_id", store.id)
-          .eq("owner_id", user.id)
-          .select("store_id");
-        if (result.error) throw result.error;
-        if (!Array.isArray(result.data) || !result.data.some(function (item) { return item.store_id === store.id; })) {
-          throw new Error("Supabase did not delete the store. Run SUPABASE_STORE_DELETE.sql in Supabase SQL Editor to enable owner-only deletion.");
-        }
+      const imageFolder = authUser.id + "/" + store.id;
+      const images = await supabase.storage.from(STORE_IMAGE_BUCKET).list(imageFolder, { limit: 1000 });
+      if (images.error) throw images.error;
+      const imagePaths = (images.data || []).map(function (item) { return imageFolder + "/" + item.name; });
+      if (imagePaths.length) {
+        const removal = await supabase.storage.from(STORE_IMAGE_BUCKET).remove(imagePaths);
+        if (removal.error) throw removal.error;
       }
     } catch (error) {
-      if (!J.write(K.stores, savedStores)) {
-        throw new Error(error.message + " The previous browser copy could not be restored.");
-      }
-      await J.flush();
-      throw error;
+      imageCleanupFailed = true;
+      console.error("Could not remove retired-store images:", error.message);
     }
+    const remainingStores = J.getStores().filter(function (item) {
+      return item.id !== store.id || item.ownerId !== user.id;
+    });
+    if (!J.write(K.stores, remainingStores)) {
+      throw new Error("The store was retired online, but this browser could not remove its local copy. Reload to reconcile it.");
+    }
+    const users = J.read(K.users, []);
+    if (Array.isArray(users)) {
+      const updatedUsers = users.map(function (item) {
+        return item.id === user.id ? Object.assign({}, item, { storeId: "" }) : item;
+      });
+      if (!J.write(K.users, updatedUsers)) {
+        throw new Error("The store was retired online, but this browser could not clear its account link. Reload to reconcile it.");
+      }
+    }
+    const session = J.currentUser();
+    if (session && session.id === user.id && !J.write(K.session, Object.assign({}, session, { storeId: "" }))) {
+      throw new Error("The store was retired online, but this browser could not clear its account link. Reload to reconcile it.");
+    }
+    await J.flush();
     const broadcasts = J.read(K.broadcasts, []);
     if (Array.isArray(broadcasts)) {
       const remainingBroadcasts = broadcasts.filter(function (item) {
@@ -986,7 +1312,12 @@
     sharedStoreCache = sharedStoreCache.filter(function (item) { return item.id !== store.id; });
     document.dispatchEvent(new CustomEvent("jovan:stores"));
     await J.flush();
-    J.toast("Your store has been deleted. Past orders and inquiries were kept.");
+    const cleanupWarnings = [];
+    if (paymentCleanupFailed) cleanupWarnings.push("private checkout details could not be cleared");
+    if (imageCleanupFailed) cleanupWarnings.push("some store images could not be removed");
+    J.toast(cleanupWarnings.length
+      ? "Your store was deleted, but " + cleanupWarnings.join(" and ") + ". Contact support."
+      : "Your store was deleted. Old browser copies will not republish it. Past orders and inquiries were kept.", cleanupWarnings.length > 0);
     renderDashboardPanel("overview");
   }
   async function saveStore(store, changes, message, view) {
@@ -1021,7 +1352,7 @@
       const design = changes.siteDesign && typeof changes.siteDesign === "object" ? changes.siteDesign : {};
       const timestamp = new Date().toISOString();
       store = {
-        id: user.id + "-store",
+        id: createStoreId(user.id),
         ownerId: user.id,
         name: String(user.businessName || (user.name ? user.name + "'s Store" : "My JOVAN Store")).trim().slice(0, 70),
         category: String(user.category || "Other"),
@@ -1060,6 +1391,7 @@
       if (view === "overview") {
         const follows = J.read(K.follows, {})[user.id] || [];
         root.innerHTML = '<section class="customer-spotlight"><div><span class="spotlight-kicker">YOUR JOVAN FINDS</span><h2>Make room for a new favorite.</h2><p>Explore independent stores, save pieces for later, and keep every order in one place.</p></div><div class="customer-spotlight-actions"><a class="button button-primary" href="marketplace.html">Explore stores <span>↗</span></a><button type="button" class="button button-outline" data-switch="wishlist">Open my wishlist <span>♡</span></button></div></section><div class="dashboard-stat-grid"><article class="dashboard-stat"><span>YOUR ORDERS</span><strong>' + orders.length + '</strong><small>Kept private to your account</small></article><article class="dashboard-stat"><span>FOLLOWING</span><strong>' + follows.length + '</strong><small>Stores you want to hear from</small></article><article class="dashboard-stat"><span>WISHLIST</span><strong>' + wishlistItems(user.id).length + '</strong><small>Products and work saved for later</small></article></div><div class="panel-title-row customer-orders-heading"><div><h2>Recent orders</h2><p>Updates from the stores you have ordered from.</p></div><button type="button" class="text-link" data-switch="orders">See all orders ↗</button></div>' + (orders.length ? '<div class="dashboard-subpanel">' + orderRows + '</div>' : '<div class="empty-state"><strong>Your story starts with a find.</strong>When you place an order, it will be tracked here. <a class="store-link" href="marketplace.html">Browse the marketplace ↗</a></div>');
+        root.querySelector(".dashboard-stat-grid").insertAdjacentHTML("afterend", customerActionsMarkup());
         bindDashboardSwitches(root);
       } else {
         root.innerHTML = '<div class="panel-title-row"><div><h2>Your orders</h2><p>Your order history is private to your account.</p></div><a class="store-link" href="marketplace.html">Explore marketplace ↗</a></div>' + (orders.length ? '<div class="dashboard-subpanel">' + orderRows + '</div>' : '<div class="empty-state"><strong>No orders yet.</strong>When you place an order, it will be tracked here. <a class="store-link" href="marketplace.html">Browse the marketplace ↗</a></div>');
@@ -1104,11 +1436,11 @@
   }
   document.addEventListener("DOMContentLoaded", function () {
     J.whenReady().then(async function () {
-      sharedStoreLoad = loadSharedStores().catch(function (error) {
-        console.error("Could not load or synchronize public stores:", error.message);
-        J.toast("Your locally saved store stays on this device, but Supabase sync failed: " + error.message, true);
-      });
+      sharedStoreLoad = J.retryStoreSync();
       await sharedStoreLoad;
+      document.addEventListener("jovan:stores", function () {
+        if (document.getElementById("full-store-root")) renderFullStore();
+      });
       if (document.getElementById("market-grid") || document.getElementById("marketplace-store-grid")) {
         const search = document.getElementById("store-search");
         const category = document.getElementById("store-category");
@@ -1124,6 +1456,7 @@
           if (selectedStore) openStoreDetail(selectedStore);
         }
         document.addEventListener("jovan:stores", renderStoreDirectory);
+        document.addEventListener("jovan:store-loading", renderStoreDirectory);
         window.addEventListener("storage", function (event) { if (event.key === K.stores) renderStoreDirectory(); });
         window.addEventListener("popstate", function () {
           const selectedStore = new URLSearchParams(location.search).get("store");

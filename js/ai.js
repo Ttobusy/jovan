@@ -161,17 +161,53 @@
     attachChat(studioForm, document.getElementById("studio-chat-input"), studioLog);
     document.querySelectorAll(".quick-prompts button").forEach(function (button) { button.addEventListener("click", function () { const input = document.getElementById("studio-chat-input"); input.value = button.textContent; input.form.requestSubmit(); }); });
     const prompt = document.getElementById("generator-prompt"), preview = document.getElementById("preview-pane"), code = document.getElementById("code-pane");
+    const promptCounter = document.getElementById("prompt-counter");
+    const studioStatus = document.getElementById("studio-status");
     let generated = null;
     let promptEdited = false;
+    let restoredPublishedDesign = false;
+    function updatePromptCounter() {
+      if (promptCounter && prompt) promptCounter.textContent = prompt.value.length.toLocaleString() + " / 2,000";
+    }
+    document.querySelectorAll("[data-prompt-starter]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (!prompt) return;
+        prompt.value = button.dataset.promptStarter || "";
+        prompt.dispatchEvent(new Event("input", { bubbles: true }));
+        prompt.focus();
+        const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("storefront-builder").scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+      });
+    });
     if (prompt) prompt.addEventListener("input", function () {
       promptEdited = true;
-      if (generated) document.getElementById("publish-site").disabled = true;
+      updatePromptCounter();
+      if (generated) {
+        document.getElementById("publish-site").disabled = true;
+        if (studioStatus) studioStatus.textContent = "Your prompt changed. Generate a fresh preview before publishing.";
+      }
     });
+    updatePromptCounter();
     function renderGenerated() {
       preview.innerHTML = '<iframe class="generated-site-frame" title="Generated JOVAN storefront preview" sandbox="" srcdoc="' + J.escapeHtml(generated.html) + '"></iframe>';
       code.textContent = generated.html;
+      preview.classList.remove("hidden");
+      code.classList.add("hidden");
+      document.querySelectorAll("[data-preview]").forEach(function (tab) {
+        const selected = tab.dataset.preview === "preview";
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
       document.getElementById("publish-site").disabled = false;
       document.getElementById("download-site").disabled = false;
+      if (studioStatus) studioStatus.textContent = restoredPublishedDesign
+        ? "Your saved storefront is ready to preview. Generate a new version or publish edits."
+        : "Preview ready. Review it, then publish to your vendor store.";
+      const publishButton = document.getElementById("publish-site");
+      publishButton.innerHTML = restoredPublishedDesign
+        ? 'Update published storefront <span aria-hidden="true">↗</span>'
+        : 'Publish to my store <span aria-hidden="true">↗</span>';
     }
     const user = J.currentUser();
     const vendorContext = document.getElementById("vendor-store-context");
@@ -230,12 +266,14 @@
       const savedStore = J.getStores().find(function (store) { return store.ownerId === user.id; });
       if (!savedStore || !savedStore.sitePrompt || (!savedStore.siteDesign && !savedStore.siteConcept)) return;
       prompt.value = savedStore.sitePrompt;
+      updatePromptCounter();
       generated = generateConceptSite(savedStore.sitePrompt, savedStore.siteDesign || {
         title: savedStore.siteTitle || savedStore.name,
         tagline: savedStore.siteTagline || "Made with intention",
         description: savedStore.siteDescription || savedStore.sitePrompt,
         theme: savedStore.siteTheme || savedStore.theme,
       }, savedStore);
+      restoredPublishedDesign = true;
       renderGenerated();
     }
     restoreSavedStorefront();
@@ -257,10 +295,12 @@
       generate.disabled = true;
       prompt.disabled = true;
       generate.textContent = "Designing your storefront…";
+      if (studioStatus) studioStatus.textContent = "Preparing a JOVAN storefront preview from your prompt…";
       try {
         if (typeof J.whenStoresReady === "function") await J.whenStoresReady();
         const vendorStore = linkedVendorStore();
         generated = generateConceptSite(cleanPrompt, null, vendorStore);
+        restoredPublishedDesign = false;
         renderGenerated();
         J.toast("Your prompt-based storefront is ready to preview.");
       } finally {
@@ -269,7 +309,20 @@
         generate.innerHTML = 'Generate storefront <span>✳</span>';
       }
     });
-    document.querySelectorAll("[data-preview]").forEach(function (button) { button.addEventListener("click", function () { const showCode = button.dataset.preview === "code"; preview.classList.toggle("hidden", showCode); code.classList.toggle("hidden", !showCode); document.querySelectorAll(".preview-tab").forEach(function (tab) { tab.classList.toggle("active", tab === button); }); }); });
+    document.querySelectorAll("[data-preview]").forEach(function (button) { button.addEventListener("click", function () { const showCode = button.dataset.preview === "code"; preview.classList.toggle("hidden", showCode); code.classList.toggle("hidden", !showCode); document.querySelectorAll(".preview-tab").forEach(function (tab) { const selected = tab === button; tab.classList.toggle("active", selected); tab.setAttribute("aria-selected", String(selected)); tab.tabIndex = selected ? 0 : -1; }); }); });
+    const previewTabs = document.querySelector(".preview-tabs");
+    if (previewTabs) previewTabs.addEventListener("keydown", function (event) {
+      if (["ArrowRight", "ArrowLeft", "Home", "End"].indexOf(event.key) < 0) return;
+      const tabs = Array.from(previewTabs.querySelectorAll("[role='tab']"));
+      const currentIndex = tabs.indexOf(document.activeElement);
+      if (currentIndex < 0) return;
+      event.preventDefault();
+      const nextIndex = event.key === "Home" ? 0
+        : event.key === "End" ? tabs.length - 1
+        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[nextIndex].focus();
+      tabs[nextIndex].click();
+    });
     const publish = document.getElementById("publish-site");
     if (publish) publish.addEventListener("click", async function () {
       await J.whenReady();
@@ -292,7 +345,12 @@
           siteDesign: generated.design,
           siteUpdatedAt: new Date().toISOString(),
         }, "AI storefront published to your store.", "store");
-        if (saved) renderVendorStoreContext();
+        if (saved) {
+          restoredPublishedDesign = true;
+          publish.innerHTML = 'Update published storefront <span aria-hidden="true">↗</span>';
+          if (studioStatus) studioStatus.textContent = "Published to your vendor store. You can revise it here or in the dashboard.";
+          renderVendorStoreContext();
+        }
       } catch (error) {
         console.error("Could not publish the AI storefront:", error);
         J.toast("Could not publish your storefront: " + error.message, true);

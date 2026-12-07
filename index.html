@@ -15,8 +15,8 @@
   <header class="site-header">
     <a class="brand" href="index.html">JOVAN</a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav">
-      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html" aria-current="page">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
@@ -26,14 +26,15 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow"><span class="status-dot"></span> A new home for independent business</span>
-        <h1>Good ideas deserve<br><em>a beautiful place</em><br>to grow.</h1>
-        <p>Meet the online portal, e-commerce hub, and bespoke design studio that brings ambitious vendors and curious customers together.</p>
+        <span class="eyebrow"><span class="status-dot"></span> MADE FOR INDEPENDENT BUSINESS</span>
+        <h1>Bring your next idea<br><em>into the open.</em></h1>
+        <p>Build a home for your business, shape a storefront in AI Studio, and help customers find the people behind what they buy.</p>
         <div class="hero-actions">
           <a id="join-vendor-cta" class="button button-primary vendor-signup-cta" href="auth.html?role=vendor">Join as an Online Vendor <span>↗</span></a>
           <a id="shop-customer-cta" class="button button-light" href="marketplace.html">Shop &amp; Explore as a Customer <span>→</span></a>
           <a id="dashboard-home-cta" class="button button-dark hidden" href="dashboard.html">My JOVAN Dashboard <span>↗</span></a>
         </div>
+        <a class="hero-studio-link" href="ai-studio.html">Explore the prompt-led storefront studio <span aria-hidden="true">↗</span></a>
         <div class="hero-proof"><div class="avatar-stack"><span>AM</span><span>KO</span><span>TA</span><b>+</b></div><span>Made for the makers, by the makers.</span></div>
       </div>
       <div class="hero-art" aria-label="A curated collection of independent products">
@@ -46,7 +47,24 @@
     </section>
     <section class="intro-section section-wrap">
       <div><span class="eyebrow">A little more than a marketplace</span><h2>One platform.<br><em>Endless possibility.</em></h2></div>
-      <div class="intro-copy"><p>JOVAN is built to help online vendors and customers connect, create rich profiles, and effortlessly buy and sell in one unified place. More than a marketplace, it brings together seamless commerce and bespoke design tools—so vendors can create their own stores, broadcast their brands, showcase portfolios, and launch tailored storefronts.</p><p>For customers, it’s a trusted space to discover thoughtful products, shop with confidence, and connect directly with the people who make them.</p><a class="text-link" href="how-it-works.html">See how it works <span>↗</span></a></div>
+      <div class="intro-copy"><p>JOVAN connects independent vendors and customers in one thoughtful marketplace. Vendors can build a profile, manage a catalog, share their work, and shape a storefront with AI Studio.</p><p>Customers can explore stores, save favorites, and connect with the people behind the products and services they choose.</p><a class="text-link" href="how-it-works.html">See how it works <span>↗</span></a></div>
+    </section>
+    <section class="home-studio-feature" aria-labelledby="home-studio-title">
+      <div class="home-studio-art" aria-hidden="true">
+        <span class="studio-art-label">JOVAN / STUDIO NOTES</span>
+        <span class="studio-art-number">01</span>
+        <div class="studio-art-sheet"><i></i><i></i><i></i><b>YOUR<br>STORE,<br>IN MOTION.</b></div>
+        <span class="studio-art-caption">PROMPT → PREVIEW → PUBLISH</span>
+      </div>
+      <div class="home-studio-copy">
+        <span class="eyebrow">A BETTER STARTING POINT FOR YOUR STORE</span>
+        <h2 id="home-studio-title">Your idea has<br><em>a place to land.</em></h2>
+        <p>Describe your business and the kind of experience you want to create. Preview a storefront, refine its content, then publish it to your vendor account when it feels right.</p>
+        <div class="home-studio-actions">
+          <a class="button button-dark" href="ai-studio.html">Open AI Studio <span>↗</span></a>
+          <span>Sign in to build and publish. Your design stays editable.</span>
+        </div>
+      </div>
     </section>
     <section class="how-section" id="how-it-works">
       <div class="section-wrap">
@@ -65,11 +83,12 @@
       <div class="section-heading market-heading"><div><span class="eyebrow">Made here, open to the world</span><h2>Meet the stores<br><em>building on JOVAN.</em></h2></div><a class="text-link" href="marketplace.html">Explore all stores <span>↗</span></a></div>
       <p class="market-intro">Every shop you see is created by a JOVAN vendor. Open a store to discover what they do, what they make, and what’s available.</p>
       <div class="home-store-grid" id="market-grid"></div>
+      <p class="market-loading" id="market-loading" role="status">Loading confirmed JOVAN stores…</p>
       <div class="market-empty hidden" id="market-empty"><strong>The marketplace is ready for its first store.</strong><a class="text-link vendor-signup-cta" href="auth.html?role=vendor">Create a JOVAN store <span>↗</span></a></div>
     </section>
     <section class="cta-band"><div><span class="eyebrow">Your next chapter starts here</span><h2>Make room for<br><em>what you’re making.</em></h2></div><a class="button button-light vendor-signup-cta" href="auth.html?role=vendor">Bring your business to JOVAN <span>↗</span></a></section>
   </main>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>For the makers, the finders, and everything in between.</span><span class="designer-credit">Made by TREVS DESIGN <a class="button button-outline" href="https://trevsdesign.vercel.app" target="_blank" rel="noopener noreferrer">Visit TREVS DESIGN ↗</a></span><span>© 2026 JOVAN</span></footer>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>For the makers, the finders, and everything in between.</span><nav aria-label="Footer navigation"><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a><a href="how-it-works.html">How it works</a></nav><span class="designer-credit">Made by TREVS DESIGN <a class="button button-outline" href="https://trevsdesign.vercel.app" target="_blank" rel="noopener noreferrer">Visit TREVS DESIGN ↗</a></span><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
   <script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Learn how customers and independent vendors use JOVAN.">
-  <title>JOVAN EMPOWERING EVERY CUSTOMER</title>
+  <title>How JOVAN works — Build, discover, and grow</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,8 +15,8 @@
   <header class="site-header">
     <a class="brand" href="index.html">JOVAN</a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav">
-      <a href="index.html">Home</a><a class="active" href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a><a class="active" href="how-it-works.html" aria-current="page">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
@@ -29,6 +29,7 @@
       <h1>One place to make<br><em>your next move.</em></h1>
       <p>Join as a customer to find and shop independent stores, or create a vendor account to bring your own business to JOVAN.</p>
       <div class="how-hero-actions"><a class="button button-primary" href="auth.html?role=customer">Join as a Customer <span>↗</span></a><a class="button button-light" href="auth.html?role=vendor">Create a Vendor account <span>↗</span></a></div>
+      <a class="how-studio-link" href="ai-studio.html">Explore the prompt-led storefront studio <span aria-hidden="true">↗</span></a>
     </section>
     <section class="how-intro section-wrap">
       <span class="eyebrow">START WITH AN ACCOUNT</span>
@@ -43,9 +44,9 @@
             <h3>From first idea<br>to open storefront.</h3>
             <ol class="step-list">
               <li><b>01</b><span><strong>Create your account</strong><small>Choose Online Vendor and add your personal and business details.</small></span></li>
-              <li><b>02</b><span><strong>Set up your store</strong><small>Choose JOVAN's default artwork or upload your own store cover and logo, then add your story, contact link, and policies.</small></span></li>
+              <li><b>02</b><span><strong>Shape your storefront</strong><small>Use AI Studio for a prompt-led starting point, then edit your story, artwork, contact link, and policies in your dashboard.</small></span></li>
               <li><b>03</b><span><strong>Add what you offer</strong><small>Publish products, prices, stock, bespoke services, and portfolio projects with their own images.</small></span></li>
-              <li><b>04</b><span><strong>Open your doors</strong><small>Your store appears in Marketplace as soon as it’s saved. Share broadcasts and manage orders privately from your dashboard.</small></span></li>
+              <li><b>04</b><span><strong>Open your doors</strong><small>Your store appears in Marketplace after its online save is confirmed. Share broadcasts and manage orders privately from your dashboard.</small></span></li>
             </ol>
             <a class="button button-light" href="auth.html?role=vendor">Create a Vendor account <span>↗</span></a>
           </article>
@@ -70,7 +71,7 @@
       <a class="button button-primary" href="auth.html">Create your JOVAN account <span>↗</span></a>
     </section>
   </main>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Made for the makers, the finders, and everything in between.</span><span class="designer-credit">Made by TREVS DESIGN <a class="button button-outline" href="https://trevsdesign.vercel.app" target="_blank" rel="noopener noreferrer">Visit TREVS DESIGN ↗</a></span><span>© 2026 JOVAN</span></footer>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Made for the makers, the finders, and everything in between.</span><nav aria-label="Footer navigation"><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a><a href="auth.html">Account</a></nav><span class="designer-credit">Made by TREVS DESIGN <a class="button button-outline" href="https://trevsdesign.vercel.app" target="_blank" rel="noopener noreferrer">Visit TREVS DESIGN ↗</a></span><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>

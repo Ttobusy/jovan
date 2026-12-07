@@ -15,8 +15,8 @@
   <header class="site-header">
     <a class="brand" href="index.html">JOVAN</a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav">
-      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html" aria-current="page">Marketplace</a><a href="ai-studio.html">AI Studio</a>
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
@@ -26,7 +26,7 @@
   <main class="full-store-main" id="full-store-root">
     <div class="directory-empty"><p>Opening this JOVAN store…</p></div>
   </main>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><a href="marketplace.html">Explore more independent stores</a><span>© 2026 JOVAN</span></footer>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><a href="marketplace.html">Explore more independent stores</a><nav aria-label="Footer navigation"><a href="ai-studio.html">AI Studio</a><a href="how-it-works.html">How it works</a><a href="auth.html">Account</a></nav><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>
