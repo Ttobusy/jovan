@@ -261,14 +261,19 @@
       J.toast("Store saved using compatibility mode. Re-run SUPABASE_PUBLIC_STORES.sql to enable indexed directory listings.", true);
     }
     if (storeResult.error) throw storeResult.error;
-    const paymentResult = await client.from("jovan_store_payment_details").upsert({
+    const paymentPayload = {
       store_id: publishableStore.id,
       owner_id: authenticatedUser.id,
       bank_name: String(publishableStore.bankName || ""),
       account_name: String(publishableStore.accountName || ""),
       account_number: String(publishableStore.accountNumber || ""),
       vendor_email: String(publishableStore.vendorEmail || (J.currentUser() && J.currentUser().email) || "")
-    }, { onConflict: "store_id" });
+    };
+    let paymentResult = await client.from("jovan_store_payment_details").upsert(paymentPayload, { onConflict: "store_id" });
+    if (paymentResult.error && /column .*vendor_email does not exist/i.test(paymentResult.error.message || "")) {
+      delete paymentPayload.vendor_email;
+      paymentResult = await client.from("jovan_store_payment_details").upsert(paymentPayload, { onConflict: "store_id" });
+    }
     if (paymentResult.error) {
       console.error("Could not sync private vendor payment details:", paymentResult.error.message);
       J.toast("Your public store synced, but checkout details did not. Check Supabase payment-table access.", true);
@@ -345,9 +350,14 @@
     const remoteStores = remoteRows.filter(function (row) { return !row.deleted_at; }).map(storeFromRow).filter(Boolean);
     sharedStoreCache = remoteStores.slice();
     if (verifiedAppSession) {
-      const paymentResult = await supabase.from("jovan_store_payment_details")
+      let paymentResult = await supabase.from("jovan_store_payment_details")
         .select("store_id,bank_name,account_name,account_number,vendor_email")
         .eq("owner_id", authUser.id);
+      if (paymentResult.error && /column .*vendor_email does not exist/i.test(paymentResult.error.message || "")) {
+        paymentResult = await supabase.from("jovan_store_payment_details")
+          .select("store_id,bank_name,account_name,account_number")
+          .eq("owner_id", authUser.id);
+      }
       if (paymentResult.error) {
         console.error("Could not load private vendor payment details:", paymentResult.error.message);
         J.toast("Your store loaded, but checkout details could not sync. Check Supabase payment-table access.", true);
@@ -363,7 +373,7 @@
             store.bankName = payment.bank_name;
             store.accountName = payment.account_name;
             store.accountNumber = payment.account_number;
-            store.vendorEmail = payment.vendor_email;
+            store.vendorEmail = payment.vendor_email || "";
           } else if (local) {
             store.bankName = local.bankName;
             store.accountName = local.accountName;
@@ -743,17 +753,23 @@
     if (store.bankName && store.accountName && store.accountNumber) return store;
     const supabase = await J.getSupabaseClient();
     if (!supabase) return store;
-    const result = await supabase.from("jovan_store_payment_details")
+    let result = await supabase.from("jovan_store_payment_details")
       .select("bank_name,account_name,account_number,vendor_email")
       .eq("store_id", store.id)
       .maybeSingle();
+    if (result.error && /column .*vendor_email does not exist/i.test(result.error.message || "")) {
+      result = await supabase.from("jovan_store_payment_details")
+        .select("bank_name,account_name,account_number")
+        .eq("store_id", store.id)
+        .maybeSingle();
+    }
     if (result.error) throw result.error;
     if (!result.data) return store;
     return Object.assign({}, store, {
       bankName: result.data.bank_name,
       accountName: result.data.account_name,
       accountNumber: result.data.account_number,
-      vendorEmail: result.data.vendor_email
+      vendorEmail: result.data.vendor_email || ""
     });
   }
   function wishlistItems(userId) {

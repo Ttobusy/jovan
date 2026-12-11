@@ -131,6 +131,11 @@ create table if not exists public.jovan_store_payment_details (
 alter table public.jovan_store_payment_details enable row level security;
 alter table public.jovan_store_payment_details
   add column if not exists vendor_email text not null default '';
+update public.jovan_store_payment_details p
+set vendor_email = coalesce(u.email, '')
+from auth.users u
+where p.owner_id = u.id
+  and coalesce(p.vendor_email, '') = '';
 grant select on public.jovan_store_payment_details to authenticated;
 grant insert, update on public.jovan_store_payment_details to authenticated;
 

@@ -187,9 +187,14 @@
     const supabase = await J.getSupabaseClient();
     if (!supabase) throw new Error("Bank-transfer checkout is not configured.");
     const storeIds = Array.from(new Set(cart.map(function (item) { return item.storeId; })));
-    const result = await supabase.from("jovan_store_payment_details")
+    let result = await supabase.from("jovan_store_payment_details")
       .select("store_id,bank_name,account_name,account_number,vendor_email")
       .in("store_id", storeIds);
+    if (result.error && /column .*vendor_email does not exist/i.test(result.error.message || "")) {
+      result = await supabase.from("jovan_store_payment_details")
+        .select("store_id,bank_name,account_name,account_number")
+        .in("store_id", storeIds);
+    }
     if (result.error) throw result.error;
     const paymentMap = new Map((result.data || []).map(function (item) { return [item.store_id, item]; }));
     const groups = new Map();
@@ -211,7 +216,7 @@
         bankName: payment.bank_name,
         accountName: payment.account_name,
         accountNumber: payment.account_number,
-        vendorEmail: payment.vendor_email,
+        vendorEmail: payment.vendor_email || "",
         total: total
       });
       return {
@@ -234,16 +239,24 @@
       };
     });
     const existing = J.getOrders();
-    if (!J.write(K.orders, orders.concat(existing))) throw new Error("Could not save your bank-transfer orders.");
+    if (!J.write(K.orders, orders.concat(existing))) throw new Error("Could not save your bank-transfer orders. Your cart was kept.");
     await J.flush();
     const failures = await insertSupabaseOrders(orders);
     orders.forEach(function (order) {
       J.addNotification(order.vendorId, "New customer order received!", currentUser.name + " placed a " + order.itemName + " order.", "order", { id: order.id });
       J.addNotification(currentUser.id, "Bank-transfer order created", "Pay the vendor account details shown on this page.", "order", { id: order.id });
     });
-    J.setCart([], currentUser);
-    cart = [];
-    renderCart();
+    const savedOrders = J.getOrders();
+    const checkoutConfirmed = orders.every(function (order) {
+      return savedOrders.some(function (saved) { return saved.id === order.id; });
+    });
+    if (checkoutConfirmed) {
+      J.setCart([], currentUser);
+      cart = [];
+      renderCart();
+    } else {
+      throw new Error("Checkout was not confirmed. Your cart was kept so you can retry.");
+    }
     const instructionsRoot = document.getElementById("bank-transfer-instructions");
     const verificationRoot = document.getElementById("payment-verification");
     const verificationForm = document.getElementById("payment-verification-form");

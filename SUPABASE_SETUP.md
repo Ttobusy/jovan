@@ -38,6 +38,8 @@ The cart supports products from one vendor at a time with quantities, a vendor s
 
 JOVAN does not process, hold, or verify bank transfers. It does not collect card details or payment credentials. The cart currently supports NGN-priced products for direct bank transfer. A vendor without complete bank details cannot receive a cart order, but the vendor can add those details in **Dashboard → Store builder**.
 
+The cart remains intact when checkout fails. It is cleared only after JOVAN confirms the local order was saved. If the connected Supabase project has not yet added `vendor_email`, checkout uses the older payment-details columns and continues; the verification email composer will show an explicit message until the vendor email is configured.
+
 After creating the order, a customer can use **Compose verification email** and enter the account number, account name, bank account, email, phone number, transfer time, and transfer reference. JOVAN opens the customer’s email app with the vendor’s account email, subject, and formatted transfer details already filled in. The customer reviews and sends the email from their own email app. The vendor must still confirm the payment with the bank; JOVAN does not mark it paid automatically.
 
 The vendor’s account email is stored in the protected payment-details record and is only used to compose the verification email. No server API, secret key, or email-service account is required. If the vendor has not added a valid verification email, JOVAN shows an explicit error instead of pretending the email was sent.
