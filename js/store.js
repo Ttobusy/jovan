@@ -915,6 +915,15 @@
       return;
     }
     document.title = store.name + " | JOVAN";
+    const description = String(store.description || "Explore an independent JOVAN storefront.").trim().slice(0, 160);
+    const descriptionMeta = document.querySelector('meta[name="description"]');
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const ogDescription = document.querySelector('meta[property="og:description"]');
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (descriptionMeta) descriptionMeta.content = description;
+    if (ogTitle) ogTitle.content = store.name + " | JOVAN";
+    if (ogDescription) ogDescription.content = description;
+    if (ogUrl) ogUrl.content = location.href;
     root.innerHTML = '<a class="store-back-link" href="marketplace.html">← Back to the marketplace</a>' + storeDetailMarkup(store);
     bindStoreInteractions(root);
   }
@@ -1126,7 +1135,8 @@
         { label: "Business", items: [
           ["orders", "Orders", "Review and update customer orders"],
           ["inquiries", "Inquiries", "Read bespoke quote requests"],
-          ["broadcasts", "Broadcasts", "Share updates with followers"]
+          ["broadcasts", "Broadcasts", "Share updates with followers"],
+          ["earnings", "Earnings & plan", "Sales, value delivered, and plan status"]
         ]},
         { label: "Account", items: [
           ["wishlist", "Wishlist", "Saved products and work"]
@@ -1365,6 +1375,29 @@
   function customerActionsMarkup() {
     return '<section class="customer-next-steps" aria-labelledby="customer-next-title"><div class="customer-next-heading"><span class="eyebrow">YOUR NEXT GOOD FIND</span><h2 id="customer-next-title">Make JOVAN work for you.</h2><p>Discover independent makers, save what you love, and get help whenever you need it.</p></div><div class="customer-next-grid"><a class="customer-next-action" href="marketplace.html"><span aria-hidden="true">↗</span><strong>Find your next favorite</strong><small>Explore stores and discover independent vendors.</small></a><button type="button" class="customer-next-action" data-switch="wishlist"><span aria-hidden="true">♡</span><strong>Keep a shortlist</strong><small>Revisit products and work you have saved.</small></button><a class="customer-next-action" href="ai-studio.html#concierge"><span aria-hidden="true">✳</span><strong>Ask the JOVAN Concierge</strong><small>Get help with shopping, accounts, and order steps.</small></a></div></section>';
   }
+  function renderVendorEarnings(user, root) {
+    const accountId = user.authId || user.id;
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const orders = J.getOrders().filter(function (order) {
+      return order.vendorId === accountId && order.status === "Completed";
+    });
+    const monthOrders = orders.filter(function (order) {
+      return Date.parse(order.createdAt || "") >= monthStart;
+    });
+    const gross = monthOrders.reduce(function (total, order) { return total + (Number(order.total) || 0); }, 0);
+    const commissionRate = Number(user.commissionRate || 0);
+    const commission = Math.round(gross * commissionRate);
+    const planName = String(user.planName || "Founding launch");
+    const planDetail = commissionRate
+      ? "Your current commission rate is " + Math.round(commissionRate * 100) + "%."
+      : "Your launch account has no commission charge.";
+    root.innerHTML = '<div class="panel-title-row"><div><h2>Earnings &amp; plan</h2><p>See the value JOVAN has delivered and understand your current plan.</p></div><a class="button button-outline" href="pricing.html">Review pricing ↗</a></div>' +
+      '<section class="dashboard-stat-grid"><article class="dashboard-stat"><span>THIS MONTH</span><strong>' + J.formatMoney(gross, "NGN") + '</strong><small>Completed sales</small></article><article class="dashboard-stat"><span>ORDERS</span><strong>' + monthOrders.length + '</strong><small>Completed this month</small></article><article class="dashboard-stat"><span>JOVAN COMMISSION</span><strong>' + J.formatMoney(commission, "NGN") + '</strong><small>' + J.escapeHtml(planDetail) + '</small></article></section>' +
+      '<section class="dashboard-subpanel earnings-value-card"><span class="eyebrow">VALUE DELIVERED THIS MONTH</span><h3>JOVAN brought you ' + monthOrders.length + ' completed order' + (monthOrders.length === 1 ? "" : "s") + ' and ' + J.formatMoney(gross, "NGN") + ' in sales.</h3><p>Keep your catalog current and share a broadcast to give buyers a reason to return.</p></section>' +
+      '<section class="dashboard-subpanel earnings-plan-card"><div><span class="eyebrow">PLAN STATUS</span><h3>' + J.escapeHtml(planName) + '</h3><p>' + J.escapeHtml(planDetail) + ' Paid upgrades are optional and will be announced before any change.</p></div><a class="button button-primary" href="pricing.html">Explore Pro &amp; Featured ↗</a></section>' +
+      '<section class="dashboard-subpanel"><h3>How earnings are calculated</h3><p class="form-hint">This dashboard uses completed orders stored on this device. Commission totals are estimates until the Paystack split-payment system is connected. Buyers are never charged a JOVAN surcharge.</p></section>';
+  }
   function renderVendorPanel(user, view, root) {
     const accountId = user.authId || user.id;
     let store = J.getStores().find(function (item) { return item.ownerId === accountId; });
@@ -1398,7 +1431,9 @@
     }
     if (!store) { root.innerHTML = '<div class="empty-state"><strong>Your store needs a home.</strong>Create a store profile to get started. <a class="store-link" href="dashboard.html?mode=vendor-setup">Create a new store ↗</a></div>'; return; }
     const orders = J.getOrders().filter(function (order) { return order.vendorId === accountId; });
-    if (view === "overview") {
+    if (view === "earnings") {
+      renderVendorEarnings(user, root);
+    } else if (view === "overview") {
       const pending = orders.filter(function (order) { return order.status === "Pending"; }).length;
       const listingCount = (store.products || []).length + (store.portfolio || []).length;
       const broadcastCount = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === accountId; }).length;

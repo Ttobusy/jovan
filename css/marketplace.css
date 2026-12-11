@@ -195,6 +195,11 @@
   font-size: 11px;
 }
 
+.store-search:focus-within {
+  outline: 3px solid #e2b668;
+  outline-offset: 3px;
+}
+
 .directory-toolbar select {
   min-width: 190px;
   padding: 0 13px;

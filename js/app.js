@@ -183,7 +183,7 @@
       const notification = actions.querySelector(".notification-trigger");
       actions.insertBefore(wishlist, notification || actions.firstChild);
     }
-    wishlist.href = user ? "dashboard.html?tab=wishlist" : "auth.html?mode=login";
+    wishlist.href = user ? "dashboard.html?tab=wishlist" : "auth.html?mode=login&next=dashboard.html%3Ftab%3Dwishlist";
     let cart = actions.querySelector(".cart-link");
     if (!cart) {
       cart = document.createElement("a");
@@ -193,7 +193,7 @@
       const notification = actions.querySelector(".notification-trigger");
       actions.insertBefore(cart, notification || actions.firstChild);
     }
-    cart.href = user ? "cart.html" : "auth.html?mode=login";
+    cart.href = user ? "cart.html" : "auth.html?mode=login&next=cart.html";
     let vendorEntry = actions.querySelector(".vendor-entry");
     if (!vendorEntry) {
       vendorEntry = document.createElement("a");

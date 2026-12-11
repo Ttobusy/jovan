@@ -521,6 +521,335 @@ body,
   }
 }
 
+.pricing-page {
+  background: #f6f0e6;
+}
+
+.pricing-hero,
+.pricing-plans,
+.pricing-comparison,
+.pricing-faq,
+.pricing-guarantees,
+.founding-section {
+  width: min(1160px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+.pricing-hero {
+  padding: 92px 0 58px;
+  text-align: center;
+}
+
+.pricing-hero h1 {
+  max-width: 820px;
+  margin: 18px auto;
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(48px, 7vw, 92px);
+  line-height: .96;
+  letter-spacing: -.055em;
+}
+
+.pricing-hero h1 em {
+  color: #a5532e;
+  font-family: "Marcellus SC", serif;
+  font-weight: 400;
+}
+
+.pricing-hero p {
+  max-width: 680px;
+  margin: 0 auto 26px;
+  color: #66584d;
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.pricing-hero-actions,
+.policy-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pricing-guarantees {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-bottom: 78px;
+  background: #d8ccbc;
+  border: 1px solid #d8ccbc;
+}
+
+.pricing-guarantees article {
+  display: grid;
+  gap: 7px;
+  padding: 24px;
+  background: #fffaf2;
+}
+
+.pricing-guarantees strong {
+  font-size: 15px;
+}
+
+.pricing-guarantees span,
+.pricing-note {
+  color: #75685d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.pricing-plans,
+.pricing-comparison,
+.pricing-faq {
+  padding: 78px 0;
+}
+
+.billing-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid #d8ccbc;
+  background: #fffaf2;
+}
+
+.billing-toggle button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.billing-toggle button.active {
+  background: #17202d;
+  color: #fff;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 34px;
+}
+
+.pricing-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 530px;
+  padding: 32px;
+  border: 1px solid #d8ccbc;
+  background: #fffaf2;
+}
+
+.pricing-card.is-featured {
+  border: 2px solid #a5532e;
+  background: #fff;
+}
+
+.pricing-kicker {
+  color: #a5532e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.pricing-card h3 {
+  margin: 18px 0 6px;
+  font-size: 30px;
+}
+
+.pricing-card p {
+  min-height: 54px;
+  color: #75685d;
+}
+
+.pricing-price {
+  display: block;
+  margin: 22px 0;
+  font-size: 40px;
+}
+
+.pricing-price small {
+  color: #75685d;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pricing-card ul {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.pricing-card li {
+  padding-left: 22px;
+  position: relative;
+}
+
+.pricing-card li:before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #a5532e;
+}
+
+.pricing-card .button {
+  margin-top: auto;
+}
+
+.pricing-note {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.founding-section {
+  display: grid;
+  grid-template-columns: 1.25fr .75fr auto;
+  align-items: end;
+  gap: 32px;
+  margin-bottom: 78px;
+  padding: 52px;
+  background: #17202d;
+  color: #fff;
+}
+
+.founding-section h2 {
+  margin: 12px 0;
+  font-size: clamp(34px, 5vw, 58px);
+}
+
+.founding-section p {
+  color: #d9d5ce;
+}
+
+.founding-perks {
+  display: grid;
+  gap: 12px;
+  color: #f1d5b8;
+}
+
+.pricing-table-wrap {
+  overflow-x: auto;
+  margin-top: 30px;
+}
+
+.pricing-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fffaf2;
+}
+
+.pricing-comparison th,
+.pricing-comparison td {
+  padding: 18px;
+  border: 1px solid #d8ccbc;
+  text-align: center;
+}
+
+.pricing-comparison th:first-child {
+  text-align: left;
+}
+
+.pricing-faq {
+  display: grid;
+  grid-template-columns: .55fr 1fr;
+  gap: 60px;
+}
+
+.pricing-faq details {
+  border-bottom: 1px solid #d8ccbc;
+}
+
+.pricing-faq summary {
+  min-height: 58px;
+  padding: 18px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.pricing-faq details p {
+  padding: 0 0 20px;
+  color: #66584d;
+}
+
+.policy-page {
+  width: min(820px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 84px 0 110px;
+}
+
+.policy-page h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  line-height: 1.04;
+}
+
+.policy-page h2 {
+  margin-top: 42px;
+}
+
+.policy-page p,
+.policy-page li {
+  color: #66584d;
+  line-height: 1.75;
+}
+
+.earnings-value-card,
+.earnings-plan-card {
+  margin-top: 24px;
+  padding: 30px;
+}
+
+.earnings-value-card h3,
+.earnings-plan-card h3 {
+  margin: 12px 0;
+  font-size: 26px;
+}
+
+.earnings-plan-card {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.earnings-plan-card p {
+  max-width: 680px;
+  color: #66584d;
+}
+
+@media (max-width: 800px) {
+  .pricing-hero {
+    padding-top: 58px;
+  }
+
+  .pricing-guarantees,
+  .pricing-grid,
+  .founding-section,
+  .pricing-faq {
+    grid-template-columns: 1fr;
+  }
+
+  .pricing-card {
+    min-height: 0;
+  }
+
+  .founding-section {
+    padding: 34px 24px;
+  }
+
+  .pricing-plans,
+  .pricing-comparison,
+  .pricing-faq {
+    padding: 58px 0;
+  }
+
+  .earnings-plan-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 .hidden {
   display: none !important;
 }

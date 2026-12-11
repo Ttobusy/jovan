@@ -52,7 +52,7 @@
       return "Open the vendor's store page to see its public contact link and policies. For an order, quote, product, or delivery question, contact that store directly. Do not send passwords or bank login details.";
     }
     if (has("fee", "commission", "cost to join", "free")) {
-      return "JOVAN's current prototype does not document marketplace fees or commissions. Check with the JOVAN site administrator before relying on any fee or pricing terms.";
+      return "JOVAN is launching with a free Founding Vendor program. Vendors can create a store and list products without a large upfront fee. Buyers are never charged a JOVAN surcharge. Future commission or paid-plan terms will be shown clearly on the pricing page and announced before any change.";
     }
     if (has("data", "privacy", "personal information", "secure")) {
       return "Do not enter passwords, bank login details, or full card details into chat. Vendor bank transfer details are kept separate from public store information and are shown to customers only at checkout.";
@@ -284,11 +284,6 @@
     }
     const generate = document.getElementById("generate-site");
     if (generate) generate.addEventListener("click", async function () {
-      if (!J.currentUser()) {
-        J.toast("Log in before using the storefront builder.", true);
-        location.href = "auth.html?mode=login&next=" + encodeURIComponent("ai-studio.html");
-        return;
-      }
       const cleanPrompt = prompt.value.trim();
       if (!cleanPrompt) { J.toast("Describe the business or storefront you want to create.", true); return; }
       if (cleanPrompt.length > 2000) { J.toast("Keep your storefront prompt under 2,000 characters.", true); return; }
@@ -302,7 +297,9 @@
         generated = generateConceptSite(cleanPrompt, null, vendorStore);
         restoredPublishedDesign = false;
         renderGenerated();
-        J.toast("Your prompt-based storefront is ready to preview.");
+        J.toast(J.currentUser()
+          ? "Your prompt-based storefront is ready to preview."
+          : "Preview ready. Sign up as a vendor when you are ready to publish.");
       } finally {
         generate.disabled = false;
         prompt.disabled = false;

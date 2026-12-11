@@ -195,7 +195,7 @@
       try {
         const target = new URL(requested, location.href);
         const page = target.pathname.split("/").pop();
-        return target.origin === location.origin && ["store.html", "marketplace.html", "ai-studio.html"].indexOf(page) >= 0 ? page + target.search : "";
+        return target.origin === location.origin && ["store.html", "marketplace.html", "ai-studio.html", "cart.html", "dashboard.html"].indexOf(page) >= 0 ? page + target.search : "";
       } catch (_) { return ""; }
     }
     modeTabs.forEach(function (tab) { tab.addEventListener("click", function () { setMode(tab.dataset.authMode); }); });
