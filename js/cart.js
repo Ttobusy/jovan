@@ -181,7 +181,7 @@
     return failures;
   }
 
-  async function createBankTransferOrders() {
+  async function createBankTransferOrders(transferTab) {
     const address = String(document.getElementById("cart-delivery").value || "").trim();
     if (!address) throw new Error("Enter a delivery address.");
     const supabase = await J.getSupabaseClient();
@@ -203,7 +203,6 @@
       group.items.push(item);
       groups.set(item.vendorId, group);
     });
-    const instructions = [];
     const orders = Array.from(groups.values()).map(function (group) {
       const payment = group.payment;
       if (!payment || !payment.bank_name || !payment.account_name || !payment.account_number) {
@@ -211,14 +210,6 @@
       }
       const total = totalFor(group.items);
       const itemNames = group.items.map(function (item) { return item.name + " × " + item.quantity; }).join(", ");
-      instructions.push({
-        vendor: group.items[0].storeName,
-        bankName: payment.bank_name,
-        accountName: payment.account_name,
-        accountNumber: payment.account_number,
-        vendorEmail: payment.vendor_email || "",
-        total: total
-      });
       return {
         id: "o-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
         storeId: group.storeId,
@@ -226,6 +217,11 @@
         customerId: currentUser.id,
         customerName: currentUser.name,
         customerPhone: currentUser.phone,
+        vendorName: group.items[0].storeName,
+        vendorBankName: payment.bank_name,
+        vendorAccountName: payment.account_name,
+        vendorAccountNumber: payment.account_number,
+        vendorEmail: payment.vendor_email || "",
         delivery: address,
         itemId: group.items[0].productId,
         itemName: itemNames,
@@ -241,7 +237,7 @@
     const existing = J.getOrders();
     if (!J.write(K.orders, orders.concat(existing))) throw new Error("Could not save your bank-transfer orders. Your cart was kept.");
     await J.flush();
-    const failures = await insertSupabaseOrders(orders);
+    await insertSupabaseOrders(orders);
     orders.forEach(function (order) {
       J.addNotification(order.vendorId, "New customer order received!", currentUser.name + " placed a " + order.itemName + " order.", "order", { id: order.id });
       J.addNotification(currentUser.id, "Bank-transfer order created", "Pay the vendor account details shown on this page.", "order", { id: order.id });
@@ -251,110 +247,27 @@
       return savedOrders.some(function (saved) { return saved.id === order.id; });
     });
     if (checkoutConfirmed) {
-      J.setCart([], currentUser);
+      if (!J.setCart([], currentUser)) {
+        throw new Error("Checkout was confirmed, but the cart could not be cleared. Your cart was kept.");
+      }
       cart = [];
       renderCart();
     } else {
       throw new Error("Checkout was not confirmed. Your cart was kept so you can retry.");
     }
-    const instructionsRoot = document.getElementById("bank-transfer-instructions");
-    const verificationRoot = document.getElementById("payment-verification");
-    const verificationForm = document.getElementById("payment-verification-form");
-    instructionsRoot.classList.remove("hidden");
-    instructionsRoot.innerHTML = '<strong>Complete your bank transfer</strong>' +
-      instructions.map(function (entry) {
-        return '<div><b>' + J.escapeHtml(entry.vendor || "JOVAN vendor") + '</b><span>Amount: ' + J.escapeHtml(J.formatMoney(entry.total, "NGN")) + '</span><span>Bank: ' + J.escapeHtml(entry.bankName) + '</span><span>Account name: ' + J.escapeHtml(entry.accountName) + '</span><span>Account number: ' + J.escapeHtml(entry.accountNumber) + '</span></div>';
-      }).join("") +
-      (failures.length ? '<p>JOVAN could not save every Supabase order; your local orders remain available.</p>' : '<p>JOVAN does not verify bank transfers. Confirm payment directly with each vendor.</p>');
-    if (verificationRoot && verificationForm && orders.length) {
-      const order = orders[0];
-      verificationForm.dataset.vendorId = order.vendorId;
-      verificationForm.dataset.orderId = order.id;
-      verificationForm.dataset.storeId = order.storeId;
-      verificationForm.dataset.storeName = instructions[0] && instructions[0].vendor || "JOVAN vendor";
-      verificationForm.dataset.amount = String(order.total);
-      verificationForm.dataset.currency = order.currency;
-      verificationForm.dataset.delivery = order.delivery;
-      verificationForm.dataset.vendorEmail = instructions[0] && instructions[0].vendorEmail || "";
-      verificationForm.elements.email.value = currentUser.email || "";
-      verificationForm.elements.phone.value = currentUser.phone || "";
-      verificationForm.elements.transferTime.value = new Date().toISOString().slice(0, 16);
-      verificationRoot.classList.remove("hidden");
-      verificationRoot.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }
-
-  async function sendPaymentVerification(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const submit = form.querySelector('button[type="submit"]');
-    const status = document.getElementById("payment-verification-status");
-    if (!form.reportValidity()) return;
-    submit.disabled = true;
-    status.textContent = "Opening your email app...";
-    try {
-      const data = new FormData(form);
-      const transferTime = String(data.get("transferTime") || "").trim();
-      const vendorEmail = String(form.dataset.vendorEmail || "").trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vendorEmail)) {
-        throw new Error("This vendor has not added a valid email for payment verification.");
-      }
-      const email = String(data.get("email") || "").trim();
-      const phone = String(data.get("phone") || "").trim();
-      const accountNumber = String(data.get("accountNumber") || "").trim();
-      const accountName = String(data.get("accountName") || "").trim();
-      const bankAccount = String(data.get("bankAccount") || "").trim();
-      const transferReference = String(data.get("transferReference") || "").trim();
-      const subject = "JOVAN payment verification - " + transferReference;
-      const body = [
-        "JOVAN PAYMENT VERIFICATION",
-        "",
-        "Store: " + form.dataset.storeName,
-        "Order: " + form.dataset.orderId,
-        "Amount: " + (form.dataset.currency || "NGN") + " " + J.formatMoney(Number(form.dataset.amount) || 0, form.dataset.currency || "NGN"),
-        "Delivery: " + form.dataset.delivery,
-        "",
-        "ACCOUNT NUMBER: " + accountNumber,
-        "ACCOUNT NAME: " + accountName,
-        "BANK ACCOUNT: " + bankAccount,
-        "EMAIL: " + email,
-        "PHONE NUMBER: " + phone,
-        "TIME OF TRANSFER: " + transferTime,
-        "TRANSFER REFERENCE: " + transferReference,
-        "",
-        "JOVAN does not verify bank transfers. Please confirm this payment with your bank before fulfilling the order."
-      ].join("\n");
-      const mailto = "mailto:" + vendorEmail
-        + "?subject=" + encodeURIComponent(subject)
-        + "&body=" + encodeURIComponent(body);
-      window.location.href = mailto;
-      const orders = J.getOrders();
-      const order = orders.find(function (item) { return item.id === form.dataset.orderId; });
-      if (order) {
-        order.paymentStatus = "Verification submitted";
-        order.verificationSubmittedAt = new Date().toISOString();
-        order.verificationReference = String(data.get("transferReference") || "").trim();
-        if (!J.write(K.orders, orders)) throw new Error("The vendor was emailed, but your local order status could not be updated.");
-        await J.flush();
-      }
-      J.addNotification(form.dataset.vendorId, "Payment verification composed", currentUser.name + " opened a transfer verification email for " + form.dataset.storeName + ".", "payment", { id: form.dataset.orderId });
-      J.addNotification(currentUser.id, "Payment verification email opened", "Review and send the email from your email app. The vendor must confirm payment.", "payment", { id: form.dataset.orderId });
-      status.textContent = "Your email app should now open with the vendor’s address and transfer details.";
-      submit.textContent = "Email composer opened ✓";
-      submit.disabled = true;
-    } catch (error) {
-      console.error("Could not send payment verification:", error.message);
-      status.textContent = error.message || "The verification email could not be composed.";
-      submit.disabled = false;
-    }
+    const transferUrl = "transfer.html?order=" + encodeURIComponent(orders[0].id);
+    if (transferTab) transferTab.location.href = transferUrl;
+    else location.href = transferUrl;
   }
 
   async function checkout() {
     const button = document.getElementById("cart-checkout");
     button.disabled = true;
+    const transferTab = window.open("transfer.html?order=pending", "_blank");
     try {
-      await createBankTransferOrders();
+      await createBankTransferOrders(transferTab);
     } catch (error) {
+      if (transferTab) transferTab.close();
       console.error("Could not complete JOVAN checkout:", error.message);
       J.toast(error.message || "Checkout could not be completed.", true);
     } finally {
@@ -381,8 +294,6 @@
       }
       renderCart();
       document.getElementById("cart-checkout").addEventListener("click", checkout);
-      const verificationForm = document.getElementById("payment-verification-form");
-      verificationForm.addEventListener("submit", sendPaymentVerification);
     });
   });
 }());

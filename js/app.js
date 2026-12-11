@@ -123,9 +123,40 @@
     const notice = { id: "n-" + Date.now() + Math.random().toString(16).slice(2), userId: userId, title: title, body: body, type: type || "update", at: new Date().toISOString(), read: false, actorId: current ? current.id : "" };
     if (related && related.id) notice.relatedId = related.id;
     if (related && related.storeId) notice.relatedStoreId = related.storeId;
+    if (related && related.updateId) notice.updateId = related.updateId;
     all.unshift(notice);
     write(KEYS.notifications, all);
     document.dispatchEvent(new CustomEvent("jovan:notifications"));
+  }
+  function announceUpdate(updateId, title, body) {
+    const all = read(KEYS.notifications, []);
+    const notices = Array.isArray(all) ? all : [];
+    const users = read(KEYS.users, []);
+    const targets = Array.isArray(users) ? users.slice() : [];
+    const current = currentUser();
+    if (current && !targets.some(function (user) { return user.id === current.id; })) targets.push(current);
+    let changed = false;
+    targets.forEach(function (user) {
+      if (!user || !user.id || notices.some(function (notice) {
+        return notice.userId === user.id && notice.updateId === updateId;
+      })) return;
+      notices.unshift({
+        id: "n-" + Date.now() + Math.random().toString(16).slice(2),
+        userId: user.id,
+        title: title,
+        body: body,
+        type: "website-update",
+        updateId: updateId,
+        at: new Date().toISOString(),
+        read: false,
+        actorId: ""
+      });
+      changed = true;
+    });
+    if (changed) {
+      write(KEYS.notifications, notices);
+      document.dispatchEvent(new CustomEvent("jovan:notifications"));
+    }
   }
   function requireUser() { const user = currentUser(); if (!user) { location.href = "auth.html?mode=login"; return null; } return user; }
   function updateWishlistCount(user) {
@@ -253,14 +284,26 @@
   window.Jovan = {
     KEYS: KEYS, read: read, write: write, currentUser: currentUser, getStores: getStores, getOrders: getOrders,
     getCart: getCart, setCart: setCart,
-    escapeHtml: escapeHtml, toast: toast, formatMoney: formatMoney, addNotification: addNotification,
+    escapeHtml: escapeHtml, toast: toast, formatMoney: formatMoney, addNotification: addNotification, announceUpdate: announceUpdate,
     requireUser: requireUser, navigateAccount: navigateAccount,
     whenReady: whenReady, flush: flush, getSupabaseClient: getSupabaseClient
   };
   document.addEventListener("DOMContentLoaded", function () {
     initMobileNav();
     initPointerEffects();
-    whenReady().then(navigateAccount);
+    whenReady().then(function () {
+      navigateAccount();
+      announceUpdate(
+        "checkout-flow-2026-12-11",
+        "JOVAN checkout update",
+        "Greetings to all JOVAN customers and vendors — the cart now opens vendor account details in a new tab, includes an 'I have sent payment' step, and finishes with a clear order confirmation."
+      );
+      announceUpdate(
+        "product-promotions-2026-12-11",
+        "JOVAN product & promotion update",
+        "Greetings to all JOVAN customers and vendors — vendors can now upload product images and create promotional banners for their storefronts."
+      );
+    });
     document.addEventListener("jovan:wishlist", function () { updateWishlistCount(currentUser()); });
     document.addEventListener("jovan:cart", function () { updateCartCount(currentUser()); });
     window.addEventListener("storage", function (event) {

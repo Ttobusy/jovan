@@ -317,6 +317,11 @@
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
     const verifiedAppSession = authUser && appUser && authUser.id === (appUser.authId || appUser.id);
+    if (!verifiedAppSession) {
+      sharedStoreCache = [];
+      sharedStoreSyncError = "Sign in to the Supabase account that owns this store to publish or sync it.";
+      return;
+    }
     const canCheckRetirement = verifiedAppSession;
     let result;
     if (canCheckRetirement) {
@@ -620,6 +625,7 @@
         if (!publicUrl) throw new Error("Supabase did not return a public URL for the uploaded image.");
         return publicUrl;
       }
+      throw new Error("Sign in to your Supabase vendor account before uploading images.");
     }
     return imageBlobToDataUrl(blob);
   }
@@ -640,6 +646,17 @@
         const blob = await response.blob();
         return Object.assign({}, item, {
           image: await saveStoreImage(blob, user, store, "portfolio-" + (item.id || index))
+        });
+      }));
+    }
+    for (const field of ["products", "promotions"]) {
+      if (!Array.isArray(updated[field])) continue;
+      updated[field] = await Promise.all(updated[field].map(async function (item, index) {
+        if (!item || typeof item.image !== "string" || item.image.indexOf("data:image/") !== 0) return item;
+        const response = await fetch(item.image);
+        const blob = await response.blob();
+        return Object.assign({}, item, {
+          image: await saveStoreImage(blob, user, store, field + "-" + (item.id || index))
         });
       }));
     }
@@ -818,6 +835,18 @@
       ? '<section class="store-detail-section ai-storefront-section"><h3>' + J.escapeHtml(store.siteTitle || "AI-built storefront") + '</h3><iframe class="public-storefront-frame" title="' + J.escapeHtml(store.siteTitle || store.name + " storefront") + '" sandbox="" loading="lazy" srcdoc="' + J.escapeHtml(store.siteConcept) + '"></iframe></section>'
       : "";
   }
+  function promotionMarkup(store) {
+    const promotions = Array.isArray(store.promotions)
+      ? store.promotions.filter(function (promo) { return promo && promo.active !== false; }).slice(0, 3)
+      : [];
+    if (!promotions.length) return "";
+    return '<section class="store-promotion-section" aria-label="Store promotions">' + promotions.map(function (promo) {
+      const image = safeImageUrl(promo.image);
+      const link = safeContactLink(promo.link) ? J.escapeHtml(promo.link) : "";
+      const content = '<div class="store-promotion-copy"><span class="eyebrow">' + J.escapeHtml(promo.kicker || "JOVAN PROMOTION") + '</span><h3>' + J.escapeHtml(promo.title || "A new offer") + '</h3><p>' + J.escapeHtml(promo.description || "") + '</p>' + (link ? '<a class="button button-light" href="' + link + '" target="_blank" rel="noopener noreferrer">Explore offer <span>↗</span></a>' : "") + '</div>';
+      return '<article class="store-promotion-card" style="--store-tone:' + safeThemeColor(store.theme) + '">' + (image ? '<img src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(promo.title || "Store promotion") + '">' : "") + content + '</article>';
+    }).join("") + '</section>';
+  }
   function storeDetailMarkup(store) {
     const products = store.products || [];
     const portfolio = store.portfolio || [];
@@ -826,7 +855,8 @@
       const service = product.kind === "service";
       const soldOut = !service && product.stock === 0;
       const saved = user && isWishlisted(user.id, store.id, product.id);
-      return '<div class="store-product-row"><span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (service ? "Bespoke service · " : "Product · ") + J.formatMoney(product.price, product.currency) + (product.stock == null ? "" : " · " + product.stock + " available") + '</small></span><div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(product.id) + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button><button class="button button-primary" data-action="' + (service ? "service" : "product") + '" data-store="' + J.escapeHtml(store.id) + '" data-product="' + J.escapeHtml(product.id) + '"' + (soldOut ? " disabled" : "") + '>' + (soldOut ? "Sold out" : service ? "Request a quote" : "Add to cart") + '</button></div></div>';
+      const image = safeImageUrl(product.image);
+      return '<div class="store-product-row">' + (image ? '<img class="store-product-image" src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(product.name) + '">' : "") + '<span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (service ? "Bespoke service · " : "Product · ") + J.formatMoney(product.price, product.currency) + (product.stock == null ? "" : " · " + product.stock + " available") + '</small></span><div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(product.id) + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button><button class="button button-primary" data-action="' + (service ? "service" : "product") + '" data-store="' + J.escapeHtml(store.id) + '" data-product="' + J.escapeHtml(product.id) + '"' + (soldOut ? " disabled" : "") + '>' + (soldOut ? "Sold out" : service ? "Request a quote" : "Add to cart") + '</button></div></div>';
     }).join("") : '<div class="store-detail-empty">This store is just getting started. Check back soon for its first listings.</div>';
     const portfolioRows = portfolio.length ? portfolio.map(function (piece) {
       const saved = user && isWishlisted(user.id, store.id, piece.id);
@@ -840,19 +870,22 @@
     const bannerMarkup = banner ? '<img class="store-detail-banner" src="' + J.escapeHtml(banner) + '" alt="">' : "";
     const logoMarkup = logo ? '<img class="store-detail-logo" src="' + J.escapeHtml(logo) + '" alt="' + J.escapeHtml(store.name) + ' logo">' : "";
     const broadcastMarkup = broadcasts.length ? '<section class="store-detail-section"><h3>Latest from the store</h3>' + broadcasts.slice(0, 5).map(function (item) { return '<article class="store-broadcast"><strong>' + J.escapeHtml(item.title) + '</strong><p>' + J.escapeHtml(item.message) + '</p></article>'; }).join("") + '</section>' : "";
-    return '<div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + bannerMarkup + '<div class="store-detail-hero-copy">' + logoMarkup + '<span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · JOVAN VENDOR</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><div class="store-detail-intro"><p>' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p><div class="store-detail-actions"><button class="button button-dark" data-follow="' + J.escapeHtml(store.id) + '">♡ Follow store</button>' + contact + '</div>' + socialLinks + '</div>' + aiStorefrontMarkup(store) + '<section class="store-detail-section"><h3>What they make &amp; sell</h3>' + productRows + '</section>' + (portfolioRows ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-portfolio-grid">' + portfolioRows + '</div></section>' : "") + broadcastMarkup + (store.policies ? '<section class="store-detail-section"><h3>Good to know</h3><div class="store-policy">' + J.escapeHtml(store.policies) + '</div></section>' : "") + '</div>';
+    return '<div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + bannerMarkup + '<div class="store-detail-hero-copy">' + logoMarkup + '<span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · JOVAN VENDOR</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><div class="store-detail-intro"><p>' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p><div class="store-detail-actions"><button class="button button-dark" data-follow="' + J.escapeHtml(store.id) + '">♡ Follow store</button>' + contact + '</div>' + socialLinks + '</div>' + promotionMarkup(store) + aiStorefrontMarkup(store) + '<section class="store-detail-section"><h3>What they make &amp; sell</h3>' + productRows + '</section>' + (portfolioRows ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-portfolio-grid">' + portfolioRows + '</div></section>' : "") + broadcastMarkup + (store.policies ? '<section class="store-detail-section"><h3>Good to know</h3><div class="store-policy">' + J.escapeHtml(store.policies) + '</div></section>' : "") + '</div>';
   }
   function storePreviewMarkup(store) {
     const products = (store.products || []).slice(0, 3);
     const work = (store.portfolio || []).slice(0, 2);
     const banner = safeImageUrl(store.bannerImage), logo = safeImageUrl(store.logoImage);
-    const listingPreview = products.map(function (item) { return '<div class="store-preview-listing"><strong>' + J.escapeHtml(item.name) + '</strong><small>' + J.formatMoney(item.price, item.currency) + (item.kind === "service" ? ' · Bespoke service' : '') + '</small></div>'; }).join("");
+    const listingPreview = products.map(function (item) {
+      const image = safeImageUrl(item.image);
+      return '<div class="store-preview-listing">' + (image ? '<img src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(item.name) + '">' : "") + '<span><strong>' + J.escapeHtml(item.name) + '</strong><small>' + J.formatMoney(item.price, item.currency) + (item.kind === "service" ? ' · Bespoke service' : '') + '</small></span></div>';
+    }).join("");
     const workPreview = work.map(function (item) {
       const image = safeImageUrl(item.image);
       return '<article class="store-preview-work">' + (image ? '<img src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(item.title) + '">' : "") + '<strong>' + J.escapeHtml(item.title) + '</strong></article>';
     }).join("");
     const artwork = (banner ? '<img class="store-detail-banner" src="' + J.escapeHtml(banner) + '" alt="">' : "") + (logo ? '<img class="store-detail-logo" src="' + J.escapeHtml(logo) + '" alt="' + J.escapeHtml(store.name) + ' logo">' : "");
-    return '<div class="store-preview"><div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<div class="store-detail-hero-copy"><span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · STORE PREVIEW</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><p class="store-preview-description">' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p>' + socialLinksMarkup(store) + (listingPreview ? '<section class="store-detail-section"><h3>A few things you will find</h3><div class="store-preview-list">' + listingPreview + '</div></section>' : "") + (workPreview ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-preview-work-grid">' + workPreview + '</div></section>' : "") + '<a class="button button-primary store-enter-button" href="store.html?store=' + encodeURIComponent(store.id) + '">Step inside <span>↗</span></a></div></div>';
+    return '<div class="store-preview"><div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<div class="store-detail-hero-copy"><span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · STORE PREVIEW</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><p class="store-preview-description">' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p>' + socialLinksMarkup(store) + promotionMarkup(store) + (listingPreview ? '<section class="store-detail-section"><h3>A few things you will find</h3><div class="store-preview-list">' + listingPreview + '</div></section>' : "") + (workPreview ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-preview-work-grid">' + workPreview + '</div></section>' : "") + '<a class="button button-primary store-enter-button" href="store.html?store=' + encodeURIComponent(store.id) + '">Step inside <span>↗</span></a></div></div>';
   }
   function bindStoreInteractions(root) {
     root.querySelectorAll("[data-action]").forEach(function (button) { button.addEventListener("click", function () { handleMarketAction(button); }); });
@@ -1087,6 +1120,7 @@
           ["overview", "Overview", "Your store status and next moves"],
           ["store", "Store builder", "Profile, artwork, and checkout details"],
           ["catalog", "Products & services", "Manage your catalog"],
+          ["promotions", "Promotions", "Create promotional banners"],
           ["portfolio", "Portfolio", "Show selected work"]
         ]},
         { label: "Business", items: [
@@ -1274,6 +1308,11 @@
       }
       catch (error) {
         console.error("Could not publish the new vendor store:", error.message);
+        if (/sign in/i.test(error.message)) {
+          J.toast("Your vendor draft is saved. Log in with your existing email to publish it online.", true);
+          location.href = "auth.html?mode=login&role=vendor&email=" + encodeURIComponent(String(user.email || "")) + "&next=dashboard.html";
+          return;
+        }
         J.toast("Your store draft is saved only in this browser; it is not live or backed up online yet. Keep this browser data and retry sync from your dashboard. " + error.message, true);
         location.href = "dashboard.html";
         return;
@@ -1380,17 +1419,24 @@
         const syncNotice = document.createElement("section");
         syncNotice.className = "store-sync-notice";
         syncNotice.setAttribute("role", "status");
-        const statusCopy = sharedStoreLoadError
+        const needsLogin = /sign in/i.test(sharedStoreSyncError);
+        const statusCopy = needsLogin
+          ? ["Your store is saved only in this browser.", "Log in with the existing email used for your JOVAN account to publish it online."]
+          : sharedStoreLoadError
           ? ["We could not confirm your online store.", "Your browser copy is kept. Retry the connection before treating the store as missing."]
           : onlineStore
             ? ["Your latest changes are saved only in this browser.", "The last confirmed version is still live. Keep this browser data and retry sync."]
             : ["Your store is saved only in this browser—not live yet.", "Keep this browser data until cloud sync succeeds. Retry when you are online."];
-        syncNotice.innerHTML = '<span><strong>' + statusCopy[0] + '</strong><small>' + statusCopy[1] + '</small></span><button type="button" class="button button-outline" data-retry-store-sync>Retry sync</button>';
+        syncNotice.innerHTML = '<span><strong>' + statusCopy[0] + '</strong><small>' + statusCopy[1] + '</small></span><button type="button" class="button button-outline" data-retry-store-sync>' + (needsLogin ? "Log in to publish" : "Retry sync") + '</button>';
         spotlight.insertAdjacentElement("afterend", syncNotice);
         checklistAnchor = syncNotice;
         syncNotice.querySelector("[data-retry-store-sync]").addEventListener("click", async function (event) {
           const button = event.currentTarget;
           button.disabled = true;
+          if (needsLogin) {
+            location.href = "auth.html?mode=login&role=vendor&email=" + encodeURIComponent(String(user.email || "")) + "&next=dashboard.html";
+            return;
+          }
           try {
             const loaded = await J.retryStoreSync();
             const syncedStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === accountId; });
@@ -1545,10 +1591,61 @@
         }
       });
     } else if (view === "catalog") {
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label></div><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { return '<div class="broadcast-row"><span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + (product.stock != null ? " · Stock " + product.stock : "") + '</small></span><span><button class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
-      document.getElementById("product-form").addEventListener("submit", async function (event) { event.preventDefault(); const data = new FormData(event.currentTarget); const product = { id: "p-" + Date.now().toString(36), name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null }; try { await saveStore(store, { products: (store.products || []).concat([product]) }, "Listing added to your store."); } catch (error) { J.toast("Could not save your listing: " + error.message, true); } });
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label><label>Product image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"></label></div><label>Upload a product image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="product-image-preview" class="image-upload-preview hidden" alt="Product image preview"></label><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { return '<div class="broadcast-row"><span>' + (safeImageUrl(product.image) ? '<img class="catalog-product-thumb" src="' + J.escapeHtml(safeImageUrl(product.image)) + '" alt="' + J.escapeHtml(product.name) + '">' : "") + '<span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + (product.stock != null ? " · Stock " + product.stock : "") + '</small></span></span><span><button class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
+      const productForm = document.getElementById("product-form");
+      bindFilePreview(productForm.elements.imageFile, document.getElementById("product-image-preview"));
+      productForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const productId = "p-" + Date.now().toString(36);
+        let image = safeImageUrl(data.get("imageUrl"));
+        if (String(data.get("imageUrl") || "").trim() && !image) {
+          J.toast("Enter a valid product image URL.", true);
+          return;
+        }
+        try {
+          const imageFile = productForm.elements.imageFile.files[0];
+          if (imageFile) image = await saveStoreImage(await optimizeImage(imageFile), J.currentUser(), store, "product-" + productId);
+        } catch (error) {
+          J.toast(error.message, true);
+          return;
+        }
+        const product = { id: productId, name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null, image: image };
+        try { await saveStore(store, { products: (store.products || []).concat([product]) }, "Listing added to your store."); }
+        catch (error) { J.toast("Could not save your listing: " + error.message, true); }
+      });
       root.querySelectorAll("[data-edit-product]").forEach(function (button) { button.addEventListener("click", function () { const product = store.products.find(function (item) { return item.id === button.dataset.editProduct; }); if (!product) return; const name = window.prompt("Listing name", product.name); if (name === null) return; const priceText = window.prompt("Price in " + (product.currency || "NGN"), String(product.price)); if (priceText === null) return; const price = Number(priceText); if (!Number.isFinite(price) || price < 0) { J.toast("Enter a valid non-negative price.", true); return; } const stockText = window.prompt("Stock quantity (leave blank for made to order)", product.stock == null ? "" : String(product.stock)); if (stockText === null) return; const stock = stockText.trim() === "" ? null : Number(stockText); if (stock !== null && (!Number.isInteger(stock) || stock < 0)) { J.toast("Enter a valid non-negative stock quantity.", true); return; } const products = store.products.map(function (item) { return item.id === product.id ? Object.assign({}, item, { name: name.trim(), price: price, stock: stock }) : item; }); saveStore(store, { products: products }, "Listing updated.").catch(function (error) { J.toast("Could not save your listing: " + error.message, true); }); }); });
       root.querySelectorAll("[data-remove-product]").forEach(function (button) { button.addEventListener("click", function () { saveStore(store, { products: store.products.filter(function (item) { return item.id !== button.dataset.removeProduct; }) }, "Listing removed.").catch(function (error) { J.toast("Could not remove the listing: " + error.message, true); }); }); });
+    } else if (view === "promotions") {
+      const promotions = store.promotions || [];
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Promotions</h2><p>Create a promotional banner for a sale, new arrival, or special offer.</p></div></div><form id="promotion-form" class="dashboard-form"><div class="form-grid"><label>Promotion title<input name="title" required maxlength="70" placeholder="Weekend special"></label><label>Kicker<input name="kicker" maxlength="40" placeholder="LIMITED OFFER"></label><label>Offer link (optional)<input name="link" type="url" placeholder="https://…"></label><label>Show promotion<select name="active"><option value="true">Active</option><option value="false">Hidden</option></select></label></div><label>Promotion description<textarea name="description" rows="3" required maxlength="240" placeholder="Tell customers what makes this offer special."></textarea></label><div class="form-grid"><label>Promotion image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"></label></div><label>Upload a promotion image<input name="imageFile" type="file" accept="image/*"><small>Use a wide photo for the strongest promotional banner.</small><img id="promotion-image-preview" class="image-upload-preview hidden" alt="Promotion image preview"></label><button class="button button-primary">Add promotion <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your promotions</h3>' + (promotions.length ? '<div class="promotion-manager-grid">' + promotions.map(function (promo) { return '<article class="promotion-manager-card">' + (safeImageUrl(promo.image) ? '<img src="' + J.escapeHtml(safeImageUrl(promo.image)) + '" alt="' + J.escapeHtml(promo.title) + '">' : "") + '<div><strong>' + J.escapeHtml(promo.title) + '</strong><small>' + J.escapeHtml(promo.description) + '</small><span>' + (promo.active === false ? "Hidden" : "Active") + '</span></div><button class="card-action" data-remove-promotion="' + J.escapeHtml(promo.id) + '">Remove</button></article>'; }).join("") + '</div>' : '<p class="form-hint">Your active promotions will appear on your public storefront.</p>') + '</div>';
+      const promotionForm = document.getElementById("promotion-form");
+      bindFilePreview(promotionForm.elements.imageFile, document.getElementById("promotion-image-preview"));
+      promotionForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const data = new FormData(promotionForm);
+        const itemId = "r-" + Date.now().toString(36);
+        let image = safeImageUrl(data.get("imageUrl"));
+        if (String(data.get("imageUrl") || "").trim() && !image) {
+          J.toast("Enter a valid promotion image URL.", true);
+          return;
+        }
+        try {
+          const imageFile = promotionForm.elements.imageFile.files[0];
+          if (imageFile) image = await saveStoreImage(await optimizeImage(imageFile), J.currentUser(), store, "promotion-" + itemId);
+        } catch (error) {
+          J.toast(error.message, true);
+          return;
+        }
+        const item = { id: itemId, title: String(data.get("title")).trim(), kicker: String(data.get("kicker")).trim(), description: String(data.get("description")).trim(), link: String(data.get("link")).trim(), active: String(data.get("active")) !== "false", image: image, createdAt: new Date().toISOString() };
+        try { await saveStore(store, { promotions: promotions.concat([item]) }, "Promotion added.", "promotions"); }
+        catch (error) { J.toast("Could not save your promotion: " + error.message, true); }
+      });
+      root.querySelectorAll("[data-remove-promotion]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          saveStore(store, { promotions: promotions.filter(function (item) { return item.id !== button.dataset.removePromotion; }) }, "Promotion removed.", "promotions").catch(function (error) { J.toast("Could not remove the promotion: " + error.message, true); });
+        });
+      });
     } else if (view === "portfolio") {
       const portfolio = store.portfolio || [];
       root.innerHTML = '<div class="panel-title-row"><div><h2>Bespoke portfolio</h2><p>Share selected work and invite customers to request a quote.</p></div></div><form id="portfolio-form" class="dashboard-form"><div class="form-grid"><label>Project / case study title<input name="title" required placeholder="A brand made for slow mornings"></label><label>Project image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"><small>Or upload a project image below.</small></label></div><label>Upload a project image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="portfolio-image-preview" class="image-upload-preview hidden" alt="Project image preview"></label><label>Project description<textarea name="description" rows="3" required placeholder="What was the brief, and what did you create?"></textarea></label><button class="button button-primary">Add portfolio piece <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your work</h3>' + (portfolio.length ? '<div class="portfolio-manager-grid">' + portfolio.map(function (item) { return '<article class="portfolio-manager-card">' + (safeImageUrl(item.image) ? '<img src="' + J.escapeHtml(safeImageUrl(item.image)) + '" alt="' + J.escapeHtml(item.title) + '">' : "") + '<div><strong>' + J.escapeHtml(item.title) + '</strong><small>' + J.escapeHtml(item.description) + '</small></div><button class="card-action" data-remove-portfolio="' + J.escapeHtml(item.id) + '">Remove</button></article>'; }).join("") + '</div>' : '<p class="form-hint">Add your first case study to start your portfolio.</p>') + '</div>';

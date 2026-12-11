@@ -91,17 +91,25 @@
       const phone = normalizePhone(identifier);
       return !!phone && normalizePhone(user.phone) === phone;
     }
-    function persistSupabaseAccount(authUser, activateSession) {
+    function persistSupabaseAccount(authUser, activateSession, requestedRole) {
       const metadata = authUser.user_metadata || {};
       const storedUsers = J.read(J.KEYS.users, []);
       const users = Array.isArray(storedUsers) ? storedUsers : [];
-      const existing = users.find(function (item) {
+      const customerExisting = users.find(function (item) {
         return item.id === authUser.id || normalizeEmail(item.email) === normalizeEmail(authUser.email);
       });
-      const roleValue = metadata.role || existing && existing.role;
+      const vendorExisting = requestedRole === "vendor"
+        ? users.find(function (item) {
+          return item.role === "vendor" && normalizeEmail(item.email) === normalizeEmail(authUser.email);
+        })
+        : null;
+      const existing = vendorExisting || customerExisting;
+      const roleValue = requestedRole || metadata.role || existing && existing.role;
       const role = roleValue === "vendor" ? "vendor" : "customer";
+      const profileId = requestedRole === "vendor" ? authUser.id + "-vendor" : authUser.id;
       const profile = Object.assign({}, existing || {}, {
-        id: authUser.id,
+        id: profileId,
+        authId: requestedRole === "vendor" ? authUser.id : existing && existing.authId,
         name: String(metadata.full_name || existing && existing.name || authUser.email || "JOVAN member").trim(),
         email: normalizeEmail(authUser.email || existing && existing.email),
         phone: String(metadata.phone || existing && existing.phone || ""),
@@ -112,7 +120,7 @@
         authProvider: "supabase"
       });
       delete profile.password;
-      if (existing && existing.id !== authUser.id) {
+      if (existing && existing.id !== profileId && (requestedRole !== "vendor" || existing.role === "vendor")) {
         [
           [J.KEYS.orders, ["customerId", "vendorId"]],
           [J.KEYS.inquiries, ["customerId", "vendorId"]],
@@ -145,7 +153,9 @@
       if (role === "vendor" && activateSession) {
         const stores = J.getStores();
         let store = stores.find(function (item) { return item.ownerId === authUser.id; });
-        if (!store && existing) store = stores.find(function (item) { return item.ownerId === existing.id; });
+        const sourceOwnerId = existing && (existing.authId || existing.id);
+        if (!store && sourceOwnerId) store = stores.find(function (item) { return item.ownerId === sourceOwnerId; });
+        if (!store && existing && existing.storeId) store = stores.find(function (item) { return item.id === existing.storeId; });
         if (!store) {
           store = {
             id: authUser.id + "-store",
@@ -168,7 +178,10 @@
         profile.storeId = store.id;
         if (!J.write(J.KEYS.stores, stores)) throw new Error("Could not save your store profile in this browser.");
       }
-      const updatedUsers = users.filter(function (item) { return item.id !== authUser.id && (!existing || item.id !== existing.id); });
+      const oldVendorProfileId = requestedRole === "vendor" && existing && existing.role === "vendor" ? existing.id : null;
+      const updatedUsers = users.filter(function (item) {
+        return item.id !== profileId && (!oldVendorProfileId || item.id !== oldVendorProfileId);
+      });
       updatedUsers.push(profile);
       if (!J.write(J.KEYS.users, updatedUsers)) throw new Error("Could not save your account profile in this browser.");
       if (activateSession) {
@@ -190,6 +203,7 @@
     form.querySelectorAll('input[name="role"]').forEach(function (input) { input.addEventListener("change", updateRoleFields); });
     if (params.get("role") === "vendor" || params.get("role") === "customer") { form.querySelector('input[value="' + params.get("role") + '"]').checked = true; updateRoleFields(); }
     setMode(params.get("mode") === "login" ? "login" : "signup");
+    if (params.get("email")) loginEmailInput.value = params.get("email");
     async function handleSignup() {
       if (!window.JOVAN_SUPABASE_URL || !window.JOVAN_SUPABASE_ANON_KEY) return;
       if (!form.reportValidity()) return;
@@ -224,7 +238,7 @@
         }
         console.info("User signed up:", result.data.user);
         if (result.data.session) {
-          persistSupabaseAccount(result.data.user, true);
+          persistSupabaseAccount(result.data.user, true, String(form.querySelector('input[name="role"]:checked').value));
           await J.flush();
           message.textContent = "Your JOVAN account is ready. Taking you to your dashboard...";
           window.setTimeout(function () { location.href = "dashboard.html"; }, 700);
@@ -232,7 +246,7 @@
         }
         if (result.data.user) {
           try {
-            persistSupabaseAccount(result.data.user, false);
+            persistSupabaseAccount(result.data.user, false, String(form.querySelector('input[name="role"]:checked').value));
             await J.flush();
           } catch (error) {
             console.error("Could not save the JOVAN account profile.", error);
@@ -302,7 +316,7 @@
           return;
         }
         console.info("User logged in:", result.data.user);
-        persistSupabaseAccount(result.data.user, true);
+        persistSupabaseAccount(result.data.user, true, params.get("role") === "vendor" ? "vendor" : "");
         await J.flush();
         location.href = returnPath() || "dashboard.html";
       } catch (error) {
