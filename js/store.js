@@ -299,12 +299,52 @@
     document.dispatchEvent(new CustomEvent("jovan:stores"));
     return publishableStore;
   }
+  async function reconcileVendorSession(authUser, appUser) {
+    if (!authUser || !authUser.id || !appUser || !authUser.email || !appUser.email ||
+      String(authUser.email).trim().toLowerCase() !== String(appUser.email).trim().toLowerCase()) {
+      return appUser;
+    }
+    const accountId = authUser.id;
+    const previousIds = [appUser.authId, appUser.id];
+    const localStores = J.getStores();
+    const linkedStore = localStores.find(function (store) {
+      return previousIds.indexOf(store.ownerId) >= 0 || store.id === appUser.storeId;
+    });
+    if (!linkedStore && appUser.role !== "vendor") return appUser;
+    const profileId = accountId + "-vendor";
+    const users = J.read(K.users, []);
+    const existingProfile = Array.isArray(users)
+      ? users.find(function (item) { return item.id === profileId; })
+      : null;
+    const profile = Object.assign({}, existingProfile || appUser, {
+      id: profileId,
+      authId: accountId,
+      role: "vendor",
+      email: String(authUser.email).toLowerCase(),
+      authProvider: "supabase",
+      storeId: linkedStore && linkedStore.id || appUser.storeId || profileId + "-store"
+    });
+    const stores = localStores.map(function (store) {
+      return linkedStore && store.id === linkedStore.id
+        ? Object.assign({}, store, { ownerId: accountId })
+        : store;
+    });
+    const updatedUsers = (Array.isArray(users) ? users : []).filter(function (item) {
+      return item.id !== profileId && (appUser.role === "vendor" ? item.id !== appUser.id : true);
+    });
+    updatedUsers.push(profile);
+    if (!J.write(K.stores, stores) || !J.write(K.users, updatedUsers) || !J.write(K.session, profile)) {
+      throw new Error("The Supabase account was verified, but JOVAN could not repair your vendor session.");
+    }
+    await J.flush();
+    return profile;
+  }
   async function loadSharedStores() {
     sharedStoreSyncError = "";
-    const appUser = J.currentUser();
-    const accountId = appUser && (appUser.authId || appUser.id);
+    let appUser = J.currentUser();
+    let accountId = appUser && (appUser.authId || appUser.id);
     const hasOwnedLocalStore = appUser && J.getStores().some(function (store) {
-      return store.ownerId === accountId;
+      return store.ownerId === accountId || store.ownerId === appUser.id || store.id === appUser.storeId;
     });
     if (!appUser || (appUser.role !== "vendor" && !hasOwnedLocalStore)) {
       sharedStoreCache = [];
@@ -316,6 +356,11 @@
     const sessionResult = await supabase.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
+    if (authUser && appUser && authUser.email && appUser.email &&
+      String(authUser.email).trim().toLowerCase() === String(appUser.email).trim().toLowerCase()) {
+      appUser = await reconcileVendorSession(authUser, appUser);
+      accountId = appUser.authId || appUser.id;
+    }
     const verifiedAppSession = authUser && appUser && authUser.id === (appUser.authId || appUser.id);
     if (!verifiedAppSession) {
       sharedStoreCache = [];
@@ -1736,18 +1781,35 @@
     }
   }
   async function deleteVendorStore(store, user) {
-    const accountId = user && (user.authId || user.id);
-    const current = J.currentUser();
-    if (!store || !user || store.ownerId !== accountId || !current || (current.authId || current.id) !== accountId) {
-      throw new Error("Only the signed-in store owner can delete this store.");
-    }
+    let current = J.currentUser();
+    if (!store || !user || !current) throw new Error("Sign in to the vendor account that owns this store.");
+    const originalAccountId = user.authId || user.id;
+    const originallyLinkedStoreId = user.storeId || current.storeId;
+    let accountId = originalAccountId;
+    const storeWasLinked = store.ownerId === originalAccountId || store.ownerId === user.id ||
+      store.ownerId === current.id || store.id === originallyLinkedStoreId;
+    if (!storeWasLinked) throw new Error("This store is not linked to the signed-in vendor account.");
     const supabase = await J.getSupabaseClient();
     if (!supabase) throw new Error("The online store service is unavailable. Your store was kept; reconnect before deleting it.");
     const sessionResult = await supabase.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
-    if (!authUser || authUser.id !== accountId) {
+    if (!authUser) {
       throw new Error("Sign in to the Supabase account that owns this store before deleting it.");
+    }
+    if (current && authUser.email && current.email &&
+      String(authUser.email).trim().toLowerCase() === String(current.email).trim().toLowerCase()) {
+      current = await reconcileVendorSession(authUser, current);
+      accountId = current.authId || current.id;
+      const localStores = J.getStores();
+      const linkedStore = localStores.find(function (item) {
+        return item.id === store.id && (item.ownerId === originalAccountId || item.ownerId === accountId);
+      });
+      if (!linkedStore) throw new Error("This browser copy is not linked to the verified vendor account.");
+      store.ownerId = accountId;
+    }
+    if (!store || !user || store.ownerId !== accountId || !current || (current.authId || current.id) !== accountId) {
+      throw new Error("Only the signed-in store owner can delete this store.");
     }
     if (storeRetirementSupported === false) throw new Error(STORE_RETIREMENT_SETUP_ERROR);
     if (!window.confirm("Delete your public store and checkout details? This cannot be undone. Past orders and inquiries will remain.")) return;
@@ -1801,15 +1863,16 @@
     }
     const users = J.read(K.users, []);
     if (Array.isArray(users)) {
+      const profileIds = [user.id, current.id];
       const updatedUsers = users.map(function (item) {
-        return item.id === user.id ? Object.assign({}, item, { storeId: "" }) : item;
+        return profileIds.indexOf(item.id) >= 0 ? Object.assign({}, item, { storeId: "" }) : item;
       });
       if (!J.write(K.users, updatedUsers)) {
         throw new Error("The store was retired online, but this browser could not clear its account link. Reload to reconcile it.");
       }
     }
     const session = J.currentUser();
-    if (session && session.id === user.id && !J.write(K.session, Object.assign({}, session, { storeId: "" }))) {
+    if (session && [user.id, current.id].indexOf(session.id) >= 0 && !J.write(K.session, Object.assign({}, session, { storeId: "" }))) {
       throw new Error("The store was retired online, but this browser could not clear its account link. Reload to reconcile it.");
     }
     await J.flush();
