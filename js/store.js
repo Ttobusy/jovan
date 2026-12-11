@@ -1033,25 +1033,63 @@
       return;
     }
     const vendor = user.role === "vendor";
-    const tabs = vendor ? [["overview","Overview"],["store","Store builder"],["catalog","Products & services"],["portfolio","Portfolio"],["orders","Orders"],["inquiries","Inquiries"],["broadcasts","Broadcasts"],["wishlist","Wishlist"]] : [["overview","Overview"],["orders","My orders"],["wishlist","Wishlist"],["profile","My profile"],["following","Following"]];
-    if (vendor && user.hasCustomerAccess) tabs.push(["my-orders","My purchases"],["profile","My profile"],["following","Following"]);
+    const groups = vendor
+      ? [
+        { label: "Store", items: [
+          ["overview", "Overview", "Your store status and next moves"],
+          ["store", "Store builder", "Profile, artwork, and checkout details"],
+          ["catalog", "Products & services", "Manage your catalog"],
+          ["portfolio", "Portfolio", "Show selected work"]
+        ]},
+        { label: "Business", items: [
+          ["orders", "Orders", "Review and update customer orders"],
+          ["inquiries", "Inquiries", "Read bespoke quote requests"],
+          ["broadcasts", "Broadcasts", "Share updates with followers"]
+        ]},
+        { label: "Account", items: [
+          ["wishlist", "Wishlist", "Saved products and work"]
+        ]}
+      ]
+      : [
+        { label: "Shopping", items: [
+          ["overview", "Overview", "Your finds and recent activity"],
+          ["orders", "My orders", "Track purchases and order updates"],
+          ["wishlist", "Wishlist", "Saved products and work"],
+          ["following", "Following", "Stores you want to hear from"]
+        ]},
+        { label: "Account", items: [
+          ["profile", "My profile", "Contact and delivery preferences"]
+        ]}
+      ];
+    if (vendor && user.hasCustomerAccess) {
+      groups[groups.length - 1].items.push(
+        ["my-orders", "My purchases", "Orders you placed as a customer"],
+        ["profile", "My profile", "Contact and delivery preferences"],
+        ["following", "Following", "Stores you want to hear from"]
+      );
+    }
+    const tabs = groups.reduce(function (all, group) { return all.concat(group.items); }, []);
     const tabsRoot = document.getElementById("dashboard-tabs");
-    tabsRoot.setAttribute("role", "tablist");
-    tabsRoot.setAttribute("aria-label", vendor ? "Vendor dashboard sections" : "Customer dashboard sections");
-    tabsRoot.innerHTML = tabs.map(function (tab, index) {
-      return '<button class="dash-tab' + (index === 0 ? " active" : "") + '" id="dashboard-tab-' + tab[0] + '" role="tab" aria-controls="dashboard-content" aria-selected="' + (index === 0) + '" tabindex="' + (index === 0 ? "0" : "-1") + '" data-dash="' + tab[0] + '">' + tab[1] + "</button>";
+    tabsRoot.setAttribute("aria-label", vendor ? "Vendor workspace settings" : "Customer workspace settings");
+    let settingIndex = 0;
+    tabsRoot.innerHTML = '<div class="dashboard-settings-heading"><span class="eyebrow">WORKSPACE SETTINGS</span><h2>Choose a section</h2><p>Open the area you want to manage.</p></div>' + groups.map(function (group) {
+      const items = group.items.map(function (tab) {
+        settingIndex += 1;
+        const active = tab[0] === "overview";
+        return '<button type="button" class="settings-nav-button' + (active ? " active" : "") + '" id="dashboard-tab-' + tab[0] + '" data-dash="' + tab[0] + '" aria-current="' + (active ? "page" : "false") + '"><span class="settings-nav-index">' + String(settingIndex).padStart(2, "0") + '</span><span class="settings-nav-copy"><strong>' + tab[1] + '</strong><small>' + tab[2] + '</small></span><span class="settings-nav-arrow" aria-hidden="true">↗</span></button>';
+      }).join("");
+      return '<section class="settings-nav-group" aria-labelledby="settings-group-' + group.label.toLowerCase() + '"><h3 id="settings-group-' + group.label.toLowerCase() + '">' + group.label + '</h3>' + items + '</section>';
     }).join("");
     const dashboardContent = document.getElementById("dashboard-content");
-    dashboardContent.setAttribute("role", "tabpanel");
+    dashboardContent.setAttribute("role", "region");
     dashboardContent.setAttribute("aria-live", "polite");
     function activateTab(tabName, updateHistory) {
       const activeTab = tabsRoot.querySelector('[data-dash="' + tabName + '"]');
       if (!activeTab) return;
-      tabsRoot.querySelectorAll(".dash-tab").forEach(function (button) {
+      tabsRoot.querySelectorAll(".settings-nav-button").forEach(function (button) {
         const selected = button === activeTab;
         button.classList.toggle("active", selected);
-        button.setAttribute("aria-selected", String(selected));
-        button.setAttribute("tabindex", selected ? "0" : "-1");
+        button.setAttribute("aria-current", selected ? "page" : "false");
       });
       dashboardContent.setAttribute("aria-labelledby", activeTab.id);
       renderDashboardPanel(tabName);
@@ -1063,18 +1101,6 @@
     }
     tabsRoot.querySelectorAll("[data-dash]").forEach(function (button) {
       button.addEventListener("click", function () { activateTab(button.dataset.dash, true); });
-    });
-    tabsRoot.addEventListener("keydown", function (event) {
-      if (["ArrowRight", "ArrowLeft", "Home", "End"].indexOf(event.key) < 0) return;
-      const tabButtons = Array.from(tabsRoot.querySelectorAll("[role='tab']"));
-      const currentIndex = tabButtons.indexOf(document.activeElement);
-      if (currentIndex < 0) return;
-      event.preventDefault();
-      const nextIndex = event.key === "Home" ? 0
-        : event.key === "End" ? tabButtons.length - 1
-        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
-      tabButtons[nextIndex].focus();
-      tabButtons[nextIndex].click();
     });
     window.addEventListener("popstate", function () {
       activateTab(new URLSearchParams(location.search).get("tab") || "overview", false);
