@@ -190,12 +190,10 @@
     form.querySelectorAll('input[name="role"]').forEach(function (input) { input.addEventListener("change", updateRoleFields); });
     if (params.get("role") === "vendor" || params.get("role") === "customer") { form.querySelector('input[value="' + params.get("role") + '"]').checked = true; updateRoleFields(); }
     setMode(params.get("mode") === "login" ? "login" : "signup");
-    console.log("clicked");
-    signupButton.addEventListener("click", async function (event) {
+    async function handleSignup() {
       if (!window.JOVAN_SUPABASE_URL || !window.JOVAN_SUPABASE_ANON_KEY) return;
-      event.preventDefault();
       if (!form.reportValidity()) return;
-      message.textContent = "";
+      message.textContent = "Creating your JOVAN account...";
       signupButton.disabled = true;
       try {
         const supabase = await getSupabaseClient();
@@ -249,10 +247,9 @@
       } finally {
         signupButton.disabled = false;
       }
-    });
-    loginButton.addEventListener("click", async function (event) {
+    }
+    async function handleLogin() {
       if (!window.JOVAN_SUPABASE_URL || !window.JOVAN_SUPABASE_ANON_KEY) return;
-      event.preventDefault();
       if (!form.reportValidity()) return;
       const identifier = loginEmailInput.value.trim();
       const password = loginPasswordInput.value;
@@ -264,7 +261,7 @@
       if (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { message.textContent = "Enter a valid email address."; return; }
       if (!isEmail && !/^\+[1-9]\d{6,14}$/.test(phone)) { message.textContent = "Enter a valid phone number, including its country code."; return; }
       if (!J.write(J.KEYS.session, null)) { message.textContent = "Could not safely clear the previous JOVAN session."; return; }
-      message.textContent = "";
+      message.textContent = "Logging in...";
       loginButton.disabled = true;
       try {
         const supabase = await getSupabaseClient();
@@ -314,15 +311,15 @@
       } finally {
         loginButton.disabled = false;
       }
-    });
-    form.addEventListener("submit", function (event) {
+    }
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (!window.JOVAN_SUPABASE_URL || !window.JOVAN_SUPABASE_ANON_KEY) {
         message.textContent = "JOVAN sign-in is not available because its account service is not configured.";
         return;
       }
-      if (mode === "signup") signupButton.click();
-      else loginButton.click();
+      if (mode === "signup") await handleSignup();
+      else await handleLogin();
     });
   });
 }());
