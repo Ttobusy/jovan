@@ -203,6 +203,7 @@
     delete data.bankName;
     delete data.accountName;
     delete data.accountNumber;
+    delete data.vendorEmail;
     return data;
   }
   async function publishSharedStore(store, supabase) {
@@ -265,7 +266,8 @@
       owner_id: authenticatedUser.id,
       bank_name: String(publishableStore.bankName || ""),
       account_name: String(publishableStore.accountName || ""),
-      account_number: String(publishableStore.accountNumber || "")
+      account_number: String(publishableStore.accountNumber || ""),
+      vendor_email: String(publishableStore.vendorEmail || (J.currentUser() && J.currentUser().email) || "")
     }, { onConflict: "store_id" });
     if (paymentResult.error) {
       console.error("Could not sync private vendor payment details:", paymentResult.error.message);
@@ -275,6 +277,7 @@
     delete sharedStore.bankName;
     delete sharedStore.accountName;
     delete sharedStore.accountNumber;
+    delete sharedStore.vendorEmail;
     sharedStore.updatedAt = timestamp;
     const existingIndex = sharedStoreCache.findIndex(function (item) { return item.id === sharedStore.id; });
     if (existingIndex >= 0) sharedStoreCache[existingIndex] = sharedStore;
@@ -343,7 +346,7 @@
     sharedStoreCache = remoteStores.slice();
     if (verifiedAppSession) {
       const paymentResult = await supabase.from("jovan_store_payment_details")
-        .select("store_id,bank_name,account_name,account_number")
+        .select("store_id,bank_name,account_name,account_number,vendor_email")
         .eq("owner_id", authUser.id);
       if (paymentResult.error) {
         console.error("Could not load private vendor payment details:", paymentResult.error.message);
@@ -360,6 +363,7 @@
             store.bankName = payment.bank_name;
             store.accountName = payment.account_name;
             store.accountNumber = payment.account_number;
+            store.vendorEmail = payment.vendor_email;
           } else if (local) {
             store.bankName = local.bankName;
             store.accountName = local.accountName;
@@ -740,7 +744,7 @@
     const supabase = await J.getSupabaseClient();
     if (!supabase) return store;
     const result = await supabase.from("jovan_store_payment_details")
-      .select("bank_name,account_name,account_number")
+      .select("bank_name,account_name,account_number,vendor_email")
       .eq("store_id", store.id)
       .maybeSingle();
     if (result.error) throw result.error;
@@ -748,7 +752,8 @@
     return Object.assign({}, store, {
       bankName: result.data.bank_name,
       accountName: result.data.account_name,
-      accountNumber: result.data.account_number
+      accountNumber: result.data.account_number,
+      vendorEmail: result.data.vendor_email
     });
   }
   function wishlistItems(userId) {

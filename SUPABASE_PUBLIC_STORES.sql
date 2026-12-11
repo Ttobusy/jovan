@@ -124,10 +124,13 @@ create table if not exists public.jovan_store_payment_details (
   bank_name text not null default '',
   account_name text not null default '',
   account_number text not null default '',
+  vendor_email text not null default '',
   updated_at timestamptz not null default now()
 );
 
 alter table public.jovan_store_payment_details enable row level security;
+alter table public.jovan_store_payment_details
+  add column if not exists vendor_email text not null default '';
 grant select on public.jovan_store_payment_details to authenticated;
 grant insert, update on public.jovan_store_payment_details to authenticated;
 

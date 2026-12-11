@@ -30,6 +30,14 @@
       <h1>Everything you found,<br><em>ready in one place.</em></h1>
       <p>Review quantities and delivery details, then create direct bank-transfer orders for each vendor.</p>
     </section>
+    <section class="cart-top-checkout" aria-label="Checkout action">
+      <div>
+        <span>Cart total</span>
+        <strong id="cart-top-total">₦0</strong>
+        <small id="cart-top-vendor">Add a product to start checkout.</small>
+      </div>
+      <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout">Create bank-transfer orders <span>↗</span></button>
+    </section>
     <section id="cart-payment-result" class="cart-payment-result hidden" role="status"></section>
     <div class="cart-layout">
       <section class="cart-items-panel" aria-labelledby="cart-items-title">
@@ -47,9 +55,28 @@
           <p><strong>For vendors:</strong> Add your bank name, account name, and account number in Dashboard → Store builder. Customers receive those details after creating an order. Confirm the item amount and any delivery fee directly with the customer before preparing or sending the order.</p>
           <p class="cart-payment-limit">Direct bank transfer currently supports NGN-priced products. JOVAN does not process, hold, or verify bank transfers. A vendor confirms payment and fulfillment directly with the customer.</p>
         </section>
-        <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout">Create bank-transfer orders <span>↗</span></button>
         <p class="cart-security-note">Your cart is saved to your account. Payment details are shown only when you create an order.</p>
         <div id="bank-transfer-instructions" class="bank-transfer-instructions hidden" role="status"></div>
+        <section id="payment-verification" class="payment-verification hidden" aria-labelledby="payment-verification-title">
+          <div class="payment-verification-heading">
+            <span class="eyebrow">PAID? SEND VERIFICATION</span>
+            <h3 id="payment-verification-title">Tell the vendor about your transfer</h3>
+            <p>Complete this form after paying. JOVAN will open your email app with the details addressed to the vendor; the vendor still confirms the payment.</p>
+          </div>
+          <form id="payment-verification-form" class="dashboard-form">
+            <div class="form-grid">
+              <label>ACCOUNT NUMBER<input name="accountNumber" inputmode="numeric" autocomplete="off" required maxlength="30" placeholder="Your transfer account number"></label>
+              <label>ACCOUNT NAME<input name="accountName" autocomplete="name" required maxlength="70" placeholder="Name on the transfer account"></label>
+              <label>BANK ACCOUNT<input name="bankAccount" autocomplete="off" required maxlength="70" placeholder="Bank used for the transfer"></label>
+              <label>EMAIL<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+              <label>PHONE NUMBER<input name="phone" type="tel" autocomplete="tel" required placeholder="+234 800 000 0000"></label>
+              <label>TIME OF TRANSFER<input name="transferTime" type="datetime-local" required></label>
+              <label>TRANSFER REFERENCE<input name="transferReference" required maxlength="100" placeholder="Bank transfer reference"></label>
+            </div>
+            <button type="submit" class="button button-primary">Compose verification email <span>↗</span></button>
+            <p id="payment-verification-status" class="payment-verification-status" role="status"></p>
+          </form>
+        </section>
       </aside>
     </div>
   </main>
