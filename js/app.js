@@ -1,8 +1,8 @@
 (function () {
   "use strict";
-  const KEYS = { users: "jovan.users", session: "jovan.session", stores: "jovan.stores", orders: "jovan.orders", inquiries: "jovan.inquiries", notifications: "jovan.notifications", broadcasts: "jovan.broadcasts", follows: "jovan.follows", wishlist: "jovan.wishlist" };
+  const KEYS = { users: "jovan.users", session: "jovan.session", stores: "jovan.stores", orders: "jovan.orders", inquiries: "jovan.inquiries", notifications: "jovan.notifications", broadcasts: "jovan.broadcasts", follows: "jovan.follows", wishlist: "jovan.wishlist", cart: "jovan.cart" };
   const DATABASE_NAME = "jovan-browser-database";
-  const DATABASE_KEYS = [KEYS.users, KEYS.stores, KEYS.orders, KEYS.inquiries, KEYS.notifications, KEYS.broadcasts, KEYS.follows, KEYS.wishlist];
+  const DATABASE_KEYS = [KEYS.users, KEYS.stores, KEYS.orders, KEYS.inquiries, KEYS.notifications, KEYS.broadcasts, KEYS.follows, KEYS.wishlist, KEYS.cart];
   let writeQueue = Promise.resolve();
   let databaseReady = Promise.resolve(null);
   let supabaseClientPromise = null;
@@ -99,6 +99,21 @@
   function currentUser() { const user = read(KEYS.session, null); return user && user.id ? user : null; }
   function getStores() { const stores = read(KEYS.stores, []); return Array.isArray(stores) ? stores.filter(function (store) { return store && store.ownerId && String(store.ownerId).indexOf("seed-owner-") !== 0; }) : []; }
   function getOrders() { return read(KEYS.orders, []); }
+  function getCart(user) {
+    const activeUser = user || currentUser();
+    const all = read(KEYS.cart, {});
+    return activeUser && all && Array.isArray(all[activeUser.id]) ? all[activeUser.id] : [];
+  }
+  function setCart(items, user) {
+    const activeUser = user || currentUser();
+    if (!activeUser) return false;
+    const all = read(KEYS.cart, {});
+    const next = all && typeof all === "object" && !Array.isArray(all) ? all : {};
+    next[activeUser.id] = Array.isArray(items) ? items : [];
+    if (!write(KEYS.cart, next)) return false;
+    document.dispatchEvent(new CustomEvent("jovan:cart"));
+    return true;
+  }
   function escapeHtml(value) { return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]; }); }
   function toast(message, error) { const root = document.getElementById("toast-root"); if (!root) return; const item = document.createElement("div"); item.className = "toast" + (error ? " error" : ""); item.textContent = message; root.appendChild(item); window.setTimeout(function () { item.remove(); }, 3600); }
   function formatMoney(amount, currency) { const unit = currency || "NGN"; try { return new Intl.NumberFormat("en-NG", { style: "currency", currency: unit, maximumFractionDigits: 0 }).format(Number(amount) || 0); } catch (_) { return (unit === "USD" ? "$" : "₦") + (Number(amount) || 0).toLocaleString(); } }
@@ -118,6 +133,13 @@
     const saved = user && all && Array.isArray(all[user.id]) ? all[user.id] : [];
     document.querySelectorAll(".wishlist-count").forEach(function (count) { count.textContent = saved.length ? String(saved.length) : ""; count.classList.toggle("has-items", saved.length > 0); });
   }
+  function updateCartCount(user) {
+    const count = user ? getCart(user).reduce(function (total, item) { return total + (Number(item.quantity) || 0); }, 0) : 0;
+    document.querySelectorAll(".cart-count").forEach(function (counter) {
+      counter.textContent = count ? String(count) : "";
+      counter.classList.toggle("has-items", count > 0);
+    });
+  }
   function ensureMemberActions(user) {
     const actions = document.querySelector(".header-actions");
     if (!actions) return;
@@ -131,6 +153,16 @@
       actions.insertBefore(wishlist, notification || actions.firstChild);
     }
     wishlist.href = user ? "dashboard.html?tab=wishlist" : "auth.html?mode=login";
+    let cart = actions.querySelector(".cart-link");
+    if (!cart) {
+      cart = document.createElement("a");
+      cart.className = "icon-button cart-link";
+      cart.setAttribute("aria-label", "Open shopping cart");
+      cart.innerHTML = "🛒<span class=\"cart-count\"></span>";
+      const notification = actions.querySelector(".notification-trigger");
+      actions.insertBefore(cart, notification || actions.firstChild);
+    }
+    cart.href = user ? "cart.html" : "auth.html?mode=login";
     let vendorEntry = actions.querySelector(".vendor-entry");
     if (!vendorEntry) {
       vendorEntry = document.createElement("a");
@@ -142,6 +174,7 @@
     const settingUpVendor = new URLSearchParams(location.search).get("mode") === "vendor-setup";
     vendorEntry.classList.toggle("hidden", !user || user.role !== "customer" || settingUpVendor);
     updateWishlistCount(user);
+    updateCartCount(user);
   }
   function updateHomeActions(user) {
     const join = document.getElementById("join-vendor-cta");
@@ -217,31 +250,11 @@
     document.addEventListener("pointerup", function () { glow.classList.remove("is-pressed"); });
     document.addEventListener("pointerleave", function () { glow.classList.remove("is-visible"); });
   }
-  // Add Paystack's inline SDK and set this public key at deployment; transaction verification belongs on a trusted server.
-  function paystackCheckout(options) {
-    const key = window.JOVAN_PAYSTACK_PUBLIC_KEY;
-    if (!key || !window.PaystackPop) { toast("Paystack checkout is not configured. This demo does not collect payments.", true); return false; }
-    if (!options || !options.email || !Number.isFinite(Number(options.amount)) || Number(options.amount) <= 0) { toast("A valid customer email and payment amount are required.", true); return false; }
-    const handler = window.PaystackPop.setup({
-      key: key,
-      email: options.email,
-      amount: Math.round(Number(options.amount) * 100),
-      currency: options.currency === "USD" ? "USD" : "NGN",
-      ref: options.reference || ("jovan-" + Date.now().toString(36)),
-      callback: function (response) {
-        toast("Payment submitted. Verify the reference on your server before marking the order paid.");
-        if (typeof options.onReference === "function") options.onReference(response.reference);
-      },
-      onClose: function () { toast("Checkout closed. No payment confirmation was received."); }
-    });
-    handler.openIframe();
-    return true;
-  }
-  // Paystack integration point: initialize the inline checkout from a trusted backend; never expose secret keys in browser code.
   window.Jovan = {
     KEYS: KEYS, read: read, write: write, currentUser: currentUser, getStores: getStores, getOrders: getOrders,
+    getCart: getCart, setCart: setCart,
     escapeHtml: escapeHtml, toast: toast, formatMoney: formatMoney, addNotification: addNotification,
-    requireUser: requireUser,     navigateAccount: navigateAccount, paystackCheckout: paystackCheckout,
+    requireUser: requireUser, navigateAccount: navigateAccount,
     whenReady: whenReady, flush: flush, getSupabaseClient: getSupabaseClient
   };
   document.addEventListener("DOMContentLoaded", function () {
@@ -249,6 +262,9 @@
     initPointerEffects();
     whenReady().then(navigateAccount);
     document.addEventListener("jovan:wishlist", function () { updateWishlistCount(currentUser()); });
-    window.addEventListener("storage", function (event) { if (event.key === KEYS.wishlist || event.key === KEYS.session) navigateAccount(); });
+    document.addEventListener("jovan:cart", function () { updateCartCount(currentUser()); });
+    window.addEventListener("storage", function (event) {
+      if (event.key === KEYS.wishlist || event.key === KEYS.cart || event.key === KEYS.session) navigateAccount();
+    });
   });
 }());

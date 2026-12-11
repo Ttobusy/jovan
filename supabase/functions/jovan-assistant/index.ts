@@ -37,8 +37,8 @@ function answerQuestion(question: string, role: string) {
     (/publish|edit|revise/.test(query) && /design|website/.test(query))) {
     return "Sign in, enter a description in AI Studio, and choose Generate storefront. The preview uses your prompt and public vendor profile. Vendors can publish it to their store and return to edit it in AI Studio or Dashboard → Store builder.";
   }
-  if (/bank|account number|payment|checkout|paystack/.test(query)) {
-    return "Vendors manage bank name, account name, and account number in Dashboard → Store builder. These details are kept out of the public storefront and shown only during checkout. Customers pay the vendor directly; JOVAN does not verify bank transfers or collect card payments.";
+  if (/bank|account number|payment|checkout/.test(query)) {
+    return "Vendors manage bank name, account name, and account number in Dashboard → Store builder. These details are kept out of the public storefront and shown only during checkout. A cart contains products from one vendor at a time. Customers pay that vendor directly and must complete the current vendor’s payment before adding another vendor’s products. JOVAN does not verify bank transfers or collect card payments.";
   }
   if (/sign up|signup|register|create account|become a vendor|vendor account|customer account/.test(query)) {
     return "Choose Customer or Online Vendor when signing up. Vendors manage a public store, listings, orders, inquiries, broadcasts, and portfolios. Customers can browse stores, save items, place orders, and request service quotes.";

@@ -14,8 +14,8 @@
       has("publish", "edit", "revise", "change") && has("design", "website")) {
       return "To build a storefront, sign in, describe the business in AI Studio, and choose Generate storefront. The preview is created from your prompt and your existing public vendor profile. Vendors can publish it to their own store, then edit the prompt and design in AI Studio or update the profile, products, policies, and payment settings in Dashboard → Store builder. Publishing requires a vendor account.";
     }
-    if (has("bank", "account number", "payment detail", "checkout", "paystack", "pay for", "payment")) {
-      return "Vendors manage bank name, account name, and account number in Dashboard → Store builder. Those details are kept out of the public storefront and shown only during checkout. Customers pay the vendor directly by bank transfer; JOVAN does not verify transfers or collect card payments.";
+    if (has("bank", "account number", "payment detail", "checkout", "pay for", "payment")) {
+      return "Vendors manage bank name, account name, and account number in Dashboard → Store builder. Those details are kept out of the public storefront and shown only during checkout. A cart contains products from one vendor at a time. Customers pay that vendor directly by bank transfer and must complete the current vendor’s payment before adding another vendor’s products. JOVAN does not verify transfers or collect card payments.";
     }
     if (has("sign up", "signup", "register", "create account", "vendor account", "customer account", "become a vendor", "role")) {
       return "Choose Customer or Online Vendor when signing up. Vendors get a public store and tools for listings, orders, inquiries, broadcasts, and portfolios. Customers can browse, follow stores, save items, place orders, and request service quotes. Sign in with the email or phone and password registered to the account.";

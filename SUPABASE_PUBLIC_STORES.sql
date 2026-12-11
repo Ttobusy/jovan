@@ -13,6 +13,67 @@ alter table public.jovan_public_stores
   add column if not exists deleted_at timestamptz;
 
 alter table public.jovan_public_stores
+  add column if not exists store_name text not null default '',
+  add column if not exists store_category text not null default 'Other',
+  add column if not exists store_description text not null default '',
+  add column if not exists store_theme text not null default '#b66a3d',
+  add column if not exists banner_image text not null default '',
+  add column if not exists logo_image text not null default '',
+  add column if not exists listing_count integer not null default 0;
+
+update public.jovan_public_stores
+set store_name = coalesce(store_data ->> 'name', ''),
+    store_category = coalesce(store_data ->> 'category', 'Other'),
+    store_description = coalesce(store_data ->> 'description', ''),
+    store_theme = coalesce(store_data ->> 'theme', '#b66a3d'),
+    banner_image = coalesce(store_data ->> 'bannerImage', ''),
+    logo_image = coalesce(store_data ->> 'logoImage', ''),
+    listing_count =
+      case when jsonb_typeof(store_data -> 'products') = 'array'
+        then jsonb_array_length(store_data -> 'products') else 0 end
+      + case when jsonb_typeof(store_data -> 'portfolio') = 'array'
+        then jsonb_array_length(store_data -> 'portfolio') else 0 end
+where store_name = '';
+
+create schema if not exists extensions;
+create extension if not exists pg_trgm;
+
+create index if not exists jovan_public_stores_live_created_idx
+  on public.jovan_public_stores (created_at desc)
+  where deleted_at is null;
+create index if not exists jovan_public_stores_live_category_created_idx
+  on public.jovan_public_stores (store_category, created_at desc)
+  where deleted_at is null;
+do $$
+declare
+  trgm_schema text;
+begin
+  select namespace.nspname
+    into trgm_schema
+    from pg_opclass opclass
+    join pg_namespace namespace on namespace.oid = opclass.opcnamespace
+    join pg_am access_method on access_method.oid = opclass.opcmethod
+   where opclass.opcname = 'gin_trgm_ops'
+     and access_method.amname = 'gin'
+   limit 1;
+
+  if trgm_schema is null then
+    raise exception 'Could not locate the pg_trgm GIN operator class.';
+  end if;
+
+  execute format(
+    'create index if not exists jovan_public_stores_live_name_trgm_idx on public.jovan_public_stores using gin (store_name %I.gin_trgm_ops) where deleted_at is null',
+    trgm_schema
+  );
+  execute format(
+    'create index if not exists jovan_public_stores_live_description_trgm_idx on public.jovan_public_stores using gin (store_description %I.gin_trgm_ops) where deleted_at is null',
+    trgm_schema
+  );
+end $$;
+create index if not exists jovan_public_stores_owner_created_idx
+  on public.jovan_public_stores (owner_id, created_at desc);
+
+alter table public.jovan_public_stores
   alter column owner_id drop not null;
 
 alter table public.jovan_public_stores

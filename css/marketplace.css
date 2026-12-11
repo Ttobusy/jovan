@@ -210,6 +210,16 @@
   gap: 17px;
 }
 
+.directory-pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 30px;
+}
+
+.directory-pagination button {
+  min-width: 190px;
+}
+
 .directory-card {
   display: flex;
   min-height: 290px;

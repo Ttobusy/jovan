@@ -2,12 +2,18 @@
   "use strict";
   const J = window.Jovan, K = J.KEYS;
   const STORE_IMAGE_BUCKET = "jovan-store-images";
+  const STORE_PAGE_SIZE = 24;
   let sharedStoreCache = [];
   let sharedStoreLoad = Promise.resolve();
   let sharedStoreLoadPending = true;
   let sharedStoreLoadError = null;
   let sharedStoreSyncError = "";
   let storeRetirementSupported = null;
+  let directoryStores = [];
+  let directoryHasMore = false;
+  let directoryRequest = 0;
+  let directoryMetadataSupported = true;
+  let directoryTimer = null;
   const STORE_RETIREMENT_SETUP_ERROR = "Store sync and deletion need the updated Supabase policies. Run SUPABASE_PUBLIC_STORES.sql and SUPABASE_STORE_DELETE.sql, then retry.";
   function isMissingDeletedAt(error) {
     return !!(error && /column .*deleted_at does not exist/i.test(error.message || ""));
@@ -35,8 +41,160 @@
       ownerId: row.owner_id,
       published: true,
       createdAt: row.store_data.createdAt || row.created_at,
-      updatedAt: row.updated_at || row.store_data.updatedAt
+      updatedAt: row.updated_at || row.store_data.updatedAt,
+      storeDataLoaded: true
     });
+  }
+  function storeFromDirectoryRow(row) {
+    if (!row || !row.store_id) return null;
+    return {
+      id: row.store_id,
+      ownerId: row.owner_id,
+      name: row.store_name || "",
+      category: row.store_category || "Other",
+      description: row.store_description || "",
+      theme: row.store_theme || "#b66a3d",
+      bannerImage: row.banner_image || "",
+      logoImage: row.logo_image || "",
+      listingCount: Number(row.listing_count) || 0,
+      products: [],
+      portfolio: [],
+      published: true,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    };
+  }
+  function cacheSharedStore(store) {
+    const index = sharedStoreCache.findIndex(function (item) { return item.id === store.id; });
+    if (index >= 0) sharedStoreCache[index] = store;
+    else sharedStoreCache.push(store);
+  }
+  async function loadPublicStoreById(storeId) {
+    const cached = sharedStoreCache.find(function (item) { return item.id === storeId; });
+    if (cached && Array.isArray(cached.products) && Array.isArray(cached.portfolio) && (cached.products.length || cached.portfolio.length || cached.storeDataLoaded)) return cached;
+    const supabase = await J.getSupabaseClient();
+    if (!supabase) throw new Error("The JOVAN store service is not configured.");
+    let result = await supabase.from("jovan_public_stores")
+      .select("store_id,owner_id,store_data,created_at,updated_at,deleted_at")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    if (result.error && isMissingDeletedAt(result.error)) {
+      result = await supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_data,created_at,updated_at")
+        .eq("store_id", storeId)
+        .maybeSingle();
+    }
+    if (result.error) throw result.error;
+    if (!result.data || result.data.deleted_at) return null;
+    const store = storeFromRow(result.data);
+    if (store) {
+      store.storeDataLoaded = true;
+      cacheSharedStore(store);
+    }
+    return store;
+  }
+  async function loadCustomerRelevantStores(user) {
+    if (!user || !hasCustomerAccess(user)) return;
+    const follows = J.read(K.follows, {})[user.id] || [];
+    const wishlist = wishlistItems(user.id).map(function (item) { return item.storeId; });
+    const orders = J.getOrders().filter(function (order) { return order.customerId === user.id; }).map(function (order) { return order.storeId; });
+    const ids = Array.from(new Set(follows.concat(wishlist, orders).filter(Boolean)));
+    const supabase = await J.getSupabaseClient();
+    if (!supabase || !ids.length) return;
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const batch = ids.slice(offset, offset + 100);
+      let result = await supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_data,created_at,updated_at,deleted_at")
+        .in("store_id", batch);
+      if (result.error && isMissingDeletedAt(result.error)) {
+        result = await supabase.from("jovan_public_stores")
+          .select("store_id,owner_id,store_data,created_at,updated_at")
+          .in("store_id", batch);
+      }
+      if (result.error) throw result.error;
+      (result.data || []).forEach(function (row) {
+        if (row.deleted_at) return;
+        const store = storeFromRow(row);
+        if (store) cacheSharedStore(store);
+      });
+    }
+  }
+  async function queryDirectoryPage(options) {
+    const supabase = await J.getSupabaseClient();
+    if (!supabase) throw new Error("The JOVAN store service is not configured.");
+    const start = options.offset;
+    let result;
+    if (directoryMetadataSupported) {
+      let query = supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_name,store_category,store_description,store_theme,banner_image,logo_image,listing_count,created_at,updated_at")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
+      if (options.category && options.category !== "all") query = query.eq("store_category", options.category);
+      if (options.search) {
+        const search = options.search.replace(/[,%()\\]/g, " ").replace(/[_*]/g, " ").trim();
+        if (search) query = query.or("store_name.ilike.%" + search + "%,store_description.ilike.%" + search + "%");
+      }
+      result = await query.range(start, start + options.limit - 1);
+      if (result.error && /column .*store_(name|category|description|theme)|column .*listing_count|column .*banner_image|column .*logo_image|column .*deleted_at/i.test(result.error.message || "")) {
+        directoryMetadataSupported = false;
+        J.toast("Store directory is using compatibility mode. Re-run SUPABASE_PUBLIC_STORES.sql to enable indexed, lightweight listings.", true);
+      }
+    }
+    if (!directoryMetadataSupported) {
+      let query = supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_data,created_at,updated_at")
+        .order("created_at", { ascending: false });
+      if (options.category && options.category !== "all") query = query.filter("store_data->>category", "eq", options.category);
+      result = await query.range(start, start + options.limit - 1);
+      let hasMore = !result.error && (result.data || []).length === options.limit;
+      if (!result.error && options.search) {
+        const term = options.search.toLowerCase();
+        result.data = (result.data || []).filter(function (row) {
+          const store = storeFromRow(row);
+          return store && [store.name, store.description].join(" ").toLowerCase().indexOf(term) >= 0;
+        });
+      }
+      if (result.error) throw result.error;
+      const stores = (result.data || []).map(storeFromRow).filter(Boolean);
+      stores.forEach(cacheSharedStore);
+      return { stores: stores, hasMore: hasMore };
+    }
+    if (result.error) throw result.error;
+    const stores = (result.data || []).map(directoryMetadataSupported ? storeFromDirectoryRow : storeFromRow).filter(Boolean);
+    stores.forEach(cacheSharedStore);
+    return { stores: stores, hasMore: stores.length === options.limit };
+  }
+  async function loadDirectoryPage(reset) {
+    const grid = document.getElementById("marketplace-store-grid");
+    const homeGrid = document.getElementById("market-grid");
+    if (!grid && !homeGrid) return;
+    const requestId = ++directoryRequest;
+    const search = grid ? (document.getElementById("store-search").value || "").trim() : "";
+    const category = grid ? document.getElementById("store-category").value : "all";
+    const offset = reset ? 0 : directoryStores.length;
+    sharedStoreLoadPending = true;
+    sharedStoreLoadError = null;
+    if (reset) directoryStores = [];
+    renderStoreDirectory();
+    try {
+      const page = await queryDirectoryPage({
+        offset: offset,
+        limit: grid ? STORE_PAGE_SIZE : 3,
+        search: search,
+        category: category
+      });
+      if (requestId !== directoryRequest) return;
+      directoryStores = reset ? page.stores : directoryStores.concat(page.stores);
+      directoryHasMore = page.hasMore;
+      sharedStoreLoadPending = false;
+      sharedStoreLoadError = null;
+    } catch (error) {
+      if (requestId !== directoryRequest) return;
+      sharedStoreLoadPending = false;
+      sharedStoreLoadError = error;
+      console.error("Could not load JOVAN store directory:", error.message);
+    }
+    renderStoreDirectory();
   }
   function publicStoreData(store) {
     const data = Object.assign({}, store, { published: true });
@@ -77,13 +235,30 @@
     }
     const publishableStore = await externalizeStoreImages(store, J.currentUser());
     const timestamp = new Date().toISOString();
-    const storeResult = await client.from("jovan_public_stores").upsert({
+    const storeRow = {
       store_id: publishableStore.id,
       owner_id: authenticatedUser.id,
       store_data: publicStoreData(publishableStore),
+      store_name: String(publishableStore.name || ""),
+      store_category: String(publishableStore.category || "Other"),
+      store_description: String(publishableStore.description || ""),
+      store_theme: safeThemeColor(publishableStore.theme),
+      banner_image: String(publishableStore.bannerImage || ""),
+      logo_image: String(publishableStore.logoImage || ""),
+      listing_count: (publishableStore.products || []).length + (publishableStore.portfolio || []).length,
       created_at: publishableStore.createdAt || timestamp,
       updated_at: timestamp
-    }, { onConflict: "store_id" });
+    };
+    let storeResult = await client.from("jovan_public_stores")
+      .upsert(storeRow, { onConflict: "store_id" });
+    if (storeResult.error && /column .*store_(name|category|description|theme)|column .*listing_count|column .*banner_image|column .*logo_image/i.test(storeResult.error.message || "")) {
+      directoryMetadataSupported = false;
+      const legacyRow = Object.assign({}, storeRow);
+      ["store_name", "store_category", "store_description", "store_theme", "banner_image", "logo_image", "listing_count"].forEach(function (key) { delete legacyRow[key]; });
+      storeResult = await client.from("jovan_public_stores")
+        .upsert(legacyRow, { onConflict: "store_id" });
+      J.toast("Store saved using compatibility mode. Re-run SUPABASE_PUBLIC_STORES.sql to enable indexed directory listings.", true);
+    }
     if (storeResult.error) throw storeResult.error;
     const paymentResult = await client.from("jovan_store_payment_details").upsert({
       store_id: publishableStore.id,
@@ -118,35 +293,41 @@
   }
   async function loadSharedStores() {
     sharedStoreSyncError = "";
+    const appUser = J.currentUser();
+    const hasOwnedLocalStore = appUser && J.getStores().some(function (store) {
+      return store.ownerId === appUser.id;
+    });
+    if (!appUser || (appUser.role !== "vendor" && !hasOwnedLocalStore)) {
+      sharedStoreCache = [];
+      storeRetirementSupported = null;
+      return;
+    }
     const supabase = await J.getSupabaseClient();
     if (!supabase) return;
     const sessionResult = await supabase.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
-    const appUser = J.currentUser();
     const verifiedAppSession = authUser && appUser && authUser.id === appUser.id;
-    const hasOwnedLocalStore = verifiedAppSession && J.getStores().some(function (store) {
-      return store.ownerId === authUser.id;
-    });
-    const canCheckRetirement = verifiedAppSession && (appUser.role === "vendor" || hasOwnedLocalStore);
+    const canCheckRetirement = verifiedAppSession;
     let result;
     if (canCheckRetirement) {
       result = await supabase.from("jovan_public_stores")
         .select("store_id,owner_id,store_data,created_at,updated_at,deleted_at")
+        .eq("owner_id", authUser.id)
         .order("created_at", { ascending: false });
       if (result.error && isMissingDeletedAt(result.error)) {
         storeRetirementSupported = false;
         J.toast(STORE_RETIREMENT_SETUP_ERROR + " Existing confirmed stores are still shown.", true);
         result = await supabase.from("jovan_public_stores")
           .select("store_id,owner_id,store_data,created_at,updated_at")
+          .eq("owner_id", authUser.id)
           .order("created_at", { ascending: false });
       } else if (!result.error) {
         storeRetirementSupported = true;
       }
     } else {
-      result = await supabase.from("jovan_public_stores")
-        .select("store_id,owner_id,store_data,created_at,updated_at")
-        .order("created_at", { ascending: false });
+      sharedStoreCache = [];
+      return;
     }
     if (result.error) throw result.error;
     const remoteRows = (Array.isArray(result.data) ? result.data.slice() : []).map(function (row) {
@@ -440,7 +621,9 @@
     });
   }
   function storeCardMarkup(store, compact) {
-    const listingCount = (store.products || []).length + (store.portfolio || []).length;
+    const listingCount = Number.isFinite(store.listingCount)
+      ? store.listingCount
+      : (store.products || []).length + (store.portfolio || []).length;
     const url = "marketplace.html?store=" + encodeURIComponent(store.id);
     if (compact) {
       return '<a class="home-store-card" href="' + url + '"><span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><div><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p></div><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>Preview store ↗</strong></div></a>';
@@ -452,7 +635,7 @@
     return '<a class="directory-card" href="' + url + '" data-store-link="' + J.escapeHtml(store.id) + '"><div class="directory-card-art" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><span class="store-open-label">↗</span></div><div class="directory-card-copy"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>View store preview ↗</strong></div></div></a>';
   }
   function renderStoreDirectory() {
-    const stores = publicStores();
+    const stores = directoryStores;
     const homeGrid = document.getElementById("market-grid");
     const directoryGrid = document.getElementById("marketplace-store-grid");
     const homeLoading = document.getElementById("market-loading");
@@ -468,8 +651,8 @@
           empty.querySelector("[data-retry-home-stores]").addEventListener("click", async function (event) {
             const button = event.currentTarget;
             button.disabled = true;
-            const loaded = await J.retryStoreSync();
-            if (!loaded) button.disabled = false;
+            await loadDirectoryPage(true);
+            button.disabled = !!sharedStoreLoadError;
           });
         } else {
           empty.innerHTML = empty.dataset.defaultMarkup;
@@ -492,7 +675,13 @@
     document.getElementById("store-count").textContent = sharedStoreLoadPending && !stores.length
       ? "CHECKING STORES"
       : sharedStoreLoadError ? "CONNECTION CHECK"
-      : filtered.length + (filtered.length === 1 ? " STORE" : " STORES");
+      : stores.length + (stores.length === 1 ? " STORES LOADED" : " STORES LOADED");
+    const loadMore = document.getElementById("store-load-more");
+    if (loadMore) {
+      loadMore.classList.toggle("hidden", !directoryHasMore || !!sharedStoreLoadError);
+      loadMore.disabled = sharedStoreLoadPending;
+      loadMore.textContent = sharedStoreLoadPending ? "Loading stores…" : "Load more stores";
+    }
     const loading = document.getElementById("marketplace-loading");
     if (loading) loading.classList.toggle("hidden", !sharedStoreLoadPending || stores.length > 0);
     const loadError = document.getElementById("marketplace-load-error");
@@ -501,8 +690,8 @@
       const retryButton = loadError.querySelector("[data-retry-store-list]");
       retryButton.onclick = async function () {
         retryButton.disabled = true;
-        const loaded = await J.retryStoreSync();
-        if (!loaded) retryButton.disabled = false;
+        await loadDirectoryPage(true);
+        retryButton.disabled = !!sharedStoreLoadError;
       };
     }
     directoryGrid.querySelectorAll("[data-store-link]").forEach(function (link) {
@@ -510,7 +699,10 @@
         event.preventDefault();
         const url = new URL(link.href);
         history.pushState({ storeId: link.dataset.storeLink }, "", url);
-        openStoreDetail(link.dataset.storeLink);
+        openStoreDetail(link.dataset.storeLink).catch(function (error) {
+          console.error("Could not load store preview:", error.message);
+          J.toast("Could not load this store preview. Check your connection and try again.", true);
+        });
       });
     });
   }
@@ -587,7 +779,7 @@
       const service = product.kind === "service";
       const soldOut = !service && product.stock === 0;
       const saved = user && isWishlisted(user.id, store.id, product.id);
-      return '<div class="store-product-row"><span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (service ? "Bespoke service · " : "Product · ") + J.formatMoney(product.price, product.currency) + (product.stock == null ? "" : " · " + product.stock + " available") + '</small></span><div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(product.id) + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button><button class="button button-primary" data-action="' + (service ? "service" : "product") + '" data-store="' + J.escapeHtml(store.id) + '" data-product="' + J.escapeHtml(product.id) + '"' + (soldOut ? " disabled" : "") + '>' + (soldOut ? "Sold out" : service ? "Request a quote" : "Order") + '</button></div></div>';
+      return '<div class="store-product-row"><span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (service ? "Bespoke service · " : "Product · ") + J.formatMoney(product.price, product.currency) + (product.stock == null ? "" : " · " + product.stock + " available") + '</small></span><div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(product.id) + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button><button class="button button-primary" data-action="' + (service ? "service" : "product") + '" data-store="' + J.escapeHtml(store.id) + '" data-product="' + J.escapeHtml(product.id) + '"' + (soldOut ? " disabled" : "") + '>' + (soldOut ? "Sold out" : service ? "Request a quote" : "Add to cart") + '</button></div></div>';
     }).join("") : '<div class="store-detail-empty">This store is just getting started. Check back soon for its first listings.</div>';
     const portfolioRows = portfolio.length ? portfolio.map(function (piece) {
       const saved = user && isWishlisted(user.id, store.id, piece.id);
@@ -619,23 +811,25 @@
     root.querySelectorAll("[data-follow]").forEach(function (button) { button.addEventListener("click", function () { followStore(button.dataset.follow); }); });
     root.querySelectorAll("[data-wishlist]").forEach(function (button) { button.addEventListener("click", function () { toggleWishlist(button.dataset.wishlist, button.dataset.item); }); });
   }
-  function renderFullStore() {
+  async function renderFullStore() {
     const root = document.getElementById("full-store-root");
     if (!root) return;
     const storeId = new URLSearchParams(location.search).get("store");
-    const store = publicStores().find(function (item) { return item.id === storeId; });
-    if (!store) {
-      if (sharedStoreLoadError) {
+    let store = publicStores().find(function (item) { return item.id === storeId; });
+    if (store && !store.storeDataLoaded) store = null;
+    if (!store && storeId) {
+      root.innerHTML = '<div class="directory-empty store-directory-loading" role="status"><p>Loading this JOVAN store…</p></div>';
+      try {
+        store = await loadPublicStoreById(storeId);
+      } catch (error) {
+        sharedStoreLoadError = error;
+        console.error("Could not load JOVAN store:", error.message);
         root.innerHTML = '<div class="directory-empty store-load-error" role="status"><h2>We could not confirm this store.</h2><p>The connection failed, so JOVAN cannot tell whether this store is still available. Try again before treating it as removed.</p><button type="button" class="button button-outline" data-retry-store-list>Retry connection</button><a class="button button-primary" href="marketplace.html">Back to the marketplace <span>↗</span></a></div>';
-        root.querySelector("[data-retry-store-list]").addEventListener("click", async function (event) {
-          const button = event.currentTarget;
-          button.disabled = true;
-          const loaded = await J.retryStoreSync();
-          if (loaded) renderFullStore();
-          else button.disabled = false;
-        });
+        root.querySelector("[data-retry-store-list]").addEventListener("click", function () { renderFullStore(); });
         return;
       }
+    }
+    if (!store) {
       root.innerHTML = '<div class="directory-empty"><h2>Store not found</h2><p>This store may have been unpublished or the link may be incorrect.</p><a class="button button-primary" href="marketplace.html">Back to the marketplace <span>↗</span></a></div>';
       return;
     }
@@ -643,11 +837,12 @@
     root.innerHTML = '<a class="store-back-link" href="marketplace.html">← Back to the marketplace</a>' + storeDetailMarkup(store);
     bindStoreInteractions(root);
   }
-  function openStoreDetail(storeId) {
+  async function openStoreDetail(storeId) {
     const dialog = document.getElementById("store-dialog");
     const content = document.getElementById("store-detail-content");
     if (!dialog || !content) return;
-    const store = publicStores().find(function (item) { return item.id === storeId; });
+    let store = publicStores().find(function (item) { return item.id === storeId; });
+    if (!store || !store.storeDataLoaded) store = await loadPublicStoreById(storeId);
     if (!store) {
       J.toast(sharedStoreLoadError ? "JOVAN could not confirm this store because the connection failed." : "That store is no longer available.", true);
       return;
@@ -691,6 +886,34 @@
       J.toast("Your inquiry was sent to " + store.name + ".");
       if (store.contact && /^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(store.contact)) window.open(store.contact, "_blank", "noopener");
       if (document.getElementById("full-store-root")) renderFullStore(); else closeStoreDetail();
+      return;
+    }
+    if (button.dataset.action === "product") {
+      const cart = J.getCart(user);
+      const currentVendor = cart[0] && cart[0].vendorId;
+      if (cart.length && currentVendor !== store.ownerId) {
+        J.toast("Sorry, please complete payment with " + (cart[0].storeName || "your current vendor") + " before adding products from another vendor. Thank you for your cooperation.", true);
+        return;
+      }
+      const existing = cart.find(function (item) {
+        return item.storeId === store.id && item.productId === product.id;
+      });
+      if (existing) {
+        existing.quantity = Math.min(99, (Number(existing.quantity) || 1) + 1);
+      } else {
+        cart.push({
+          storeId: store.id,
+          vendorId: store.ownerId,
+          storeName: store.name,
+          productId: product.id,
+          name: product.name,
+          price: Number(product.price) || 0,
+          currency: product.currency || "NGN",
+          quantity: 1
+        });
+      }
+      if (!J.setCart(cart, user)) return;
+      J.toast(product.name + " added to your cart.");
       return;
     }
     let checkoutStore = store;
@@ -1127,7 +1350,7 @@
       });
       const paymentSettings = document.createElement("section");
       paymentSettings.className = "store-artwork-editor";
-      paymentSettings.innerHTML = '<div><h3>Bank transfer details</h3><p class="form-hint">Customers see these details at checkout so they can transfer payment directly to you.</p></div><div class="form-grid"><label>Bank name<input name="bankName" autocomplete="off" value="' + J.escapeHtml(store.bankName || "") + '" placeholder="Your bank"></label><label>Account name<input name="accountName" autocomplete="off" value="' + J.escapeHtml(store.accountName || "") + '" placeholder="Name on the account"></label><label>Account number<input name="accountNumber" inputmode="numeric" autocomplete="off" maxlength="20" value="' + J.escapeHtml(store.accountNumber || "") + '" placeholder="Bank account number"></label></div>';
+      paymentSettings.innerHTML = '<div><h3>Direct bank-transfer details</h3><p class="form-hint">Customers see these details after creating an order. Confirm payment directly with each customer before preparing or sending their order.</p></div><div class="form-grid"><label>Bank name<input name="bankName" autocomplete="off" value="' + J.escapeHtml(store.bankName || "") + '" placeholder="Your bank"></label><label>Account name<input name="accountName" autocomplete="off" value="' + J.escapeHtml(store.accountName || "") + '" placeholder="Name on the account"></label><label>Account number<input name="accountNumber" inputmode="numeric" autocomplete="off" maxlength="20" value="' + J.escapeHtml(store.accountNumber || "") + '" placeholder="Bank account number"></label></div>';
       const storeSubmit = storeForm.querySelector("button");
       if (storeSubmit) storeForm.insertBefore(paymentSettings, storeSubmit);
       const imageFields = document.getElementById("store-image-fields");
@@ -1436,31 +1659,57 @@
   }
   document.addEventListener("DOMContentLoaded", function () {
     J.whenReady().then(async function () {
-      sharedStoreLoad = J.retryStoreSync();
+      const currentUser = J.currentUser();
+      const hasVendorStore = currentUser && J.getStores().some(function (store) { return store.ownerId === currentUser.id; });
+      if (currentUser && (currentUser.role === "vendor" || hasVendorStore)) {
+        sharedStoreLoad = J.retryStoreSync();
+      } else {
+        sharedStoreLoadPending = false;
+        sharedStoreLoad = Promise.resolve(true);
+      }
       await sharedStoreLoad;
+      if (document.getElementById("dashboard-content")) {
+        try {
+          await loadCustomerRelevantStores(currentUser);
+        } catch (error) {
+          console.error("Could not load the stores linked to this customer account:", error.message);
+        }
+      }
       document.addEventListener("jovan:stores", function () {
         if (document.getElementById("full-store-root")) renderFullStore();
       });
       if (document.getElementById("market-grid") || document.getElementById("marketplace-store-grid")) {
         const search = document.getElementById("store-search");
         const category = document.getElementById("store-category");
-        if (search) search.addEventListener("input", renderStoreDirectory);
-        if (category) category.addEventListener("change", renderStoreDirectory);
+        if (search) search.addEventListener("input", function () {
+          window.clearTimeout(directoryTimer);
+          directoryTimer = window.setTimeout(function () { loadDirectoryPage(true); }, 250);
+        });
+        if (category) category.addEventListener("change", function () { loadDirectoryPage(true); });
+        const loadMore = document.getElementById("store-load-more");
+        if (loadMore) loadMore.addEventListener("click", function () { loadDirectoryPage(false); });
         renderStoreDirectory();
+        loadDirectoryPage(true);
         const dialog = document.getElementById("store-dialog");
         if (dialog) {
           dialog.querySelector(".store-dialog-close").addEventListener("click", closeStoreDetail);
           dialog.addEventListener("click", function (event) { if (event.target === dialog) closeStoreDetail(); });
           dialog.addEventListener("close", function () { if (location.search.indexOf("store=") >= 0) history.replaceState(null, "", "marketplace.html"); });
           const selectedStore = new URLSearchParams(location.search).get("store");
-          if (selectedStore) openStoreDetail(selectedStore);
+          if (selectedStore) openStoreDetail(selectedStore).catch(function (error) {
+            console.error("Could not load requested store:", error.message);
+            J.toast("Could not load this store preview. Check your connection and try again.", true);
+          });
         }
         document.addEventListener("jovan:stores", renderStoreDirectory);
         document.addEventListener("jovan:store-loading", renderStoreDirectory);
         window.addEventListener("storage", function (event) { if (event.key === K.stores) renderStoreDirectory(); });
         window.addEventListener("popstate", function () {
           const selectedStore = new URLSearchParams(location.search).get("store");
-          if (selectedStore) openStoreDetail(selectedStore);
+          if (selectedStore) openStoreDetail(selectedStore).catch(function (error) {
+            console.error("Could not load requested store:", error.message);
+            J.toast("Could not load this store preview. Check your connection and try again.", true);
+          });
           else closeStoreDetail();
         });
       }
