@@ -294,8 +294,9 @@
   async function loadSharedStores() {
     sharedStoreSyncError = "";
     const appUser = J.currentUser();
+    const accountId = appUser && (appUser.authId || appUser.id);
     const hasOwnedLocalStore = appUser && J.getStores().some(function (store) {
-      return store.ownerId === appUser.id;
+      return store.ownerId === accountId;
     });
     if (!appUser || (appUser.role !== "vendor" && !hasOwnedLocalStore)) {
       sharedStoreCache = [];
@@ -307,7 +308,7 @@
     const sessionResult = await supabase.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
-    const verifiedAppSession = authUser && appUser && authUser.id === appUser.id;
+    const verifiedAppSession = authUser && appUser && authUser.id === (appUser.authId || appUser.id);
     const canCheckRetirement = verifiedAppSession;
     let result;
     if (canCheckRetirement) {
@@ -474,6 +475,31 @@
     });
   });
   function safeThemeColor(color) { return /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#b66a3d"; }
+  function normalizeSocialHandle(value, platform) {
+    let handle = String(value || "").trim();
+    if (/^https?:\/\//i.test(handle)) {
+      try {
+        const url = new URL(handle);
+        const parts = url.pathname.split("/").filter(Boolean);
+        if (platform === "instagram" && parts[0]) handle = parts[0];
+        if (platform === "snapchat" && parts[0] === "add" && parts[1]) handle = parts[1];
+      } catch (_) { return ""; }
+    }
+    handle = handle.replace(/^@/, "").split(/[/?#]/)[0];
+    const pattern = platform === "instagram" ? /^[a-z0-9._]{1,30}$/i : /^[a-z0-9._-]{1,30}$/i;
+    return pattern.test(handle) ? handle : "";
+  }
+  function socialLinksMarkup(store) {
+    const instagram = normalizeSocialHandle(store.instagramHandle, "instagram");
+    const snapchat = normalizeSocialHandle(store.snapchatHandle, "snapchat");
+    if (!instagram && !snapchat) return "";
+    const instagramIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1"></circle></svg>';
+    const snapchatIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-3.2 0-5.3 2.2-5.3 5.6 0 2-.8 3.2-1.8 4.3-.4.4-.7.8-.7 1.3 0 .8.8 1.2 1.7 1.4.8.2 1.3.5 1.3 1.1 0 .8.7 1.2 1.5 1.2.7 0 1.2-.3 1.8-.3.5 0 .9.3 1.5.3s1-.3 1.5-.3c.6 0 1.1.3 1.8.3.8 0 1.5-.4 1.5-1.2 0-.6.5-.9 1.3-1.1.9-.2 1.7-.6 1.7-1.4 0-.5-.3-.9-.7-1.3-1-1.1-1.8-2.3-1.8-4.3C17.3 4.2 15.2 2 12 2Z"></path></svg>';
+    return '<div class="store-social-links">' +
+      (instagram ? '<a href="https://instagram.com/' + encodeURIComponent(instagram) + '" target="_blank" rel="noopener noreferrer" aria-label="Instagram: @' + J.escapeHtml(instagram) + '">' + instagramIcon + '<span>@' + J.escapeHtml(instagram) + '</span></a>' : "") +
+      (snapchat ? '<a href="https://www.snapchat.com/add/' + encodeURIComponent(snapchat) + '" target="_blank" rel="noopener noreferrer" aria-label="Snapchat: ' + J.escapeHtml(snapchat) + '">' + snapchatIcon + '<span>' + J.escapeHtml(snapchat) + '</span></a>' : "") +
+      '</div>';
+  }
   function createStoreId(ownerId) {
     return String(ownerId) + "-store-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
   }
@@ -562,7 +588,7 @@
       if (sessionResult.error) throw sessionResult.error;
       const authUser = sessionResult.data.session && sessionResult.data.session.user;
       if (authUser) {
-        if (!user || authUser.id !== user.id || authUser.id !== store.ownerId) {
+        if (!user || authUser.id !== (user.authId || user.id) || authUser.id !== store.ownerId) {
           throw new Error("Sign in to the Supabase account that owns this store before uploading images.");
         }
         const extension = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
@@ -787,12 +813,13 @@
       return '<article class="store-portfolio-row">' + (image ? '<img class="store-portfolio-image" src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(piece.title) + '">' : "") + '<span><strong>' + J.escapeHtml(piece.title) + '</strong><small>' + J.escapeHtml(piece.description) + '</small></span><div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(piece.id) + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button><button class="button button-outline" data-action="service" data-store="' + J.escapeHtml(store.id) + '" data-product="' + J.escapeHtml(piece.id) + '">Request a quote</button></div></article>';
     }).join("") : "";
     const contact = safeContactLink(store.contact) ? '<a class="button button-outline" href="' + J.escapeHtml(store.contact) + '" target="_blank" rel="noopener noreferrer">Contact the store ↗</a>' : "";
+    const socialLinks = socialLinksMarkup(store);
     const banner = safeImageUrl(store.bannerImage), logo = safeImageUrl(store.logoImage);
     const broadcasts = J.read(K.broadcasts, []).filter(function (item) { return item.storeId === store.id && item.published !== false; });
     const bannerMarkup = banner ? '<img class="store-detail-banner" src="' + J.escapeHtml(banner) + '" alt="">' : "";
     const logoMarkup = logo ? '<img class="store-detail-logo" src="' + J.escapeHtml(logo) + '" alt="' + J.escapeHtml(store.name) + ' logo">' : "";
     const broadcastMarkup = broadcasts.length ? '<section class="store-detail-section"><h3>Latest from the store</h3>' + broadcasts.slice(0, 5).map(function (item) { return '<article class="store-broadcast"><strong>' + J.escapeHtml(item.title) + '</strong><p>' + J.escapeHtml(item.message) + '</p></article>'; }).join("") + '</section>' : "";
-    return '<div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + bannerMarkup + '<div class="store-detail-hero-copy">' + logoMarkup + '<span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · JOVAN VENDOR</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><div class="store-detail-intro"><p>' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p><div class="store-detail-actions"><button class="button button-dark" data-follow="' + J.escapeHtml(store.id) + '">♡ Follow store</button>' + contact + '</div></div>' + aiStorefrontMarkup(store) + '<section class="store-detail-section"><h3>What they make &amp; sell</h3>' + productRows + '</section>' + (portfolioRows ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-portfolio-grid">' + portfolioRows + '</div></section>' : "") + broadcastMarkup + (store.policies ? '<section class="store-detail-section"><h3>Good to know</h3><div class="store-policy">' + J.escapeHtml(store.policies) + '</div></section>' : "") + '</div>';
+    return '<div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + bannerMarkup + '<div class="store-detail-hero-copy">' + logoMarkup + '<span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · JOVAN VENDOR</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><div class="store-detail-intro"><p>' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p><div class="store-detail-actions"><button class="button button-dark" data-follow="' + J.escapeHtml(store.id) + '">♡ Follow store</button>' + contact + '</div>' + socialLinks + '</div>' + aiStorefrontMarkup(store) + '<section class="store-detail-section"><h3>What they make &amp; sell</h3>' + productRows + '</section>' + (portfolioRows ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-portfolio-grid">' + portfolioRows + '</div></section>' : "") + broadcastMarkup + (store.policies ? '<section class="store-detail-section"><h3>Good to know</h3><div class="store-policy">' + J.escapeHtml(store.policies) + '</div></section>' : "") + '</div>';
   }
   function storePreviewMarkup(store) {
     const products = (store.products || []).slice(0, 3);
@@ -804,7 +831,7 @@
       return '<article class="store-preview-work">' + (image ? '<img src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(item.title) + '">' : "") + '<strong>' + J.escapeHtml(item.title) + '</strong></article>';
     }).join("");
     const artwork = (banner ? '<img class="store-detail-banner" src="' + J.escapeHtml(banner) + '" alt="">' : "") + (logo ? '<img class="store-detail-logo" src="' + J.escapeHtml(logo) + '" alt="' + J.escapeHtml(store.name) + ' logo">' : "");
-    return '<div class="store-preview"><div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<div class="store-detail-hero-copy"><span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · STORE PREVIEW</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><p class="store-preview-description">' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p>' + (listingPreview ? '<section class="store-detail-section"><h3>A few things you will find</h3><div class="store-preview-list">' + listingPreview + '</div></section>' : "") + (workPreview ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-preview-work-grid">' + workPreview + '</div></section>' : "") + '<a class="button button-primary store-enter-button" href="store.html?store=' + encodeURIComponent(store.id) + '">Step inside <span>↗</span></a></div></div>';
+    return '<div class="store-preview"><div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<div class="store-detail-hero-copy"><span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · STORE PREVIEW</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><p class="store-preview-description">' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p>' + socialLinksMarkup(store) + (listingPreview ? '<section class="store-detail-section"><h3>A few things you will find</h3><div class="store-preview-list">' + listingPreview + '</div></section>' : "") + (workPreview ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-preview-work-grid">' + workPreview + '</div></section>' : "") + '<a class="button button-primary store-enter-button" href="store.html?store=' + encodeURIComponent(store.id) + '">Step inside <span>↗</span></a></div></div>';
   }
   function bindStoreInteractions(root) {
     root.querySelectorAll("[data-action]").forEach(function (button) { button.addEventListener("click", function () { handleMarketAction(button); }); });
@@ -1070,6 +1097,14 @@
     }
     const tabs = groups.reduce(function (all, group) { return all.concat(group.items); }, []);
     const tabsRoot = document.getElementById("dashboard-tabs");
+    const settingsToggle = document.getElementById("dashboard-settings-toggle");
+    if (settingsToggle) settingsToggle.classList.remove("hidden");
+    if (settingsToggle) {
+      settingsToggle.onclick = function () {
+        const open = tabsRoot.classList.toggle("is-open");
+        settingsToggle.setAttribute("aria-expanded", String(open));
+      };
+    }
     tabsRoot.setAttribute("aria-label", vendor ? "Vendor workspace settings" : "Customer workspace settings");
     let settingIndex = 0;
     tabsRoot.innerHTML = '<div class="dashboard-settings-heading"><span class="eyebrow">WORKSPACE SETTINGS</span><h2>Choose a section</h2><p>Open the area you want to manage.</p></div>' + groups.map(function (group) {
@@ -1093,6 +1128,10 @@
       });
       dashboardContent.setAttribute("aria-labelledby", activeTab.id);
       renderDashboardPanel(tabName);
+      if (settingsToggle) {
+        tabsRoot.classList.remove("is-open");
+        settingsToggle.setAttribute("aria-expanded", "false");
+      }
       if (updateHistory) {
         const nextUrl = new URL(location.href);
         nextUrl.searchParams.set("tab", tabName);
@@ -1111,20 +1150,59 @@
   function renderVendorSetup(user) {
     const tabs = document.getElementById("dashboard-tabs");
     tabs.innerHTML = "";
+    const settingsToggle = document.getElementById("dashboard-settings-toggle");
+    if (settingsToggle) settingsToggle.classList.add("hidden");
     document.getElementById("dashboard-eyebrow").textContent = "OPEN YOUR JOVAN STORE";
     document.getElementById("dashboard-subtitle").textContent = "Add your business details to create a public store while keeping your customer profile and purchase history.";
     const root = document.getElementById("dashboard-content");
-    root.innerHTML = '<div class="panel-title-row"><div><h2>Become an Online Vendor</h2><p>Your existing account will manage both your store and your customer activity.</p></div></div><form id="vendor-setup-form" class="dashboard-form"><div class="form-grid"><label>Business / store name<input name="name" required maxlength="70" placeholder="The name customers know"></label><label>Category<select name="category" required><option value="">Choose a category</option><option>Fashion</option><option>Food &amp; Pastries</option><option>Tech</option><option>Graphic/Web Design</option><option>Beauty</option><option>Home &amp; Living</option><option>Other</option></select></label><label>Contact link (optional)<input name="contact" type="url" placeholder="https://wa.me/234…"></label><label>Brand color<input name="theme" type="color" value="#b66a3d"></label></div><label>What do you make or sell?<textarea name="description" rows="3" required maxlength="500" placeholder="Tell customers what makes your business special."></textarea></label><button class="button button-primary">Create my vendor store <span>↗</span></button></form>';
+    root.innerHTML = '<div class="panel-title-row"><div><h2>Create your vendor account</h2><p>Use the same email for a separate JOVAN vendor profile. It will use your existing secure login while keeping your customer profile separate.</p></div></div><form id="vendor-setup-form" class="dashboard-form"><div class="form-grid"><label>Business / store name<input name="name" required maxlength="70" placeholder="The name customers know"></label><label>Category<select name="category" required><option value="">Choose a category</option><option>Fashion</option><option>Food &amp; Pastries</option><option>Tech</option><option>Graphic/Web Design</option><option>Beauty</option><option>Home &amp; Living</option><option>Other</option></select></label><label>Contact link (optional)<input name="contact" type="url" placeholder="https://wa.me/234…"></label><label>Brand color<input name="theme" type="color" value="#b66a3d"></label><label>Instagram handle<div class="social-field"><span aria-hidden="true">◎</span><input name="instagramHandle" maxlength="30" placeholder="@yourhandle"></div></label><label>Snapchat handle<div class="social-field"><span aria-hidden="true">◉</span><input name="snapchatHandle" maxlength="30" placeholder="yourhandle"></div></label></div><label>What do you make or sell?<textarea name="description" rows="3" required maxlength="500" placeholder="Tell customers what makes your business special."></textarea></label><button class="button button-primary">Create my vendor account <span>↗</span></button></form>';
     document.getElementById("vendor-setup-form").addEventListener("submit", async function (event) {
       event.preventDefault();
       const form = event.currentTarget;
-      const submitButton = form.querySelector('button[type="submit"]');
+      const submitButton = form.querySelector('button');
+      if (!submitButton) return;
       if (submitButton.disabled) return;
       submitButton.disabled = true;
       try {
         const existing = J.getStores().find(function (store) { return store.ownerId === user.id; });
-        if (existing) { J.toast("Your vendor store already exists.", true); return; }
+        const vendorProfileId = user.id + "-vendor";
+        const users = J.read(K.users, []);
+        const existingVendorProfile = Array.isArray(users) ? users.find(function (item) { return item.id === vendorProfileId; }) : null;
+        if (existing) {
+          const profile = existingVendorProfile || {
+            id: vendorProfileId,
+            authId: user.id,
+            name: String(user.name || "JOVAN vendor"),
+            email: String(user.email || ""),
+            phone: String(user.phone || ""),
+            role: "vendor",
+            hasCustomerAccess: true,
+            businessName: existing.name,
+            category: existing.category,
+            storeId: existing.id,
+            authProvider: "supabase",
+            createdAt: new Date().toISOString()
+          };
+          if (!existingVendorProfile) {
+            const updatedUsers = Array.isArray(users) ? users.filter(function (item) { return item.id !== vendorProfileId; }).concat([profile]) : [profile];
+            if (!J.write(K.users, updatedUsers)) throw new Error("Could not create your vendor profile.");
+          }
+          if (!J.write(K.session, profile)) throw new Error("Could not switch to your vendor account.");
+          await J.flush();
+          location.href = "dashboard.html";
+          return;
+        }
         const data = new FormData(form);
+        const instagramHandle = normalizeSocialHandle(data.get("instagramHandle"), "instagram");
+        const snapchatHandle = normalizeSocialHandle(data.get("snapchatHandle"), "snapchat");
+        if (String(data.get("instagramHandle") || "").trim() && !instagramHandle) {
+          J.toast("Enter a valid Instagram handle or profile URL.", true);
+          return;
+        }
+        if (String(data.get("snapchatHandle") || "").trim() && !snapchatHandle) {
+          J.toast("Enter a valid Snapchat handle or profile URL.", true);
+          return;
+        }
         const store = {
           id: createStoreId(user.id),
           ownerId: user.id,
@@ -1133,6 +1211,8 @@
           description: String(data.get("description")).trim(),
           contact: String(data.get("contact")).trim(),
           theme: String(data.get("theme")),
+          instagramHandle: instagramHandle,
+          snapchatHandle: snapchatHandle,
           policies: "",
           products: [],
           portfolio: [],
@@ -1144,17 +1224,27 @@
           J.toast("This browser could not save your store draft. Nothing was published.", true);
           return;
         }
-        const users = J.read(K.users, []);
-        const updatedUsers = users.map(function (item) { return item.id === user.id ? Object.assign({}, item, { role: "vendor", hasCustomerAccess: true, storeId: store.id }) : item; });
-        const updatedUser = updatedUsers.find(function (item) { return item.id === user.id; });
-        if (!updatedUser || !J.write(K.users, updatedUsers)) {
+        const vendorProfile = {
+          id: vendorProfileId,
+          authId: user.id,
+          name: String(user.name || "JOVAN vendor"),
+          email: String(user.email || ""),
+          phone: String(user.phone || ""),
+          role: "vendor",
+          hasCustomerAccess: true,
+          businessName: store.name,
+          category: store.category,
+          storeId: store.id,
+          authProvider: "supabase",
+          createdAt: new Date().toISOString()
+        };
+        const updatedUsers = Array.isArray(users) ? users.filter(function (item) { return item.id !== vendorProfileId; }).concat([vendorProfile]) : [vendorProfile];
+        if (!J.write(K.users, updatedUsers)) {
           J.write(K.stores, stores);
           J.toast("Could not update your account. Your store was not activated.", true);
           return;
         }
-        const session = Object.assign({}, updatedUser);
-        delete session.password;
-        if (!J.write(K.session, session)) {
+        if (!J.write(K.session, vendorProfile)) {
           J.toast("Could not update your account session. Your store draft remains saved in this browser.", true);
           return;
         }
@@ -1173,7 +1263,7 @@
       const currentStores = J.getStores();
       const createdStore = currentStores.find(function (store) { return store.ownerId === user.id; });
       J.navigateAccount();
-      J.addNotification(user.id, "Your vendor store is live", (createdStore && createdStore.name || "Your store") + " now appears in the JOVAN marketplace.", "welcome");
+      J.addNotification(user.id, "Your vendor account is ready", (createdStore && createdStore.name || "Your store") + " now appears in the JOVAN marketplace.", "welcome");
       await J.flush();
       J.toast("Your JOVAN store is published!");
       location.href = "dashboard.html";
@@ -1216,15 +1306,16 @@
     return '<section class="customer-next-steps" aria-labelledby="customer-next-title"><div class="customer-next-heading"><span class="eyebrow">YOUR NEXT GOOD FIND</span><h2 id="customer-next-title">Make JOVAN work for you.</h2><p>Discover independent makers, save what you love, and get help whenever you need it.</p></div><div class="customer-next-grid"><a class="customer-next-action" href="marketplace.html"><span aria-hidden="true">↗</span><strong>Find your next favorite</strong><small>Explore stores and discover independent vendors.</small></a><button type="button" class="customer-next-action" data-switch="wishlist"><span aria-hidden="true">♡</span><strong>Keep a shortlist</strong><small>Revisit products and work you have saved.</small></button><a class="customer-next-action" href="ai-studio.html#concierge"><span aria-hidden="true">✳</span><strong>Ask the JOVAN Concierge</strong><small>Get help with shopping, accounts, and order steps.</small></a></div></section>';
   }
   function renderVendorPanel(user, view, root) {
-    let store = J.getStores().find(function (item) { return item.ownerId === user.id; });
+    const accountId = user.authId || user.id;
+    let store = J.getStores().find(function (item) { return item.ownerId === accountId; });
     if (!store) {
-      store = sharedStoreCache.find(function (item) { return item.ownerId === user.id; }) || null;
+      store = sharedStoreCache.find(function (item) { return item.ownerId === accountId; }) || null;
     }
     if (!store && user.storeId) {
       const stores = J.getStores();
       const linkedStore = stores.find(function (item) { return item.id === user.storeId; });
       if (linkedStore) {
-        store = Object.assign({}, linkedStore, { ownerId: user.id });
+        store = Object.assign({}, linkedStore, { ownerId: accountId });
         const repaired = stores.map(function (item) { return item.id === linkedStore.id ? store : item; });
         if (J.write(K.stores, repaired)) {
           J.flush().then(function () { return publishSharedStore(store); }).catch(function (error) {
@@ -1246,13 +1337,13 @@
       return;
     }
     if (!store) { root.innerHTML = '<div class="empty-state"><strong>Your store needs a home.</strong>Create a store profile to get started. <a class="store-link" href="dashboard.html?mode=vendor-setup">Create a new store ↗</a></div>'; return; }
-    const orders = J.getOrders().filter(function (order) { return order.vendorId === user.id; });
+    const orders = J.getOrders().filter(function (order) { return order.vendorId === accountId; });
     if (view === "overview") {
       const pending = orders.filter(function (order) { return order.status === "Pending"; }).length;
       const listingCount = (store.products || []).length + (store.portfolio || []).length;
-      const broadcastCount = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === user.id; }).length;
+      const broadcastCount = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === accountId; }).length;
       root.innerHTML = '<section class="vendor-store-spotlight" style="--store-tone:' + safeThemeColor(store.theme) + '"><div class="spotlight-copy"><span class="spotlight-kicker"><i></i> YOUR STORE IS LIVE ON JOVAN</span><h2>' + J.escapeHtml(store.name) + '</h2><p>' + J.escapeHtml(store.description || "Your public storefront is ready for its next chapter.") + '</p><div class="spotlight-actions"><a class="button button-light" href="store.html?store=' + encodeURIComponent(store.id) + '">Visit public store <span>↗</span></a><button type="button" class="button button-outline" data-switch="store">Edit storefront</button></div></div><span class="spotlight-sigil" aria-hidden="true">✳</span></section><div class="dashboard-stat-grid"><article class="dashboard-stat"><span>PRODUCTS &amp; WORK</span><strong>' + listingCount + '</strong><small>Published in your store</small></article><article class="dashboard-stat"><span>PRIVATE ORDERS</span><strong>' + orders.length + '</strong><small>' + pending + ' waiting for your attention</small></article><article class="dashboard-stat"><span>LIVE UPDATES</span><strong>' + broadcastCount + '</strong><small>Broadcasts shared with followers</small></article></div><section class="dashboard-quick-section"><div class="panel-title-row"><div><span class="eyebrow">KEEP YOUR MOMENTUM</span><h2>Your next move</h2><p>Jump straight into the work that grows your store.</p></div></div><div class="dashboard-quick-grid"><button type="button" class="dashboard-quick-card" data-switch="catalog"><span class="quick-card-icon">＋</span><strong>Add a product or service</strong><small>Keep your storefront fresh and shoppable.</small><b>Open your catalog ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="broadcasts"><span class="quick-card-icon">✳</span><strong>Tell your story</strong><small>Share a new arrival, offer, or business update.</small><b>Publish a broadcast ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="orders"><span class="quick-card-icon">↗</span><strong>Manage customer orders</strong><small>Review private order details and update progress.</small><b>Open your inbox ↗</b></button></div></section>';
-      const onlineStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === user.id; });
+      const onlineStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === accountId; });
       const localUpdatedAt = Date.parse(store.updatedAt || store.createdAt || "");
       const onlineUpdatedAt = Date.parse(onlineStore && (onlineStore.updatedAt || onlineStore.createdAt) || "");
       const storeIsShared = !!onlineStore && (!Number.isFinite(localUpdatedAt) || localUpdatedAt <= onlineUpdatedAt);
@@ -1281,7 +1372,7 @@
           button.disabled = true;
           try {
             const loaded = await J.retryStoreSync();
-            const syncedStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === user.id; });
+            const syncedStore = sharedStoreCache.find(function (item) { return item.id === store.id && item.ownerId === accountId; });
             const localTimestamp = Date.parse(store.updatedAt || store.createdAt || "");
             const remoteTimestamp = Date.parse(syncedStore && (syncedStore.updatedAt || syncedStore.createdAt) || "");
             if (!loaded || !syncedStore || (Number.isFinite(localTimestamp) && localTimestamp > remoteTimestamp)) {
@@ -1377,8 +1468,14 @@
       const paymentSettings = document.createElement("section");
       paymentSettings.className = "store-artwork-editor";
       paymentSettings.innerHTML = '<div><h3>Direct bank-transfer details</h3><p class="form-hint">Customers see these details after creating an order. Confirm payment directly with each customer before preparing or sending their order.</p></div><div class="form-grid"><label>Bank name<input name="bankName" autocomplete="off" value="' + J.escapeHtml(store.bankName || "") + '" placeholder="Your bank"></label><label>Account name<input name="accountName" autocomplete="off" value="' + J.escapeHtml(store.accountName || "") + '" placeholder="Name on the account"></label><label>Account number<input name="accountNumber" inputmode="numeric" autocomplete="off" maxlength="20" value="' + J.escapeHtml(store.accountNumber || "") + '" placeholder="Bank account number"></label></div>';
+      const socialSettings = document.createElement("section");
+      socialSettings.className = "store-artwork-editor";
+      socialSettings.innerHTML = '<div><h3>Social handles</h3><p class="form-hint">Add your Instagram and Snapchat handles. JOVAN shows branded buttons on your public store.</p></div><div class="form-grid"><label><span class="social-label"><span class="social-logo instagram-logo" aria-hidden="true">◎</span>Instagram handle</span><input name="instagramHandle" maxlength="30" value="' + J.escapeHtml(store.instagramHandle || "") + '" placeholder="@yourhandle"></label><label><span class="social-label"><span class="social-logo snapchat-logo" aria-hidden="true">◉</span>Snapchat handle</span><input name="snapchatHandle" maxlength="30" value="' + J.escapeHtml(store.snapchatHandle || "") + '" placeholder="yourhandle"></label></div>';
       const storeSubmit = storeForm.querySelector("button");
-      if (storeSubmit) storeForm.insertBefore(paymentSettings, storeSubmit);
+      if (storeSubmit) {
+        storeForm.insertBefore(socialSettings, storeSubmit);
+        storeForm.insertBefore(paymentSettings, storeSubmit);
+      }
       const imageFields = document.getElementById("store-image-fields");
       const artworkPicker = storeForm.elements.artworkMode;
       artworkPicker.addEventListener("change", function () { imageFields.classList.toggle("hidden", artworkPicker.value !== "custom"); });
@@ -1402,12 +1499,22 @@
           const bankName = String(data.get("bankName") || "").trim();
           const accountName = String(data.get("accountName") || "").trim();
           const accountNumber = String(data.get("accountNumber") || "").replace(/\D/g, "");
+          const instagramHandle = normalizeSocialHandle(data.get("instagramHandle"), "instagram");
+          const snapchatHandle = normalizeSocialHandle(data.get("snapchatHandle"), "snapchat");
+          if (String(data.get("instagramHandle") || "").trim() && !instagramHandle) {
+            J.toast("Enter a valid Instagram handle or profile URL.", true);
+            return;
+          }
+          if (String(data.get("snapchatHandle") || "").trim() && !snapchatHandle) {
+            J.toast("Enter a valid Snapchat handle or profile URL.", true);
+            return;
+          }
           const hasPaymentDetails = !!(bankName || accountName || accountNumber);
           if (hasPaymentDetails && (!bankName || !accountName || !/^\d{6,20}$/.test(accountNumber))) {
             J.toast("Enter the bank name, account name, and a valid account number, or leave all three blank.", true);
             return;
           }
-          const changes = { name: String(data.get("name")).trim(), category: String(data.get("category")), theme: String(data.get("theme")), contact: String(data.get("contact")).trim(), description: String(data.get("description")).trim(), policies: String(data.get("policies")).trim(), artworkMode: mode, bannerImage: bannerImage, logoImage: logoImage, bankName: bankName, accountName: accountName, accountNumber: accountNumber };
+          const changes = { name: String(data.get("name")).trim(), category: String(data.get("category")), theme: String(data.get("theme")), contact: String(data.get("contact")).trim(), description: String(data.get("description")).trim(), policies: String(data.get("policies")).trim(), artworkMode: mode, bannerImage: bannerImage, logoImage: logoImage, bankName: bankName, accountName: accountName, accountNumber: accountNumber, instagramHandle: instagramHandle, snapchatHandle: snapchatHandle };
           await saveStore(store, changes, "Store updated!", "store");
         } catch (error) {
           console.error("Could not save store profile and images:", error);
@@ -1446,20 +1553,20 @@
       root.innerHTML = '<div class="panel-title-row"><div><h2>Your private order inbox</h2><p>Only orders placed with your store are shown here.</p></div></div>' + (orders.length ? '<div class="dashboard-subpanel">' + orders.map(orderMarkup).join("") + "</div>" : '<div class="empty-state"><strong>No orders just yet.</strong>When customers order from your store, they’ll show up here.</div>');
       root.querySelectorAll("[data-order-status]").forEach(function (select) { select.addEventListener("change", function () { updateOrder(select.dataset.orderStatus, select.value, user); }); });
     } else if (view === "inquiries") {
-      const inquiries = J.read(K.inquiries, []).filter(function (item) { return item.vendorId === user.id; });
+      const inquiries = J.read(K.inquiries, []).filter(function (item) { return item.vendorId === accountId; });
       root.innerHTML = '<div class="panel-title-row"><div><h2>Private bespoke inquiries</h2><p>Only you can see requests sent to your store.</p></div></div>' + (inquiries.length ? '<div class="dashboard-subpanel">' + inquiries.map(function (item) { return '<div class="broadcast-row"><span><strong>' + J.escapeHtml(item.serviceName) + ' · ' + J.escapeHtml(item.customerName) + '</strong><small>' + J.escapeHtml(item.customerPhone) + ' · ' + new Date(item.createdAt).toLocaleDateString() + '</small></span><span>' + J.escapeHtml(item.brief || "No brief provided.") + '</span></div>'; }).join("") + '</div>' : '<div class="empty-state"><strong>No inquiries yet.</strong>Custom quote requests will arrive here.</div>');
     } else if (view === "broadcasts") {
-      const broadcasts = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === user.id; });
+      const broadcasts = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === accountId; });
       root.innerHTML = '<div class="panel-title-row"><div><h2>Broadcasts</h2><p>Share a promotion, new arrival, flash sale, or note with the marketplace.</p></div></div><form id="broadcast-form" class="dashboard-form"><div class="form-grid"><label>Update title<input name="title" required maxlength="70" placeholder="New season, just landed"></label><label>Update type<select name="type"><option>New arrivals</option><option>Promotion</option><option>Flash sale</option><option>Announcement</option></select></label></div><label>Your update<textarea name="message" rows="3" required placeholder="Tell customers what’s new…"></textarea></label><button class="button button-primary">Publish broadcast <span>↗</span></button></form><div class="dashboard-subpanel"><h3>Published updates</h3>' + (broadcasts.length ? broadcasts.map(function (item) { return '<div class="broadcast-row"><span><strong>' + J.escapeHtml(item.title) + '</strong><small>' + J.escapeHtml(item.type) + ' · ' + new Date(item.createdAt).toLocaleDateString() + '</small></span><span>' + J.escapeHtml(item.message) + '</span></div>'; }).join("") : '<p class="form-hint">Your published updates appear here.</p>') + '</div>';
       document.getElementById("broadcast-form").addEventListener("submit", async function (event) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const item = { id: "b-" + Date.now().toString(36), ownerId: user.id, storeId: store.id, title: String(data.get("title")).trim(), type: String(data.get("type")), message: String(data.get("message")).trim(), published: true, createdAt: new Date().toISOString() };
+        const item = { id: "b-" + Date.now().toString(36), ownerId: accountId, storeId: store.id, title: String(data.get("title")).trim(), type: String(data.get("type")), message: String(data.get("message")).trim(), published: true, createdAt: new Date().toISOString() };
         const all = J.read(K.broadcasts, []);
         if (!J.write(K.broadcasts, [item].concat(all))) return;
         const followers = J.read(K.follows, {});
         let customerIds = Object.keys(followers).filter(function (customerId) { return (followers[customerId] || []).indexOf(store.id) >= 0; });
-        Array.from(new Set(customerIds)).filter(function (customerId) { return customerId !== user.id; }).forEach(function (customerId) {
+        Array.from(new Set(customerIds)).filter(function (customerId) { return customerId !== accountId; }).forEach(function (customerId) {
           J.addNotification(customerId, store.name + " posted an update", item.title, "broadcast", { id: item.id, storeId: store.id });
         });
         await J.flush();
@@ -1476,7 +1583,9 @@
     }
   }
   async function deleteVendorStore(store, user) {
-    if (!store || !user || store.ownerId !== user.id || !J.currentUser() || J.currentUser().id !== user.id) {
+    const accountId = user && (user.authId || user.id);
+    const current = J.currentUser();
+    if (!store || !user || store.ownerId !== accountId || !current || (current.authId || current.id) !== accountId) {
       throw new Error("Only the signed-in store owner can delete this store.");
     }
     const supabase = await J.getSupabaseClient();
@@ -1484,7 +1593,7 @@
     const sessionResult = await supabase.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
     const authUser = sessionResult.data.session && sessionResult.data.session.user;
-    if (!authUser || authUser.id !== user.id) {
+    if (!authUser || authUser.id !== accountId) {
       throw new Error("Sign in to the Supabase account that owns this store before deleting it.");
     }
     if (storeRetirementSupported === false) throw new Error(STORE_RETIREMENT_SETUP_ERROR);
@@ -1532,7 +1641,7 @@
       console.error("Could not remove retired-store images:", error.message);
     }
     const remainingStores = J.getStores().filter(function (item) {
-      return item.id !== store.id || item.ownerId !== user.id;
+      return item.id !== store.id || item.ownerId !== accountId;
     });
     if (!J.write(K.stores, remainingStores)) {
       throw new Error("The store was retired online, but this browser could not remove its local copy. Reload to reconcile it.");
@@ -1554,7 +1663,7 @@
     const broadcasts = J.read(K.broadcasts, []);
     if (Array.isArray(broadcasts)) {
       const remainingBroadcasts = broadcasts.filter(function (item) {
-        return item.storeId !== store.id || item.ownerId !== user.id;
+        return item.storeId !== store.id || item.ownerId !== accountId;
       });
       if (!J.write(K.broadcasts, remainingBroadcasts)) J.toast("The store was deleted, but some old broadcasts could not be removed.", true);
     }
@@ -1596,13 +1705,14 @@
     await J.whenReady();
     const user = J.currentUser();
     if (!user || user.role !== "vendor") throw new Error("Sign in with a vendor account to edit this storefront.");
-    let store = J.getStores().find(function (item) { return item.ownerId === user.id; });
+    const accountId = user.authId || user.id;
+    let store = J.getStores().find(function (item) { return item.ownerId === accountId; });
     if (!store) {
       const design = changes.siteDesign && typeof changes.siteDesign === "object" ? changes.siteDesign : {};
       const timestamp = new Date().toISOString();
       store = {
         id: createStoreId(user.id),
-        ownerId: user.id,
+        ownerId: accountId,
         name: String(user.businessName || (user.name ? user.name + "'s Store" : "My JOVAN Store")).trim().slice(0, 70),
         category: String(user.category || "Other"),
         description: String(changes.siteDescription || design.description || "A new independent business on JOVAN.").trim().slice(0, 500),
@@ -1623,7 +1733,8 @@
     return '<div class="order-row"><span><strong>' + J.escapeHtml(order.itemName) + '</strong><small>' + new Date(order.createdAt).toLocaleDateString() + ' · ' + J.formatMoney(order.total, order.currency) + '</small></span><span><strong>' + J.escapeHtml(order.customerName) + '</strong><small>' + J.escapeHtml(order.customerPhone) + ' · ' + J.escapeHtml(order.delivery) + '</small></span><span><span class="status-chip' + (order.status === "Completed" ? " completed" : "") + '">' + J.escapeHtml(order.paymentStatus) + '</span></span><select data-order-status="' + J.escapeHtml(order.id) + '" aria-label="Update order status">' + ["Pending","Processing","Shipped/Ready","Completed"].map(function (status) { return '<option' + (order.status === status ? " selected" : "") + '>' + status + "</option>"; }).join("") + "</select></div>";
   }
   async function updateOrder(id, status, user) {
-    const orders = J.getOrders(); const order = orders.find(function (item) { return item.id === id && item.vendorId === user.id; });
+    const accountId = user.authId || user.id;
+    const orders = J.getOrders(); const order = orders.find(function (item) { return item.id === id && item.vendorId === accountId; });
     if (!order) { J.toast("Order not found in your private inbox.", true); return; }
     order.status = status; order.updatedAt = new Date().toISOString(); if (!J.write(K.orders, orders)) return;
     J.addNotification(order.customerId, "Order update: " + status, "Your " + order.itemName + " order is now " + status + ".", "order", { id: order.id });

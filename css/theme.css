@@ -924,6 +924,10 @@ body,
   padding-top: 25px;
 }
 
+.dashboard-settings-toggle {
+  display: none;
+}
+
 .dashboard-settings-nav {
   position: sticky;
   top: 88px;
@@ -1038,13 +1042,105 @@ body,
   color: #e2b668;
 }
 
+.social-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.social-logo {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  color: #fffaf2;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.instagram-logo {
+  background: linear-gradient(135deg, #8b2b93, #de4b62, #e6b04d);
+}
+
+.snapchat-logo {
+  background: #f8df48;
+  color: #342219;
+}
+
+.social-field {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.social-field span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #342219;
+  color: #fffaf2;
+}
+
+.store-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.store-social-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid #dac4aa;
+  border-radius: 30px;
+  background: #fffaf2;
+  color: #4c392d;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.store-social-links svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
 @media (max-width: 820px) {
+  .dashboard-settings-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 22px;
+    padding: 13px 15px;
+    border: 1px solid #d5bfa5;
+    border-radius: 6px;
+    background: #fffaf2;
+    color: #342219;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   .dashboard-workspace {
     grid-template-columns: 1fr;
   }
 
   .dashboard-settings-nav {
     position: static;
+    display: none;
+  }
+
+  .dashboard-settings-nav.is-open {
+    display: block;
   }
 
   .settings-nav-group {
