@@ -9,6 +9,11 @@
   let paystackAvailable = false;
   let currentUser = null;
 
+  function selectedPaymentMethod() {
+    const selected = document.querySelector('input[name="cart-payment-method"]:checked');
+    return selected && selected.value === "direct_transfer" ? "direct_transfer" : "paystack";
+  }
+
   function totalFor(items) {
     return items.reduce(function (total, item) {
       return total + (Number(item.price) || 0) * (Number(item.quantity) || 0);
@@ -18,10 +23,17 @@
   function updateCheckoutButton() {
     const button = document.getElementById("cart-checkout");
     if (!button) return;
+    const directTransfer = selectedPaymentMethod() === "direct_transfer";
     const hasUsd = cart.some(function (item) { return String(item.currency || "NGN").toUpperCase() !== "NGN"; });
     const unavailableItems = cart.some(function (item) { return unavailable.has(item.storeId + ":" + item.productId); });
-    button.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked || !paystackAvailable;
-    button.textContent = "Pay securely with Paystack ↗";
+    button.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked || (!directTransfer && !paystackAvailable);
+    button.textContent = directTransfer ? "Contact vendor about transfer ↗" : "Pay securely with Paystack ↗";
+    const paymentNote = document.getElementById("cart-payment-choice-note");
+    if (paymentNote) {
+      paymentNote.textContent = directTransfer
+        ? "Direct transfer is arranged with the vendor outside JOVAN. JOVAN cannot verify it, create a paid order, or provide order support for it. Never send customer payments to JOVAN’s commission account."
+        : "Paystack is safer for JOVAN orders because its payment status is verified before an order is recorded. Paystack may offer card, bank transfer, or USSD.";
+    }
     const topTotal = document.getElementById("cart-top-total");
     const topVendor = document.getElementById("cart-top-vendor");
     if (topTotal) {
@@ -162,6 +174,15 @@
 
   async function checkout() {
     const button = document.getElementById("cart-checkout");
+    if (selectedPaymentMethod() === "direct_transfer") {
+      const storeIds = Array.from(new Set(cart.map(function (item) { return item.storeId; })));
+      if (storeIds.length !== 1 || !storeIds[0]) {
+        J.toast("Keep direct-transfer inquiries to products from one store at a time.", true);
+        return;
+      }
+      location.assign("/stores/" + encodeURIComponent(storeIds[0]));
+      return;
+    }
     button.disabled = true;
     try {
       const address = String(document.getElementById("cart-delivery").value || "").trim();
@@ -233,6 +254,12 @@
         return;
       }
       cart = J.getCart(currentUser);
+      const savedPaymentMethod = currentUser.preferredPaymentMethod === "direct_transfer" ? "direct_transfer" : "paystack";
+      const savedPaymentOption = document.querySelector('input[name="cart-payment-method"][value="' + savedPaymentMethod + '"]');
+      if (savedPaymentOption) savedPaymentOption.checked = true;
+      document.querySelectorAll('input[name="cart-payment-method"]').forEach(function (input) {
+        input.addEventListener("change", updateCheckoutButton);
+      });
       const delivery = document.getElementById("cart-delivery");
       delivery.value = currentUser.delivery || "";
       try {

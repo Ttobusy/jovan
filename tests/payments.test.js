@@ -63,6 +63,29 @@ test("retires unverified direct-transfer checkout and confirmation paths", funct
   assert.doesNotMatch(legacyCheckoutFunction, /jovan_store_payment_details/);
 });
 
+test("saves customer payment preferences and keeps vendor transfers outside verified checkout", function () {
+  function read(relativePath) {
+    return fs.readFileSync(path.join(__dirname, "..", relativePath), "utf8");
+  }
+
+  const authHtml = read("auth.html");
+  const authJs = read("js/auth.js");
+  const cartHtml = read("cart.html");
+  const cartJs = read("js/cart.js");
+  const vendorDashboard = read("js/store.js");
+
+  assert.match(authHtml, /name="preferredPaymentMethod" value="paystack" checked/);
+  assert.match(authHtml, /name="preferredPaymentMethod" value="direct_transfer"/);
+  assert.match(authJs, /jovan_preferred_payment_method:\s*role === "customer"\s*\?\s*preferredPaymentMethod/);
+  assert.match(authJs, /preferredPaymentMethod:\s*role === "customer"/);
+  assert.match(cartHtml, /name="cart-payment-method"/);
+  assert.match(cartJs, /currentUser\.preferredPaymentMethod/);
+  assert.match(cartJs, /location\.assign\("\/stores\/" \+ encodeURIComponent\(storeIds\[0\]\)\)/);
+  assert.doesNotMatch(cartJs, /api\/payments\/direct-transfer/);
+  assert.match(vendorDashboard, /OPay[\s\S]*8144438584/);
+  assert.match(vendorDashboard, /Do not transfer that commission again/);
+});
+
 test("claims webhook events once and distinguishes processed from in-flight duplicates", async function () {
   function fakeAdmin(status, insertError) {
     return {

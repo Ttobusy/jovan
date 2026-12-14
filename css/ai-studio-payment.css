@@ -1,0 +1,140 @@
+.ai-payment-card {
+  max-width: 760px;
+}
+
+.ai-payment-card > p {
+  max-width: 62ch;
+}
+
+.ai-payment-card > p.is-error {
+  color: #963b28;
+}
+
+.ai-payment-panel {
+  display: grid;
+  gap: 20px;
+  margin: 28px 0;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.ai-payment-plan {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+.ai-payment-plan strong {
+  font: 600 30px/1.1 var(--brand-font);
+}
+
+.ai-payment-plan span,
+.ai-payment-help,
+.ai-payment-reference small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.ai-payment-details {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.ai-payment-details > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ai-payment-details dt {
+  color: var(--muted);
+}
+
+.ai-payment-details dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ai-payment-details button,
+.ai-payment-refresh,
+.ai-payment-new {
+  min-height: 40px;
+}
+
+.ai-payment-reference {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 7px;
+  background: var(--paper);
+}
+
+.ai-payment-reference code {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  overflow-wrap: anywhere;
+}
+
+.ai-payment-form {
+  display: grid;
+  gap: 10px;
+}
+
+.ai-payment-form label {
+  font-weight: 700;
+}
+
+.ai-payment-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.ai-payment-form input:focus-visible,
+.ai-payment-panel button:focus-visible,
+.ai-payment-card a:focus-visible {
+  outline: 3px solid #ad542e;
+  outline-offset: 3px;
+}
+
+.ai-payment-panel [hidden],
+.ai-payment-card [hidden] {
+  display: none !important;
+}
+
+.ai-payment-login,
+.ai-payment-studio {
+  margin: 8px 10px 8px 0;
+}
+
+@media (max-width: 540px) {
+  .ai-payment-details > div {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ai-payment-details dd {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

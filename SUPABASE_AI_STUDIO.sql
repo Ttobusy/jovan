@@ -71,7 +71,8 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_period_start date := date_trunc('month', now() at time zone 'utc')::date;
+  v_period_start date;
+  v_period text;
   v_tier text := 'free';
   v_limit integer := 3;
   v_used integer := 0;
@@ -91,7 +92,12 @@ begin
    where plan.vendor_id = p_vendor_id
      and (plan.expires_at is null or plan.expires_at > now());
   v_tier := coalesce(v_tier, 'free');
-  v_limit := case v_tier when 'pro' then 50 when 'featured' then 150 else 3 end;
+  v_period := case when v_tier = 'featured' then 'day' else 'month' end;
+  v_period_start := case when v_period = 'day'
+    then (now() at time zone 'utc')::date
+    else date_trunc('month', now() at time zone 'utc')::date
+  end;
+  v_limit := case v_tier when 'pro' then 50 when 'featured' then 200 else 3 end;
 
   select count(*) filter (where event.status in ('reserved', 'completed')),
          coalesce(sum(event.input_tokens) filter (where event.status = 'completed'), 0),
@@ -100,10 +106,14 @@ begin
     into v_used, v_input_tokens, v_output_tokens, v_cost_usd
     from public.jovan_ai_studio_events event
    where event.vendor_id = p_vendor_id
-     and event.period_start = v_period_start;
+     and (
+       (v_period = 'day' and (event.created_at at time zone 'utc')::date = v_period_start)
+       or (v_period = 'month' and event.period_start = v_period_start)
+     );
 
   return jsonb_build_object(
     'tier', v_tier,
+    'period', v_period,
     'used', v_used,
     'limit', v_limit,
     'remaining', case when v_limit is null then null else greatest(v_limit - v_used, 0) end,
@@ -111,7 +121,10 @@ begin
     'outputTokens', v_output_tokens,
     'costUsd', v_cost_usd,
     'periodStart', v_period_start,
-    'resetsAt', (v_period_start + interval '1 month')::date
+    'resetsAt', case when v_period = 'day'
+      then (v_period_start + 1)::text
+      else (v_period_start + interval '1 month')::date::text
+    end
   );
 end;
 $$;
@@ -127,7 +140,8 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_period_start date := date_trunc('month', now() at time zone 'utc')::date;
+  v_period_start date;
+  v_period text;
   v_tier text := 'free';
   v_limit integer := 3;
   v_used integer := 0;
@@ -148,12 +162,20 @@ begin
    where plan.vendor_id = p_vendor_id
      and (plan.expires_at is null or plan.expires_at > now());
   v_tier := coalesce(v_tier, 'free');
-  v_limit := case v_tier when 'pro' then 50 when 'featured' then 150 else 3 end;
+  v_period := case when v_tier = 'featured' then 'day' else 'month' end;
+  v_period_start := case when v_period = 'day'
+    then (now() at time zone 'utc')::date
+    else date_trunc('month', now() at time zone 'utc')::date
+  end;
+  v_limit := case v_tier when 'pro' then 50 when 'featured' then 200 else 3 end;
 
   select count(*) into v_used
     from public.jovan_ai_studio_events event
    where event.vendor_id = p_vendor_id
-     and event.period_start = v_period_start
+     and (
+       (v_period = 'day' and (event.created_at at time zone 'utc')::date = v_period_start)
+       or (v_period = 'month' and event.period_start = v_period_start)
+     )
      and event.status in ('reserved', 'completed');
 
   select count(*) into v_recent
@@ -164,11 +186,12 @@ begin
 
   if v_recent >= 8 then
     return jsonb_build_object('allowed', false, 'reason', 'rate_limited',
-      'tier', v_tier, 'used', v_used, 'limit', v_limit);
+      'tier', v_tier, 'period', v_period, 'used', v_used, 'limit', v_limit);
   end if;
   if v_limit is not null and v_used >= v_limit then
-    return jsonb_build_object('allowed', false, 'reason', 'monthly_limit',
-      'tier', v_tier, 'used', v_used, 'limit', v_limit);
+    return jsonb_build_object('allowed', false,
+      'reason', case when v_period = 'day' then 'daily_limit' else 'monthly_limit' end,
+      'tier', v_tier, 'period', v_period, 'used', v_used, 'limit', v_limit);
   end if;
 
   insert into public.jovan_ai_studio_events
@@ -176,7 +199,7 @@ begin
   values
     (p_request_id, p_vendor_id, v_period_start, p_action, 'reserved');
 
-  return jsonb_build_object('allowed', true, 'tier', v_tier,
+  return jsonb_build_object('allowed', true, 'tier', v_tier, 'period', v_period,
     'used', v_used + 1, 'limit', v_limit);
 end;
 $$;

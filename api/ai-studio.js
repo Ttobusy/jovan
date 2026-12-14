@@ -5,6 +5,9 @@ const { authenticatedUser } = require("../lib/payments");
 
 const MAX_INPUT_LENGTH = 2400;
 const MAX_TOKENS = 2400;
+const AI_STUDIO_PRICE_KOBO = 950000;
+const O_PAY_ACCOUNT_NUMBER = "8144438584";
+const PAYMENT_REFERENCE_PATTERN = /^JVAI-[A-F0-9]{16}$/;
 const TEMPLATE_IDS = new Set([
   "cake-studio", "fashion-label", "beauty-studio", "tech-shop", "home-living",
   "creative-services", "food-bakery", "jewellery", "wellness", "maker-market",
@@ -245,6 +248,7 @@ function usageResponse(data) {
   const usage = data && typeof data === "object" ? data : {};
   return {
     tier: ["free", "pro", "featured"].includes(usage.tier) ? usage.tier : "free",
+    period: usage.period === "day" ? "day" : "month",
     used: Number.isInteger(usage.used) ? usage.used : 0,
     limit: Number.isInteger(usage.limit) ? usage.limit : null,
     remaining: Number.isInteger(usage.remaining) ? usage.remaining : null,
@@ -262,8 +266,29 @@ function allowedOrigins() {
 
 function validateAction(body) {
   const action = body.action;
-  if (!["usage", "questions", "generate", "edit", "product_description", "social_caption"].includes(action)) {
+  const paymentActions = [
+    "payment_create", "payment_status", "payment_submit",
+    "admin_payment_list", "admin_payment_confirm", "admin_payment_reject",
+  ];
+  if (!["usage", "questions", "generate", "edit", "product_description", "social_caption", ...paymentActions].includes(action)) {
     throw Object.assign(new Error("Choose a supported AI Studio action."), { status: 400 });
+  }
+  if (action === "payment_create" || action === "admin_payment_list") return { action };
+  if (["payment_status", "payment_submit", "admin_payment_confirm", "admin_payment_reject"].includes(action)) {
+    if (typeof body.reference !== "string" || !PAYMENT_REFERENCE_PATTERN.test(body.reference)) {
+      throw Object.assign(new Error("Enter a valid AI Studio payment reference."), { status: 400 });
+    }
+    if (action === "payment_submit") {
+      if (typeof body.transferReference !== "string") {
+        throw Object.assign(new Error("Enter the transfer reference shown by your payment app."), { status: 400 });
+      }
+      const transferReference = body.transferReference.trim();
+      if (transferReference.length < 3 || transferReference.length > 120 || /[\u0000-\u001f\u007f]/.test(transferReference)) {
+        throw Object.assign(new Error("Transfer references must be 3 to 120 characters."), { status: 400 });
+      }
+      return { action, reference: body.reference, transferReference };
+    }
+    return { action, reference: body.reference };
   }
   if (action === "usage") return { action };
   const template = body.template;
@@ -283,6 +308,32 @@ function validateAction(body) {
     throw Object.assign(new Error("The storefront draft is too large to edit."), { status: 413 });
   }
   return { action, template: template || "maker-market", text: text.trim() };
+}
+
+function paymentInstructions() {
+  return {
+    provider: "OPay",
+    accountNumber: O_PAY_ACCOUNT_NUMBER,
+    amountKobo: AI_STUDIO_PRICE_KOBO,
+    currency: "NGN",
+    term: "one month",
+  };
+}
+
+function paymentRequestResponse(row) {
+  if (!row || typeof row !== "object") return null;
+  const amount = Number(row.amount_kobo);
+  return {
+    reference: row.reference,
+    status: row.status,
+    amountKobo: Number.isSafeInteger(amount) ? amount : null,
+    createdAt: row.created_at || row.createdAt || null,
+    submittedAt: row.submitted_at || row.submittedAt || null,
+    reviewedAt: row.reviewed_at || row.reviewedAt || null,
+    expiresAt: row.expires_at || row.expiresAt || null,
+    transferReference: row.transfer_reference || row.transferReference || null,
+    vendorEmail: row.vendor_email || row.vendorEmail || null,
+  };
 }
 
 function makeUserMessage(body, action, template, text) {
@@ -430,9 +481,12 @@ async function handler(req, res) {
 
   let admin;
   let user;
+  let role;
   try {
-    const authenticated = await authenticatedUser(req, ["vendor"]);
+    const adminAction = request.action.indexOf("admin_payment_") === 0;
+    const authenticated = await authenticatedUser(req, adminAction ? ["admin"] : ["vendor"]);
     user = authenticated.user;
+    role = authenticated.role;
     admin = supabaseAdmin();
   } catch (error) {
     console.error("Could not verify AI Studio account:", error.message);
@@ -441,8 +495,99 @@ async function handler(req, res) {
       ...(error.code ? { code: error.code } : {}),
     });
   }
+  if (request.action.indexOf("admin_payment_") === 0) {
+    if (role !== "admin") return send(res, 403, { error: "Only an authorized administrator can review AI Studio payments." });
+    if (request.action === "admin_payment_list") {
+      const result = await admin.from("jovan_ai_studio_payment_requests")
+        .select("reference,vendor_email,amount_kobo,status,transfer_reference,created_at,submitted_at")
+        .eq("status", "submitted")
+        .order("submitted_at", { ascending: true })
+        .limit(100);
+      if (result.error) {
+        console.error("Could not load AI Studio payment requests:", result.error.message);
+        return send(res, 503, { error: "AI Studio payment reviews are unavailable. Try again shortly." });
+      }
+      return send(res, 200, { payments: (result.data || []).map(paymentRequestResponse) });
+    }
+    const rpcName = request.action === "admin_payment_confirm"
+      ? "jovan_ai_studio_confirm_payment"
+      : "jovan_ai_studio_reject_payment";
+    const result = await admin.rpc(rpcName, {
+      p_reference: request.reference,
+      p_admin_id: user.id,
+    });
+    if (result.error) {
+      console.error("Could not review AI Studio payment:", result.error.message);
+      return send(res, 503, { error: "The payment review could not be saved. Try again shortly." });
+    }
+    if (!result.data || result.data.updated !== true) {
+      return send(res, 409, { error: "This payment is no longer awaiting review. Refresh the list." });
+    }
+    return send(res, 200, { payment: result.data });
+  }
   if (!user.app_metadata || user.app_metadata.role !== "vendor") {
     return send(res, 403, { error: "AI Studio generation is available to vendor accounts." });
+  }
+
+  if (request.action === "payment_create") {
+    const reference = "JVAI-" + require("crypto").randomBytes(8).toString("hex").toUpperCase();
+    const result = await admin.rpc("jovan_ai_studio_create_payment_request", {
+      p_vendor_id: user.id,
+      p_vendor_email: user.email,
+      p_reference: reference,
+    });
+    if (result.error) {
+      console.error("Could not create AI Studio payment request:", result.error.message);
+      return send(res, 503, { error: "A payment request could not be created. Try again shortly." });
+    }
+    const payment = result.data && result.data.request
+      ? paymentRequestResponse(result.data.request)
+      : null;
+    return send(res, 200, {
+      active: result.data && result.data.active === true,
+      expiresAt: result.data && result.data.expiresAt || null,
+      payment,
+      paymentInstructions: paymentInstructions(),
+    });
+  }
+
+  if (request.action === "payment_status") {
+    const result = await admin.from("jovan_ai_studio_payment_requests")
+      .select("reference,vendor_email,amount_kobo,status,transfer_reference,created_at,submitted_at,reviewed_at,expires_at")
+      .eq("reference", request.reference)
+      .eq("vendor_id", user.id)
+      .maybeSingle();
+    if (result.error) {
+      console.error("Could not load AI Studio payment status:", result.error.message);
+      return send(res, 503, { error: "Payment status is unavailable. Try again shortly." });
+    }
+    if (!result.data) return send(res, 404, { error: "That payment request was not found for your account." });
+    return send(res, 200, {
+      payment: paymentRequestResponse(result.data),
+      paymentInstructions: paymentInstructions(),
+    });
+  }
+
+  if (request.action === "payment_submit") {
+    const result = await admin.rpc("jovan_ai_studio_submit_payment", {
+      p_vendor_id: user.id,
+      p_reference: request.reference,
+      p_transfer_reference: request.transferReference,
+    });
+    if (result.error) {
+      console.error("Could not submit AI Studio transfer reference:", result.error.message);
+      return send(res, 503, { error: "The transfer reference could not be submitted. Try again shortly." });
+    }
+    if (!result.data || result.data.updated !== true) {
+      if (result.data && result.data.reason === "transfer_reference_used") {
+        return send(res, 409, { error: "That transfer reference has already been submitted. Check the reference and try again." });
+      }
+      return send(res, 409, { error: "This request can no longer accept a transfer reference. Refresh its status." });
+    }
+    return send(res, 200, {
+      payment: paymentRequestResponse(result.data.payment),
+      paymentInstructions: paymentInstructions(),
+    });
   }
 
   if (request.action === "usage") {
@@ -471,9 +616,11 @@ async function handler(req, res) {
     return send(res, quota.reason === "rate_limited" ? 429 : 402, {
       error: quota.reason === "rate_limited"
         ? "You are making requests too quickly. Wait a minute and try again."
-        : "You have used this month's AI Studio allowance.",
+        : quota.reason === "daily_limit"
+          ? "You have used today's AI Studio allowance."
+          : "You have used this month's AI Studio allowance.",
       quota: usage,
-      upgradeUrl: "pricing.html#ai-studio-plans",
+      upgradeUrl: "ai-studio-payment.html",
     });
   }
 
@@ -533,4 +680,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { readBody, validateAction, normalizeDesign, validateResult };
+module.exports._test = { readBody, validateAction, normalizeDesign, validateResult, usageResponse, paymentInstructions, paymentRequestResponse };

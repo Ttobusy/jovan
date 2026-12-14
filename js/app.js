@@ -352,8 +352,8 @@
       navigateAccount();
       announceUpdate(
         "checkout-flow-2026-12-11",
-        "JOVAN checkout update",
-        "Greetings to all JOVAN customers and vendors — the cart now opens vendor account details in a new tab, includes an 'I have sent payment' step, and finishes with a clear order confirmation."
+        "JOVAN payment preferences",
+        "Customers can choose Paystack or contact a vendor about a direct transfer. Paystack is recommended: JOVAN verifies it before recording an order. Direct transfers are arranged outside JOVAN and are not recorded or covered by order support."
       );
       announceUpdate(
         "product-promotions-2026-12-11",

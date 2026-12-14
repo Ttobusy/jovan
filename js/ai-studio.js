@@ -137,21 +137,25 @@
     const tierLabel = byId("studio-plan-tier");
     const counter = byId("studio-usage");
     const upgrade = byId("studio-upgrade-callout");
+    const purchase = byId("studio-upgrade-link");
     if (tierLabel) tierLabel.textContent = tier === "featured"
       ? "STUDIO PLUS"
       : tier === "pro" ? "PRO STUDIO" : "FREE STUDIO";
     if (counter) {
       if (!Number.isSafeInteger(usage.limit) || usage.limit < 0) {
-        counter.textContent = "Monthly AI allowance is unavailable. Please contact JOVAN for help.";
+        counter.textContent = "AI allowance is unavailable. Please contact JOVAN for help.";
       } else {
         const resetDate = usage.resetsAt ? new Date(String(usage.resetsAt).slice(0, 10) + "T00:00:00Z") : null;
         const resetLabel = resetDate && !Number.isNaN(resetDate.getTime())
           ? " · resets " + new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(resetDate)
           : "";
-        counter.textContent = String(usage.used || 0) + " / " + usage.limit + " monthly AI requests" + resetLabel;
+        const periodLabel = usage.period === "day" ? "daily" : "monthly";
+        counter.textContent = String(usage.used || 0) + " / " + usage.limit + " " + periodLabel + " AI actions" + resetLabel;
       }
     }
-    if (upgrade) upgrade.classList.toggle("hidden", !Number.isSafeInteger(usage.limit) || usage.remaining !== 0);
+    if (upgrade) upgrade.classList.toggle("hidden",
+      !Number.isSafeInteger(usage.limit) || usage.remaining !== 0 || tier === "featured");
+    if (purchase) purchase.classList.toggle("hidden", tier === "featured");
   }
   function setControls() {
     const ask = byId("studio-ask-questions");
@@ -509,7 +513,9 @@
       return await action();
     } catch (error) {
       if (error.payload && error.payload.quota) setUsage(error.payload.quota);
-      if (error.status === 402) byId("studio-upgrade-callout").classList.remove("hidden");
+      if (error.status === 402 && (!error.payload || !error.payload.quota || error.payload.quota.tier !== "featured")) {
+        byId("studio-upgrade-callout").classList.remove("hidden");
+      }
       setStatus(error.message || "AI Studio could not complete that request.", "error");
       return null;
     } finally {

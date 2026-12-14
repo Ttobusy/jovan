@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Get AI Studio Plus | JOVAN</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/ai-studio-payment.css">
+</head>
+<body class="payment-return-page">
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html#ai-studio-plans">Pricing</a>
+    </nav>
+  </header>
+  <main class="payment-return-card ai-payment-card" aria-labelledby="ai-payment-title">
+    <span class="eyebrow">JOVAN AI STUDIO · STUDIO PLUS</span>
+    <h1 id="ai-payment-title">One month of room to create.</h1>
+    <p>Studio Plus costs ₦9,500 for one month and includes 200 AI actions per UTC day. Transfer payment is reviewed by a JOVAN administrator; submitting a reference does not activate access automatically.</p>
+    <p id="ai-payment-status" role="status" aria-live="polite">Checking your vendor account…</p>
+    <section id="ai-payment-panel" class="ai-payment-panel hidden" aria-live="polite"></section>
+    <a class="button button-outline ai-payment-login hidden" id="ai-payment-login" href="auth.html?mode=login&amp;role=vendor&amp;next=ai-studio-payment.html">Log in as a vendor</a>
+    <a class="button button-primary ai-payment-studio hidden" id="ai-payment-studio" href="ai-studio.html">Open AI Studio</a>
+    <div class="payment-return-actions">
+      <a class="button button-outline" href="pricing.html#ai-studio-plans">Back to pricing</a>
+      <a class="button button-outline" href="support.html">Contact support</a>
+    </div>
+  </main>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/ai-studio-payment.js"></script>
+</body>
+</html>

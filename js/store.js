@@ -1058,6 +1058,88 @@
       console.error("Could not load store reviews:", error.message);
     }
   }
+  function fullStorefrontMarkup(store) {
+    const user = J.currentUser();
+    const products = Array.isArray(store.products) ? store.products : [];
+    const portfolio = Array.isArray(store.portfolio) ? store.portfolio : [];
+    const banner = safeImageUrl(store.bannerImage);
+    const logo = safeImageUrl(store.logoImage);
+    const tone = safeThemeColor(store.theme);
+    const contact = safeContactLink(store.contact)
+      ? '<a class="public-store-button public-store-button-outline" href="' + J.escapeHtml(store.contact) + '" target="_blank" rel="noopener noreferrer">Contact the maker <span aria-hidden="true">↗</span></a>'
+      : "";
+    const productCards = products.map(function (product) {
+      const service = product.kind === "service";
+      const soldOut = !service && product.stock === 0;
+      const saved = user && isWishlisted(user.id, store.id, product.id);
+      const image = safeImageUrl(product.image);
+      const id = J.escapeHtml(product.id);
+      return '<article class="storefront-product-card" id="store-product-' + id + '">' +
+        (image
+          ? '<img class="storefront-product-image" src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(product.name) + '" loading="lazy">'
+          : '<div class="storefront-product-placeholder" aria-hidden="true">' + J.escapeHtml(String(product.name || "").trim().charAt(0).toUpperCase()) + '</div>') +
+        '<div class="storefront-product-copy"><p class="storefront-product-type">' + (service ? "Bespoke service" : "From the collection") + '</p>' +
+        '<h3>' + J.escapeHtml(product.name) + '</h3>' +
+        (product.description ? '<p>' + J.escapeHtml(product.description) + '</p>' : "") +
+        '<div class="storefront-product-footer"><span class="storefront-product-price">' + J.formatMoney(product.price, product.currency) + '</span>' +
+        (product.stock == null || service ? "" : '<span class="storefront-product-stock">' + (soldOut ? "Currently unavailable" : String(product.stock) + " available") + '</span>') + '</div>' +
+        '<div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + id + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button>' +
+        '<button class="store-review-report" type="button" data-report-listing="' + id + '" data-report-store="' + J.escapeHtml(store.id) + '">Report</button>' +
+        '<button class="button button-primary" type="button" data-action="' + (service ? "service" : "product") + '" data-store="' + J.escapeHtml(store.id) + '" data-product="' + id + '"' + (soldOut ? " disabled" : "") + '>' +
+        (soldOut ? "Sold out" : service ? "Request a quote" : "Add to cart") + '</button></div></div></article>';
+    }).join("");
+    const workCards = portfolio.map(function (piece) {
+      const saved = user && isWishlisted(user.id, store.id, piece.id);
+      const image = safeImageUrl(piece.image);
+      const id = J.escapeHtml(piece.id);
+      return '<article class="storefront-work-card">' +
+        (image ? '<img src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(piece.title) + '" loading="lazy">' : "") +
+        '<div><h3>' + J.escapeHtml(piece.title) + '</h3>' +
+        (piece.description ? '<p>' + J.escapeHtml(piece.description) + '</p>' : "") +
+        '<div class="store-product-actions"><button class="wishlist-item" type="button" data-wishlist="' + J.escapeHtml(store.id) + '" data-item="' + id + '" aria-pressed="' + Boolean(saved) + '">' + (saved ? "♥ Saved" : "♡ Save") + '</button>' +
+        '<button class="button button-outline" type="button" data-action="service" data-store="' + J.escapeHtml(store.id) + '" data-product="' + id + '">Ask about this work</button></div></div></article>';
+    }).join("");
+    const broadcasts = J.read(K.broadcasts, []).filter(function (item) {
+      return item.storeId === store.id && item.published !== false;
+    }).slice(0, 5);
+    const broadcastMarkup = broadcasts.length
+      ? '<section class="storefront-section"><div class="storefront-section-heading"><div><span class="public-store-eyebrow">NOTES FROM THE MAKER</span><h2>Latest updates</h2></div></div>' +
+        broadcasts.map(function (item) {
+          return '<article class="store-broadcast"><strong>' + J.escapeHtml(item.title) + '</strong><p>' + J.escapeHtml(item.message) + '</p></article>';
+        }).join("") + '</section>'
+      : "";
+    const utilityCards = [];
+    if (store.policies) {
+      utilityCards.push('<article class="storefront-utility-card"><span class="public-store-eyebrow">GOOD TO KNOW</span><h2>Store policies</h2><p>' + J.escapeHtml(store.policies) + '</p></article>');
+    }
+    if (contact) {
+      const utilityContact = safeContactLink(store.contact)
+        ? '<a class="button button-outline" href="' + J.escapeHtml(store.contact) + '" target="_blank" rel="noopener noreferrer">Contact the maker ↗</a>'
+        : "";
+      utilityCards.push('<article class="storefront-utility-card"><span class="public-store-eyebrow">HAVE A QUESTION?</span><h2>Talk to the maker</h2><p>Ask about an item, service, or detail before you order.</p>' + utilityContact + '</article>');
+    }
+    const utilitiesMarkup = utilityCards.length
+      ? '<section class="storefront-utilities">' + utilityCards.join("") + '</section>'
+      : "";
+    return '<div class="storefront-page">' +
+      '<section class="storefront-hero" style="--store-tone:' + tone + '">' +
+      (banner ? '<img class="storefront-hero-image" src="' + J.escapeHtml(banner) + '" alt="">' : '<div class="storefront-hero-image public-store-hero-placeholder" aria-hidden="true"></div>') +
+      '<div class="storefront-hero-shade"></div><div class="storefront-hero-content">' +
+      '<div class="storefront-mark">' + (logo ? '<img src="' + J.escapeHtml(logo) + '" alt="' + J.escapeHtml(store.name) + ' logo">' : '<span aria-hidden="true">' + J.escapeHtml(String(store.name || "").trim().charAt(0).toUpperCase()) + '</span>') + '</div>' +
+      '<span class="storefront-eyebrow">' + J.escapeHtml(store.category || "Independent business") + ' · MADE ON JOVAN</span>' +
+      '<h1>' + J.escapeHtml(store.name) + '</h1><p>' + J.escapeHtml(store.description || "A considered collection from an independent maker.") + '</p>' +
+      '<span class="vendor-public-badge storefront-vendor-badge" data-vendor-badge>Vendor</span>' +
+      '<div class="storefront-actions"><a class="public-store-button public-store-button-light" href="#store-products">Explore the collection <span aria-hidden="true">↓</span></a>' +
+      '<button class="button button-outline" type="button" data-follow="' + J.escapeHtml(store.id) + '">♡ Follow store</button>' + contact + '</div></div></section>' +
+      '<div class="storefront-body"><div class="storefront-intro"><div><span class="public-store-eyebrow">A PLACE FOR THEIR WORK</span><p>' + J.escapeHtml(store.description || "Explore products and services from this independent business.") + '</p></div>' +
+      '<div class="storefront-socials">' + socialLinksMarkup(store) + '</div></div>' +
+      promotionMarkup(store) + aiStorefrontMarkup(store) +
+      '<section class="storefront-section" id="store-products"><div class="storefront-section-heading"><div><span class="public-store-eyebrow">THE COLLECTION</span><h2>Made by ' + J.escapeHtml(store.name) + '</h2></div><p>Browse current products and services. Product details, availability, and policies are provided by the vendor.</p></div>' +
+      (productCards ? '<div class="storefront-products-grid">' + productCards + '</div>' : '<p class="public-store-empty">This maker has not published any products or services yet. Check back soon.</p>') + '</section>' +
+      (workCards ? '<section class="storefront-section"><div class="storefront-section-heading"><div><span class="public-store-eyebrow">A CLOSER LOOK</span><h2>Selected work</h2></div><p>Explore past projects and ask the maker about similar work.</p></div><div class="storefront-portfolio-grid">' + workCards + '</div></section>' : "") +
+      broadcastMarkup + utilitiesMarkup +
+      '<section class="store-detail-section" id="store-reviews" data-store-reviews="' + J.escapeHtml(store.id) + '"><h3>Verified-purchase reviews</h3><p role="status">Loading reviews…</p></section></div></div>';
+  }
   async function renderFullStore() {
     const root = document.getElementById("full-store-root");
     if (!root) return;
@@ -1090,9 +1172,15 @@
     if (ogTitle) ogTitle.content = store.name + " | JOVAN";
     if (ogDescription) ogDescription.content = description;
     if (ogUrl) ogUrl.content = location.href;
-    root.innerHTML = '<a class="store-back-link" href="marketplace.html">← Back to the marketplace</a>' + storeDetailMarkup(store);
+    root.innerHTML = '<a class="store-back-link" href="marketplace.html">← Back to the marketplace</a>' + fullStorefrontMarkup(store);
     bindStoreInteractions(root);
     loadStoreReviews(store, root);
+    if (location.hash === "#store-products") {
+      requestAnimationFrame(function () {
+        const collection = root.querySelector("#store-products");
+        if (collection) collection.scrollIntoView({ block: "start" });
+      });
+    }
     if (window.JovanAnalytics) window.JovanAnalytics.track("store_visit", { store_id: store.id });
   }
   async function openStoreDetail(storeId) {
@@ -1552,8 +1640,27 @@
     });
     return window.JovanApi.readResponse(response, "Payment");
   }
+  function commissionTransferMarkup() {
+    return '<section class="dashboard-subpanel commission-remittance-card"><div><span class="eyebrow">JOVAN COMMISSION REMITTANCE</span><h3>Manual commission payments</h3><p>When JOVAN confirms a commission is due outside verified Paystack checkout, send it to this OPay account. Add your business name and the confirmed reference to the transfer details, then email the receipt to <a href="mailto:support@jovan.app?subject=Vendor%20commission%20payment">JOVAN Support</a>.</p></div><div class="commission-remittance-account"><span><small>BANK</small><strong>OPay</strong></span><span><small>ACCOUNT NUMBER</small><strong>8144438584</strong></span><button class="button button-outline" type="button" data-copy-commission-account>Copy account number</button></div><p class="form-hint">Commission on verified Paystack sales is already deducted from your payout. Do not transfer that commission again. JOVAN does not automatically track sales or calculate commissions for direct payments arranged outside the platform.</p><p class="commission-remittance-copy-status form-hint" data-commission-copy-status role="status"></p></section>';
+  }
+  function bindCommissionTransferCopy(root) {
+    const button = root.querySelector("[data-copy-commission-account]");
+    if (!button) return;
+    button.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText("8144438584");
+        const status = root.querySelector("[data-commission-copy-status]");
+        if (status) status.textContent = "OPay account number copied.";
+      } catch (error) {
+        console.error("Could not copy the commission account number:", error);
+        const status = root.querySelector("[data-commission-copy-status]");
+        if (status) status.textContent = "Copy is unavailable in this browser. Select the account number and copy it manually.";
+      }
+    });
+  }
   function renderVendorEarnings(user, root) {
-    root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div><p role="status">Loading your secure payment details…</p>';
+    root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div><p role="status">Loading your secure payment details…</p>' + commissionTransferMarkup();
+    bindCommissionTransferCopy(root);
     paymentApiRequest("payouts").then(function (data) {
       if (!root.isConnected || !document.querySelector('[data-dash="earnings"].active')) return;
       const rates = Array.isArray(data.commission_rates) ? data.commission_rates : [];
@@ -1577,11 +1684,13 @@
       }).join("") : '<p class="form-hint">Payouts appear after a paid order is delivered and released.</p>';
       root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div>' +
         '<section class="dashboard-subpanel earnings-plan-card"><div><span class="eyebrow">VENDOR FEES</span><h3>No monthly subscription</h3><p>' + J.escapeHtml(commissionHint) + ' Paystack processing fees are separate. Signed agreements remain in effect until their recorded expiry.</p></div><a class="button button-primary" href="pricing.html#commission-rates">View category rates ↗</a></section>' +
+        commissionTransferMarkup() +
         '<section class="dashboard-subpanel"><h3>Verified payout account</h3>' +
         (account ? '<p>' + J.escapeHtml(account.account_name) + ' · ' + J.escapeHtml(account.bank_name) + ' · •••• ' + J.escapeHtml(account.last_four) + '</p>' : '<p class="form-hint">Add a Nigerian account. Paystack will verify the name before JOVAN can send payouts.</p>') +
         '<form id="payment-bank-form" class="payment-bank-form"><label>Bank<select name="bank_code" required><option value="">Choose a bank</option>' + bankOptions + '</select></label><label>10-digit account number<input name="account_number" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" required></label><button class="button button-primary" type="submit">Verify &amp; save payout account</button></form><p id="payment-bank-notice" role="status"></p></section>' +
         '<section class="dashboard-subpanel"><h3>Payout history</h3><div class="payment-payout-table">' + payoutRows + '</div></section>' +
         '<section class="dashboard-subpanel"><h3>About online payments</h3><p class="form-hint">JOVAN orders use verified Paystack checkout. Commission is calculated for each paid order and deducted from the vendor payout. JOVAN is not a licensed escrow service; payout timing depends on Paystack account approval, bank settlement, and applicable law.</p></section>';
+      bindCommissionTransferCopy(root);
       const form = root.querySelector("#payment-bank-form");
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -1606,7 +1715,8 @@
       });
     }).catch(function (error) {
       if (!root.isConnected || !document.querySelector('[data-dash="earnings"].active')) return;
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Online payment details are private to your vendor account.</p></div></div><div class="empty-state" role="status"><strong>Payout information is not available.</strong>' + J.escapeHtml(error.message) + '<p>Verified Paystack orders and payouts remain unavailable until payment and Supabase setup is complete.</p></div>';
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Online payment details are private to your vendor account.</p></div></div><div class="empty-state" role="status"><strong>Payout information is not available.</strong>' + J.escapeHtml(error.message) + '<p>Verified Paystack orders and payouts remain unavailable until payment and Supabase setup is complete.</p></div>' + commissionTransferMarkup();
+      bindCommissionTransferCopy(root);
     });
   }
   function paymentOrderName(order) {

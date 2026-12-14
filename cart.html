@@ -55,6 +55,12 @@
         <h2 id="cart-summary-title">Order summary</h2>
         <dl id="cart-summary" class="cart-summary"></dl>
         <label class="cart-field">Delivery address<textarea id="cart-delivery" rows="3" placeholder="Enter the address for this order"></textarea></label>
+        <fieldset class="cart-payment-methods" aria-describedby="cart-payment-choice-note">
+          <legend>Choose how you want to pay</legend>
+          <label><input type="radio" name="cart-payment-method" value="paystack" checked><span><strong>Paystack (recommended)</strong><small>Verified checkout with card, bank transfer, or USSD. JOVAN confirms payment before recording your order.</small></span></label>
+          <label><input type="radio" name="cart-payment-method" value="direct_transfer"><span><strong>Direct transfer with the vendor</strong><small>Arranged outside JOVAN. It is not recorded as a paid order or covered by JOVAN order support.</small></span></label>
+        </fieldset>
+        <p id="cart-payment-choice-note" class="cart-payment-limit" role="status">Paystack is safer for JOVAN orders because its payment status is verified before an order is recorded.</p>
         <section class="cart-payment-guide" aria-labelledby="cart-payment-guide-title">
           <h3 id="cart-payment-guide-title">Secure checkout, clear totals</h3>
           <p>Paystack hosts the payment form for card, bank transfer, or USSD. JOVAN verifies payment on the server before creating a paid order and calculating the vendor commission. Buyers are not charged a JOVAN checkout surcharge. Delivery arrangements are confirmed with the vendor.</p>

@@ -82,6 +82,9 @@
       form.elements.businessName.value = account.businessName || savedStore && savedStore.name || "";
       form.elements.category.value = account.category || savedStore && savedStore.category || "";
       form.elements.delivery.value = account.delivery || "";
+      const savedPaymentMethod = account.preferredPaymentMethod === "direct_transfer" ? "direct_transfer" : "paystack";
+      const paymentMethodInput = form.querySelector('input[name="preferredPaymentMethod"][value="' + savedPaymentMethod + '"]');
+      if (paymentMethodInput) paymentMethodInput.checked = true;
       updateRoleFields();
       message.textContent = "Review these details and create your JOVAN account to connect this profile and its saved data.";
     }
@@ -92,6 +95,9 @@
       form.querySelector('[name="businessName"]').required = mode === "signup" && !!selected && selected.value === "vendor";
       form.querySelector('[name="category"]').required = mode === "signup" && !!selected && selected.value === "vendor";
       form.querySelector('[name="delivery"]').required = mode === "signup" && !!selected && selected.value === "customer";
+      form.querySelectorAll('input[name="preferredPaymentMethod"]').forEach(function (field) {
+        field.required = mode === "signup" && !!selected && selected.value === "customer";
+      });
       if (vendorTermsAccepted) vendorTermsAccepted.required = mode === "signup" && !!selected && selected.value === "vendor";
     }
     function normalizePhone(value) {
@@ -132,6 +138,7 @@
       const roleValue = requestedRole || metadata.role || existing && existing.role;
       const role = roleValue === "vendor" ? "vendor" : "customer";
       const profileId = role === "vendor" ? authUser.id + "-vendor" : authUser.id;
+      const savedPaymentMethod = metadata.jovan_preferred_payment_method || existing && existing.preferredPaymentMethod;
       const profile = Object.assign({}, existing || {}, {
         id: profileId,
         authId: role === "vendor" ? authUser.id : existing && existing.authId,
@@ -140,6 +147,7 @@
         phone: String(metadata.phone || existing && existing.phone || ""),
         role: role,
         delivery: String(metadata.delivery || existing && existing.delivery || ""),
+        preferredPaymentMethod: role === "customer" && savedPaymentMethod === "direct_transfer" ? "direct_transfer" : "paystack",
         followed: existing && Array.isArray(existing.followed) ? existing.followed : [],
         createdAt: existing && existing.createdAt || authUser.created_at || new Date().toISOString(),
         vendorTermsVersion: metadata.jovan_vendor_terms_version || existing && existing.vendorTermsVersion || "",
@@ -226,7 +234,7 @@
       try {
         const target = new URL(requested, location.href);
         const page = target.pathname.split("/").pop();
-        return target.origin === location.origin && ["store.html", "marketplace.html", "ai-studio.html", "cart.html", "dashboard.html"].indexOf(page) >= 0 ? page + target.search : "";
+        return target.origin === location.origin && ["store.html", "marketplace.html", "ai-studio.html", "ai-studio-payment.html", "cart.html", "dashboard.html"].indexOf(page) >= 0 ? page + target.search : "";
       } catch (_) { return ""; }
     }
     function showMfaChallenge(client, factorId, challengeId) {
@@ -307,11 +315,14 @@
         const email = normalizeEmail(emailInput.value);
         const password = passwordInput.value;
         const role = String(form.querySelector('input[name="role"]:checked').value);
+        const preferredPaymentMethod = role === "customer"
+          ? String(form.querySelector('input[name="preferredPaymentMethod"]:checked').value)
+          : "paystack";
         const termsAcceptedAt = role === "vendor" ? new Date().toISOString() : "";
         const confirmationUrl = new URL("/auth.html?mode=login", location.origin);
         if (role === "vendor") {
           confirmationUrl.searchParams.set("role", "vendor");
-          confirmationUrl.searchParams.set("next", "dashboard.html");
+          confirmationUrl.searchParams.set("next", returnPath() || "dashboard.html");
         }
         const result = await supabase.auth.signUp({
           email: email,
@@ -321,6 +332,7 @@
               full_name: String(form.elements.name.value).trim(),
               phone: String(form.elements.phone.value).trim(),
               role: role,
+              jovan_preferred_payment_method: role === "customer" ? preferredPaymentMethod : "",
               business_name: String(form.elements.businessName.value || "").trim(),
               category: String(form.elements.category.value || ""),
               delivery: String(form.elements.delivery.value || "").trim(),

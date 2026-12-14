@@ -369,7 +369,7 @@
       statCard("Monthly vendor fee", "₦0", "No subscription to keep your store open", "wallet", true) +
       statCard("Commission range", rates ? (Math.min.apply(null, rates.categories.map(function (item) { return item.basisPoints; })) / 100) + "–" +
         (Math.max.apply(null, rates.categories.map(function (item) { return item.basisPoints; })) / 100) + "%" : "—", "Depends on the product category", "chart", false) +
-      statCard("AI Studio Plus", "₦9,500", "Separate optional plan · 150 generations/month", "sparkles", false) +
+      statCard("AI Studio Plus", "₦9,500", "Separate optional plan · 200 AI actions/day", "sparkles", false) +
       '</div>' + panel("Category fee schedule", "Commission is deducted from the vendor payout. Paystack processing fees are separate.", table) +
       '<div class="jovan-pricing-links"><a class="btn btn-secondary" href="../../pricing.html#commission-rates">Full vendor pricing details ' + icon("arrowUpRight") + '</a>' +
       '<a class="btn btn-soft" href="../../pricing.html#ai-studio-plans">AI Studio plan details ' + icon("arrowUpRight") + '</a></div></div>';
