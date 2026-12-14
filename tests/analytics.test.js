@@ -15,7 +15,7 @@ const sampleOrders = Array.from({ length: 10 }, function (_, index) {
     amount_kobo: 10000,
     discount_kobo: index === 0 ? 1000 : 0,
     refund_amount_kobo: index === 1 ? 2000 : 0,
-    commission_kobo: 1000,
+    commission_kobo: 1600,
     provider_fee_kobo: 100,
     delivery_cost_vendor_kobo: 200,
     items: [{
@@ -24,6 +24,8 @@ const sampleOrders = Array.from({ length: 10 }, function (_, index) {
       quantity: 1,
       unit_price_kobo: 10000,
       line_total_kobo: 10000,
+      commission_category: "others",
+      commission_rate_bps: 1600,
       cost_at_purchase_kobo: 3000,
     }],
   };
@@ -49,15 +51,15 @@ test("calculates NGN vendor metrics from ten real-order records", function () {
   assert.equal(result.cogs_known_kobo, 30000);
   assert.equal(result.gross_profit_kobo, 67000);
   assert.equal(result.gross_margin_bps, 6907);
-  assert.equal(result.net_profit_kobo, 53400);
-  assert.equal(result.commission_kobo, 9800);
+  assert.equal(result.net_profit_kobo, 47520);
+  assert.equal(result.commission_kobo, 15680);
   assert.equal(result.order_count, 10);
   assert.equal(result.average_order_value_kobo, 10000);
   assert.equal(result.repeat_customer_rate_bps, 10000);
   assert.equal(result.customer_lifetime_value_kobo, 50000);
   assert.equal(result.refund_rate_bps, 200);
   assert.equal(result.conversion_bps, 10000);
-  assert.equal(result.top_products_by_profit[0].profit_kobo, 54200);
+  assert.equal(result.top_products_by_profit[0].profit_kobo, 48320);
 });
 
 test("excludes unpaid and cancelled orders and keeps same product IDs from separate stores distinct", function () {
@@ -98,7 +100,7 @@ test("returns null comparison when there is no comparable prior-period activity"
   assert.equal(percentChange(150, 100), 5000);
 });
 
-test("resolves dashboard periods using Africa/Lagos day boundaries", function () {
+test("resolves dashboard periods using Nigeria local day boundaries", function () {
   const range = resolveRange({ range: "today" }, "2026-12-13T23:30:00.000Z");
   assert.equal(range.from, "2026-12-13T23:00:00.000Z");
   assert.equal(range.from_date, "2026-12-14");

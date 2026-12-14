@@ -9,14 +9,22 @@
   <meta property="og:title" content="JOVAN Store">
   <meta property="og:description" content="Explore an independent JOVAN storefront.">
   <meta property="og:url" content="https://jovanon.vercel.app/store.html">
+  <meta property="og:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
   <title>JOVAN Store</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/analytics.css">
-  <link rel="stylesheet" href="css/marketplace.css">
+  <link rel="stylesheet" href="css/trust.css">
+  <link rel="stylesheet" href="css/marketplace.css?v=20261214">
+  <link rel="stylesheet" href="css/brand-polish.css">
+  <script defer src="js/brand-polish.js"></script>
 </head>
 <body class="marketplace-page store-page">
   <header class="site-header">
@@ -27,7 +35,7 @@
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
-      <a class="nav-account" href="auth.html">Login / Dashboard</a>
+      <a class="nav-account" href="auth.html">Log in</a>
     </div>
   </header>
   <main class="full-store-main" id="full-store-root">
@@ -36,6 +44,6 @@
   <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><a href="marketplace.html">Explore more independent stores</a><nav aria-label="Footer navigation"><a href="ai-studio.html">AI Studio</a><a href="how-it-works.html">How it works</a><a href="auth.html">Account</a></nav><span class="powered-by">Powered by <a href="index.html">JOVAN</a></span><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/analytics-tracking.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="lib/api-response.js"></script><script defer src="js/store.js"></script><script defer src="js/analytics-tracking.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>
 </body>
 </html>

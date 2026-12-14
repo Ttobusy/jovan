@@ -8,7 +8,7 @@
   }
 
   async function load(root) {
-    root.innerHTML = '<div class="analytics-loading" role="status">Checking account protection…</div>';
+    root.innerHTML = '<div class="security-loading" role="status">Checking account protection…</div>';
     try {
       const client = await window.Jovan.getSupabaseClient();
       if (!client) throw new Error("The account service is unavailable.");
@@ -18,13 +18,13 @@
       const verified = factors.find(function (factor) { return factor.status === "verified"; });
       const pending = factors.find(function (factor) { return factor.status !== "verified"; });
       root.innerHTML = '<div class="panel-title-row"><div><span class="eyebrow">ACCOUNT PROTECTION</span><h2>Vendor sign-in security</h2><p>Use an authenticator app as a second step. Once enabled, JOVAN requires a fresh two-factor session for vendor API actions.</p></div></div>' +
-        '<section class="analytics-card"><h3>Authenticator app</h3>' +
+        '<section class="dashboard-subpanel"><h3>Authenticator app</h3>' +
         (verified
-          ? '<p role="status">Two-factor authentication is enabled for this account.</p><button class="button button-outline" id="remove-mfa" type="button" data-factor="' + escape(verified.id) + '">Remove authenticator</button><p class="analytics-note">Removing it immediately removes the extra sign-in requirement. Keep your recovery options private.</p>'
+          ? '<p role="status">Two-factor authentication is enabled for this account.</p><button class="button button-outline" id="remove-mfa" type="button" data-factor="' + escape(verified.id) + '">Remove authenticator</button><p class="security-note">Removing it immediately removes the extra sign-in requirement. Keep your recovery options private.</p>'
           : pending
             ? '<p>Finish setting up the authenticator by entering its current code.</p><form id="mfa-verify-form"><label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required></label><button class="button button-primary" type="submit">Verify and enable</button></form>'
             : '<p>Add an authenticator app such as Google Authenticator, Microsoft Authenticator, or 1Password.</p><button class="button button-primary" id="start-mfa" type="button">Set up two-factor sign-in</button>') +
-        '<p class="analytics-note" id="mfa-feedback" role="status"></p><div id="mfa-enrollment" class="hidden"></div></section>';
+        '<p class="security-note" id="mfa-feedback" role="status"></p><div id="mfa-enrollment" class="hidden"></div></section>';
 
       const enrollmentRoot = root.querySelector("#mfa-enrollment");
       if (pending) attachChallenge(root, client, pending.id, enrollmentRoot);
@@ -66,7 +66,7 @@
         }
       });
     } catch (error) {
-      root.innerHTML = '<div class="analytics-error" role="alert"><h2>Account security unavailable</h2><p>' + escape(error.message) + '</p><button class="button button-outline" id="security-retry" type="button">Retry</button></div>';
+      root.innerHTML = '<div class="security-error" role="alert"><h2>Account security unavailable</h2><p>' + escape(error.message) + '</p><button class="button button-outline" id="security-retry" type="button">Retry</button></div>';
       root.querySelector("#security-retry").addEventListener("click", function () { load(root); });
     }
   }

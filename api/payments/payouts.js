@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
     const { user, role } = await authenticatedUser(req, ["vendor"]);
     const admin = createAdminClient();
     if (req.method === "GET") {
-      const [summaryResult, payoutsResult, accountResult, planResult] = await Promise.all([
+      const [summaryResult, payoutsResult, accountResult, planResult, ratesResult] = await Promise.all([
         admin.rpc("jovan_vendor_payment_summary", { p_vendor_id: user.id }),
         admin.from("jovan_vendor_payouts")
           .select("id,order_id,amount_kobo,commission_kobo,provider_fee_kobo,status,reference,created_at,updated_at,failure_reason")
@@ -28,16 +28,13 @@ module.exports = async function handler(req, res) {
           .eq("vendor_id", user.id).maybeSingle(),
         admin.from("jovan_vendor_payment_plans")
           .select("tier,trial_ends_at,expires_at,commission_rate_bps_override").eq("vendor_id", user.id).maybeSingle(),
+        admin.from("jovan_product_commission_rates")
+          .select("category,display_name,basis_points").order("display_name", { ascending: true }),
       ]);
-      if (summaryResult.error || payoutsResult.error || accountResult.error || planResult.error) {
-        console.error("Could not load vendor payout data:", summaryResult.error || payoutsResult.error || accountResult.error || planResult.error);
+      if (summaryResult.error || payoutsResult.error || accountResult.error || planResult.error || ratesResult.error) {
+        console.error("Could not load vendor payout data:", summaryResult.error || payoutsResult.error || accountResult.error || planResult.error || ratesResult.error);
         throw Object.assign(new Error("Could not load earnings and payout details."), { status: 503 });
       }
-      const plan = planResult.data && (!planResult.data.expires_at || Date.parse(planResult.data.expires_at) > Date.now())
-        ? planResult.data.tier : "free";
-      const rateResult = await admin.from("jovan_vendor_commission_rates")
-        .select("basis_points").eq("tier", plan).single();
-      if (rateResult.error) throw Object.assign(new Error("Vendor commission settings are unavailable."), { status: 503 });
       const trialEndsAt = planResult.data && planResult.data.trial_ends_at || null;
       const trialActive = Boolean(trialEndsAt && Date.parse(trialEndsAt) > Date.now());
       const fixedRate = planResult.data && planResult.data.expires_at &&
@@ -46,12 +43,11 @@ module.exports = async function handler(req, res) {
         ? Number(planResult.data.commission_rate_bps_override) : null;
       const banks = await paystack("/bank?country=nigeria&currency=NGN&type=nuban");
       return send(res, 200, {
-        plan,
         trial_ends_at: trialEndsAt,
         plan_expires_at: planResult.data && planResult.data.expires_at || null,
         trial_active: trialActive,
         fixed_plan_active: fixedRate === 0,
-        commission_rate_bps: trialActive ? 0 : fixedRate === null ? Number(rateResult.data.basis_points) : fixedRate,
+        commission_rates: ratesResult.data || [],
         metrics: summaryResult.data || {},
         account: accountResult.data ? {
           bank_name: accountResult.data.bank_name,

@@ -8,6 +8,7 @@
     available: false,
     busy: false,
     selectedTemplate: "cake-studio",
+    storeId: "",
     questions: [],
     design: null,
     committedDesign: null,
@@ -39,7 +40,11 @@
     return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
   }
   function safeFont(value, fallback) { return fontNames.has(value) ? value : fallback; }
-  function historyStorageKey() { return state.authUser ? "jovan.aiStudio.history." + state.authUser.id : ""; }
+  function historyStorageKey() {
+    return state.authUser
+      ? "jovan.aiStudio.history." + state.authUser.id + (state.storeId ? "." + state.storeId : "")
+      : "";
+  }
   function storedText(value, maxLength, fallback) {
     return typeof value === "string" && value.trim() ? value.trim().slice(0, maxLength) : fallback;
   }
@@ -132,10 +137,12 @@
     const tierLabel = byId("studio-plan-tier");
     const counter = byId("studio-usage");
     const upgrade = byId("studio-upgrade-callout");
-    if (tierLabel) tierLabel.textContent = tier.toUpperCase() + " STUDIO";
+    if (tierLabel) tierLabel.textContent = tier === "featured"
+      ? "STUDIO PLUS"
+      : tier === "pro" ? "PRO STUDIO" : "FREE STUDIO";
     if (counter) {
-      if (usage.limit == null) {
-        counter.textContent = String(usage.used || 0) + " AI requests used this month · unlimited allowance";
+      if (!Number.isSafeInteger(usage.limit) || usage.limit < 0) {
+        counter.textContent = "Monthly AI allowance is unavailable. Please contact JOVAN for help.";
       } else {
         const resetDate = usage.resetsAt ? new Date(String(usage.resetsAt).slice(0, 10) + "T00:00:00Z") : null;
         const resetLabel = resetDate && !Number.isNaN(resetDate.getTime())
@@ -144,7 +151,7 @@
         counter.textContent = String(usage.used || 0) + " / " + usage.limit + " monthly AI requests" + resetLabel;
       }
     }
-    if (upgrade) upgrade.classList.toggle("hidden", usage.limit == null || usage.remaining !== 0);
+    if (upgrade) upgrade.classList.toggle("hidden", !Number.isSafeInteger(usage.limit) || usage.remaining !== 0);
   }
   function setControls() {
     const ask = byId("studio-ask-questions");
@@ -517,7 +524,9 @@
     if (!state.authUser || !J || typeof J.getStores !== "function") return null;
     const current = J.currentUser();
     const possibleOwners = [state.authUser.id, current && current.authId, current && current.id].filter(Boolean);
-    return J.getStores().find(function (store) { return possibleOwners.includes(store.ownerId); }) || null;
+    const stores = J.getStores().filter(function (store) { return possibleOwners.includes(store.ownerId); });
+    if (state.storeId) return stores.find(function (store) { return store.id === state.storeId; }) || null;
+    return stores[0] || null;
   }
   function vendorStoreContext() {
     const store = getCurrentStore();
@@ -694,12 +703,14 @@
         siteTitle: design.brandName,
         siteTagline: design.tagline,
         siteDescription: design.heroSubheading
-      }, "Your AI Studio storefront was published to your vendor store.", "store");
+      }, "Your AI Studio storefront was published to your vendor store.", "store", state.storeId);
       if (!saved) {
         setStatus("Your changes remain saved in this browser, but cloud sync did not confirm the publish. Check your Supabase connection and retry.", "error");
         return;
       }
-      setStatus("Published to your JOVAN vendor store. You can reopen AI Studio to edit it.", "success");
+      const savedStore = getCurrentStore();
+      if (savedStore) state.storeId = savedStore.id;
+      setStatus("Published to your JOVAN vendor store. Reopen AI Studio to edit the storefront design.", "success");
       const historyStatus = byId("studio-history-status");
       if (historyStatus) historyStatus.textContent = "Published to your vendor account";
     } catch (error) {
@@ -815,6 +826,7 @@
         throw new Error("AI Studio generation is available to vendor accounts only.");
       }
       state.authUser = session.user;
+      state.storeId = new URLSearchParams(location.search).get("store") || "";
       state.available = true;
       byId("studio-auth-state").textContent = "Signed in as a vendor";
       byId("studio-login-link").classList.add("hidden");
@@ -822,6 +834,10 @@
       setUsage(usage.usage);
       const localDraft = restoreDraft();
       const store = getCurrentStore();
+      if (state.storeId && !store) {
+        throw new Error("That storefront could not be found in your vendor account. Open AI Studio from its Dashboard store card and try again.");
+      }
+      if (store) state.storeId = store.id;
       const savedDesign = localDraft || (store && store.siteDesign && typeof store.siteDesign === "object" ? store.siteDesign : null);
       if (savedDesign) {
         const design = normalizeStoredDesign(savedDesign) || savedDesign;

@@ -31,54 +31,52 @@ function storefrontFromPrompt(prompt: string) {
   };
 }
 
-function answerQuestion(question: string, role: string) {
+function answerQuestion(question: string) {
   const query = question.toLowerCase();
   if (/storefront|website|ai studio|ai store/.test(query) ||
     (/publish|edit|revise/.test(query) && /design|website/.test(query))) {
-    return "Sign in, enter a description in AI Studio, and choose Generate storefront. The preview uses your prompt and public vendor profile. Vendors can publish it to their store and return to edit it in AI Studio or Dashboard → Store builder.";
+    return "Sign in as a vendor, enter a description in AI Studio, and choose Generate storefront. You can refine the design and publish it there. Customer and vendor dashboards are being rebuilt, so store-profile and product-listing tools are temporarily unavailable.";
   }
   if (/bank|account number|payment|checkout/.test(query)) {
-    return "Vendors manage bank name, account name, and account number in Dashboard → Store builder. These details are kept out of the public storefront and shown only during checkout. A cart contains products from one vendor at a time. Customers pay that vendor directly and must complete the current vendor’s payment before adding another vendor’s products. JOVAN does not verify bank transfers or collect card payments.";
+    return "Do not share bank details in chat. Vendor payment and payout settings are temporarily unavailable while the dashboards are rebuilt. Checkout availability depends on the store and enabled payment methods; keep your payment reference and use the Support page for payment guidance.";
   }
   if (/sign up|signup|register|create account|become a vendor|vendor account|customer account/.test(query)) {
-    return "Choose Customer or Online Vendor when signing up. Vendors manage a public store, listings, orders, inquiries, broadcasts, and portfolios. Customers can browse stores, save items, place orders, and request service quotes.";
+    return "Choose Customer or Online Vendor when signing up. Customers can browse public stores and use available marketplace features. Vendors can create and publish storefront designs in AI Studio; customer and vendor dashboard tools for listings, orders, inquiries, and payouts are temporarily unavailable.";
   }
   if (/login|log in|sign in|password/.test(query)) {
     return "Sign in with the email or phone number and password registered to your JOVAN account. Never share your password with a vendor or in a chat.";
   }
   if (/order|track|delivery|shipping/.test(query)) {
-    return role === "vendor"
-      ? "Your private order inbox is in Dashboard → Orders. Update order status there; customers can see updates in Dashboard → My orders."
-      : "Customers can track orders in Dashboard → My orders. Vendors update statuses from their private Dashboard → Orders inbox. Contact the store owner about delivery arrangements.";
+    return "Customer and vendor order-management dashboards are temporarily unavailable. Keep your payment reference, check the Support page for payment guidance, and contact the store through its public contact link for delivery questions.";
   }
   if (/refund|return|cancel|exchange/.test(query)) {
     return "JOVAN does not process or guarantee refunds, returns, or exchanges. Check the store's published policies and contact the vendor directly.";
   }
   if (/product|service|listing|stock|catalog/.test(query)) {
-    return "Vendors manage products and bespoke services in Dashboard → Products & services. Customers can order products or request a quote for a service.";
+    return "Existing public storefronts remain browseable, but vendors cannot currently create or manage product and service listings because the vendor dashboard is being rebuilt.";
   }
   if (/portfolio|quote|bespoke|custom/.test(query)) {
-    return "Vendors add projects in Dashboard → Portfolio and bespoke offers in Dashboard → Products & services. Customers can open a store and request a quote.";
+    return "Vendors cannot currently manage portfolio listings while the dashboard is being rebuilt. Customers can browse published storefront information and use a store's public contact link for custom requests.";
   }
   if (/broadcast|promotion|announcement|update/.test(query)) {
-    return "Vendors can publish updates from Dashboard → Broadcasts. Customers following the store can receive an in-app notification.";
+    return "Vendor broadcast and promotion tools are temporarily unavailable while the dashboard is being rebuilt. The site header still shows any JOVAN notifications available to your account.";
   }
   if (/store name|store profile|business name|polic|logo|banner|artwork|edit.*store/.test(query)) {
-    return "Vendors can edit the store name, category, description, contact link, policies, cover, and logo in Dashboard → Store builder.";
+    return "AI Studio can edit a vendor storefront's generated design. Store profile settings such as business details, policies, contact information, and logo management are temporarily unavailable while the vendor dashboard is being rebuilt.";
   }
   if (/wishlist|favorite|favourite|save for later/.test(query)) {
-    return "Use the heart button on a product or portfolio piece to save it. Open Wishlist from the header or your dashboard. Sign in so saved items are associated with your account.";
+    return "Use the heart button to save an item in this browser. The saved-items list is temporarily unavailable while the customer dashboard is being rebuilt; saved data has not been deleted.";
   }
   if (/search|filter|category|marketplace|browse|find a store/.test(query)) {
     return "In Marketplace, search by store, maker, or idea and use the category filter. Select a store card for a preview, then choose Step inside to open the full store.";
   }
   if (/notification|bell|alert/.test(query)) {
-    return "The bell in the header opens JOVAN notifications. Customers receive order and followed-store updates; vendors receive order and inquiry notices.";
+    return "The bell in the header opens JOVAN notifications available to your account. Customer and vendor dashboard views for managing orders and inquiries are temporarily unavailable.";
   }
   if (/what is jovan|how does jovan work|about jovan/.test(query)) {
-    return "JOVAN connects independent vendors with customers. Customers browse stores, save items, follow vendors, order products, and request bespoke quotes. Vendors manage listings, portfolios, broadcasts, inquiries, and orders from their dashboard.";
+    return "JOVAN connects independent vendors with customers through public storefronts, marketplace browsing, AI Studio, and checkout when enabled. The customer and vendor dashboard interfaces are being rebuilt; AI Studio can still create, edit, and publish storefront designs.";
   }
-  return "I can help with JOVAN accounts, marketplace browsing, vendor stores, products and services, orders, quotes, notifications, checkout, and the storefront builder. Ask about one of these features and I’ll give you the steps.";
+  return "I can help with JOVAN accounts, marketplace browsing, AI Studio, published stores, and available checkout features. Customer and vendor dashboard tools are temporarily unavailable while replacement workspaces are being built.";
 }
 
 Deno.serve(async (request: Request) => {
@@ -105,6 +103,5 @@ Deno.serve(async (request: Request) => {
   if (mode === "storefront") {
     return jsonResponse({ storefront: storefrontFromPrompt(input) });
   }
-  const role = body.role === "vendor" ? "vendor" : body.role === "customer" ? "customer" : "visitor";
-  return jsonResponse({ answer: answerQuestion(input, role) });
+  return jsonResponse({ answer: answerQuestion(input) });
 });

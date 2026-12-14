@@ -19,29 +19,28 @@
       headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/json" },
       cache: "no-store",
     }, options || {}));
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Trust request failed.");
+    const data = await window.JovanApi.readResponse(response, "Trust");
     return { data: data, auth: auth };
   }
   async function loadVendor(root) {
-    root.innerHTML = '<div class="analytics-loading" role="status">Loading vendor trust status…</div>';
+    root.innerHTML = '<div class="trust-loading" role="status">Loading vendor trust status…</div>';
     try {
       const result = await request("/api/trust/verification");
       const status = result.data.request;
       const store = window.Jovan.getStores().find(function (item) { return item.ownerId === (window.Jovan.currentUser().authId || window.Jovan.currentUser().id); });
       let reviews = [];
       if (store) reviews = (await request("/api/trust/reviews?store_id=" + encodeURIComponent(store.id))).data.reviews;
-      root.innerHTML = '<div class="analytics-heading"><div><span class="eyebrow">TRUST BUILDS GOOD BUSINESS</span><h2>Verification &amp; reviews</h2><p>Verified reviews require a delivered Paystack order. Keep verification details private and share only with JOVAN’s review team.</p></div><span class="trust-tier trust-tier-' + escape(result.data.tier) + '">' + escape(result.data.tier) + ' vendor</span></div>' +
-        '<section class="analytics-card"><h3>Business verification</h3>' +
+      root.innerHTML = '<div class="trust-heading"><div><span class="eyebrow">TRUST BUILDS GOOD BUSINESS</span><h2>Verification &amp; reviews</h2><p>Verified reviews require a delivered Paystack order. Keep verification details private and share only with JOVAN’s review team.</p></div><span class="trust-tier trust-tier-' + escape(result.data.tier) + '">' + escape(result.data.tier) + ' vendor</span></div>' +
+        '<section class="trust-card"><h3>Business verification</h3>' +
         (status && status.status === "approved" ? '<p class="trust-status">Verified on ' + escape(new Date(status.reviewed_at).toLocaleDateString()) + '. Your public badge is active.</p>' : status && status.status === "pending" ? '<p class="trust-status">Your request is awaiting review. We will update its status here.</p>' : status && status.status === "rejected" ? '<p class="trust-status">This request needs attention: ' + escape(status.reviewer_note || "Please resubmit accurate details.") + '</p>' : '<p>Submit your business details and one supporting identity or CAC/business document for manual review.</p>') +
-        (status && ["pending", "approved"].includes(status.status) ? "" : '<form id="trust-verification-form" class="analytics-expense-form"><label>Business name<input name="business" required minlength="2" maxlength="100"></label><label>Phone<input name="phone" type="tel" required maxlength="20" placeholder="+234…"></label><label>Business address<input name="address" required minlength="5" maxlength="300"></label><label>Document type<select name="document_type"><option value="identity">Identity document</option><option value="business">CAC / business document</option></select></label><label>Document (PDF/JPG/PNG/WebP, max 5 MB)<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required></label><button class="button button-primary" type="submit">Submit for review</button></form>') +
-        '<p class="analytics-note">Documents are kept in private storage and are not displayed on your storefront. Review may require manual follow-up. JOVAN is not a government identity-verification provider.</p></section>' +
-        '<section class="analytics-card"><h3>Verified-purchase reviews</h3><p>Only buyers with a delivered online order can publish a review.</p>' +
+        (status && ["pending", "approved"].includes(status.status) ? "" : '<form id="trust-verification-form" class="trust-verification-form"><label>Business name<input name="business" required minlength="2" maxlength="100"></label><label>Phone<input name="phone" type="tel" required maxlength="20" placeholder="+234…"></label><label>Business address<input name="address" required minlength="5" maxlength="300"></label><label>Document type<select name="document_type"><option value="identity">Identity document</option><option value="business">CAC / business document</option></select></label><label>Document (PDF/JPG/PNG/WebP, max 5 MB)<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required></label><button class="button button-primary" type="submit">Submit for review</button></form>') +
+        '<p class="trust-note">Documents are kept in private storage and are not displayed on your storefront. Review may require manual follow-up. JOVAN is not a government identity-verification provider.</p></section>' +
+        '<section class="trust-card"><h3>Verified-purchase reviews</h3><p>Only buyers with a delivered online order can publish a review.</p>' +
         (reviews.length ? reviews.map(function (review) {
           return '<article class="trust-review"><div><strong>' + escape("★".repeat(review.rating)) + '</strong><time>' + escape(new Date(review.created_at).toLocaleDateString()) + '</time></div><p>' + escape(review.body || "No written comment.") + '</p>' +
             (review.vendor_reply ? '<blockquote>Your reply: ' + escape(review.vendor_reply) + '</blockquote>' : '<form class="trust-reply-form" data-review="' + escape(review.id) + '"><label>Reply to your customer<input name="reply" required maxlength="1000"></label><button class="button button-outline" type="submit">Reply</button></form>') +
             '<button type="button" class="trust-report-button" data-report="' + escape(review.id) + '">Report this review</button></article>';
-        }).join("") : '<p class="analytics-empty">There are no verified reviews yet. After delivery, customers can share feedback.</p>') + '</section>';
+        }).join("") : '<p class="trust-empty">There are no verified reviews yet. After delivery, customers can share feedback.</p>') + '</section>';
       const form = root.querySelector("#trust-verification-form");
       if (form) form.addEventListener("submit", function (event) { submitVerification(event, root); });
       root.querySelectorAll(".trust-reply-form").forEach(function (formNode) {
@@ -51,7 +50,7 @@
         button.addEventListener("click", function () { submitReport(button.dataset.report, root); });
       });
     } catch (error) {
-      root.innerHTML = '<div class="analytics-error" role="alert"><h2>Trust tools unavailable</h2><p>' + escape(error.message) + '</p><button class="button button-primary" id="trust-retry" type="button">Retry</button></div>';
+      root.innerHTML = '<div class="trust-error" role="alert"><h2>Trust tools unavailable</h2><p>' + escape(error.message) + '</p><button class="button button-primary" id="trust-retry" type="button">Retry</button></div>';
       root.querySelector("#trust-retry").addEventListener("click", function () { loadVendor(root); });
     }
   }

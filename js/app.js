@@ -205,11 +205,6 @@
     }
   }
   function requireUser() { const user = currentUser(); if (!user) { location.href = "auth.html?mode=login"; return null; } return user; }
-  function updateWishlistCount(user) {
-    const all = user ? read(KEYS.wishlist, {}) : {};
-    const saved = user && all && Array.isArray(all[user.id]) ? all[user.id] : [];
-    document.querySelectorAll(".wishlist-count").forEach(function (count) { count.textContent = saved.length ? String(saved.length) : ""; count.classList.toggle("has-items", saved.length > 0); });
-  }
   function updateCartCount(user) {
     const count = user ? getCart(user).reduce(function (total, item) { return total + (Number(item.quantity) || 0); }, 0) : 0;
     document.querySelectorAll(".cart-count").forEach(function (counter) {
@@ -220,22 +215,12 @@
   function ensureMemberActions(user) {
     const actions = document.querySelector(".header-actions");
     if (!actions) return;
-    let wishlist = actions.querySelector(".wishlist-link");
-    if (!wishlist) {
-      wishlist = document.createElement("a");
-      wishlist.className = "icon-button wishlist-link";
-      wishlist.setAttribute("aria-label", "Open wishlist");
-      wishlist.innerHTML = "♡<span class=\"wishlist-count\"></span>";
-      const notification = actions.querySelector(".notification-trigger");
-      actions.insertBefore(wishlist, notification || actions.firstChild);
-    }
-    wishlist.href = user ? "dashboard.html?tab=wishlist" : "auth.html?mode=login&next=dashboard.html%3Ftab%3Dwishlist";
     let cart = actions.querySelector(".cart-link");
     if (!cart) {
       cart = document.createElement("a");
       cart.className = "icon-button cart-link";
       cart.setAttribute("aria-label", "Open shopping cart");
-      cart.innerHTML = "🛒<span class=\"cart-count\"></span>";
+      cart.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span class="cart-count"></span>';
       const notification = actions.querySelector(".notification-trigger");
       actions.insertBefore(cart, notification || actions.firstChild);
     }
@@ -244,13 +229,22 @@
     if (!vendorEntry) {
       vendorEntry = document.createElement("a");
       vendorEntry.className = "vendor-entry button button-outline";
-      vendorEntry.href = "dashboard.html?mode=vendor-setup";
-      vendorEntry.textContent = "Become a Vendor";
+      vendorEntry.href = "dashboard.html";
+      vendorEntry.textContent = "Vendor tools coming soon";
+      vendorEntry.setAttribute("aria-label", "Dashboard tools are being rebuilt");
       actions.appendChild(vendorEntry);
     }
     const settingUpVendor = new URLSearchParams(location.search).get("mode") === "vendor-setup";
     vendorEntry.classList.toggle("hidden", !user || user.role !== "customer" || settingUpVendor);
-    updateWishlistCount(user);
+    if (user && user.role === "vendor") {
+      vendorEntry.href = "/JOVAN/vendor/index.html";
+      vendorEntry.textContent = "Dashboard";
+      vendorEntry.setAttribute("aria-label", "Open your dashboard");
+    } else if (user && user.role === "customer") {
+      vendorEntry.href = "auth.html?role=vendor";
+      vendorEntry.textContent = "Start selling";
+      vendorEntry.setAttribute("aria-label", "Create a vendor account");
+    }
     updateCartCount(user);
   }
   function updateHomeActions(user) {
@@ -265,20 +259,57 @@
       shop.innerHTML = "Explore the Marketplace <span>→</span>";
     }
     if (dashboard) {
-      dashboard.href = "dashboard.html";
-      dashboard.innerHTML = (user.role === "vendor" ? "Open your Dashboard" : "My JOVAN Dashboard") + " <span>↗</span>";
-      dashboard.classList.remove("hidden");
+      if (user.role === "vendor") {
+        dashboard.href = "/JOVAN/vendor/index.html";
+        dashboard.innerHTML = 'Open dashboard <span>↗</span>';
+        dashboard.classList.remove("hidden");
+      } else if (user.role === "admin") {
+        dashboard.href = "admin-dashboard.html";
+        dashboard.innerHTML = 'Open dashboard <span>↗</span>';
+        dashboard.classList.remove("hidden");
+      } else {
+        dashboard.classList.add("hidden");
+      }
     }
   }
   function navigateAccount() {
     const user = currentUser();
     document.querySelectorAll(".nav-account").forEach(function (link) {
       if (link.id === "logout-button") return;
-      link.textContent = user ? "Dashboard" : "Login / Dashboard";
-      link.href = user ? "dashboard.html" : "auth.html";
+      if (user && user.role === "customer") {
+        link.classList.add("hidden");
+        return;
+      }
+      link.classList.remove("hidden");
+      link.textContent = user ? "Dashboard" : "Log in";
+      link.href = !user ? "auth.html" : user.role === "vendor" ? "/JOVAN/vendor/index.html" : "admin-dashboard.html";
     });
+    const logout = document.getElementById("logout-button");
+    if (logout) logout.classList.toggle("hidden", !user);
     ensureMemberActions(user);
     updateHomeActions(user);
+  }
+  function initAccountSignOut() {
+    const button = document.getElementById("logout-button");
+    if (!button) return;
+    button.addEventListener("click", async function () {
+      button.disabled = true;
+      localStorage.removeItem(KEYS.session);
+      try {
+        const supabase = await getSupabaseClient();
+        if (supabase) {
+          const result = await supabase.auth.signOut({ scope: "local" });
+          if (result.error) {
+            console.error("Could not end the Supabase session:", result.error.message);
+            toast("Your JOVAN session ended, but Supabase could not sign out completely.", true);
+          }
+        }
+      } catch (error) {
+        console.error("Could not end the Supabase session:", error);
+        toast("Your JOVAN session ended, but Supabase sign-out failed.", true);
+      }
+      location.href = "how-it-works.html";
+    });
   }
   function initMobileNav() {
     const nav = document.querySelector(".main-nav");
@@ -307,26 +338,6 @@
       });
     });
   }
-  function initPointerEffects() {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const glow = document.createElement("div");
-    glow.className = "cursor-glow";
-    glow.setAttribute("aria-hidden", "true");
-    document.body.appendChild(glow);
-    document.addEventListener("pointermove", function (event) {
-      glow.style.transform = "translate3d(" + (event.clientX - 95) + "px," + (event.clientY - 95) + "px,0)";
-      glow.classList.add("is-visible");
-      const target = event.target instanceof Element ? event.target.closest(".button") : null;
-      if (target) {
-        const bounds = target.getBoundingClientRect();
-        target.style.setProperty("--cursor-x", ((event.clientX - bounds.left) / bounds.width * 100) + "%");
-        target.style.setProperty("--cursor-y", ((event.clientY - bounds.top) / bounds.height * 100) + "%");
-      }
-    }, { passive: true });
-    document.addEventListener("pointerdown", function () { glow.classList.add("is-pressed"); });
-    document.addEventListener("pointerup", function () { glow.classList.remove("is-pressed"); });
-    document.addEventListener("pointerleave", function () { glow.classList.remove("is-visible"); });
-  }
   window.Jovan = {
     KEYS: KEYS, read: read, write: write, currentUser: currentUser, getStores: getStores, getOrders: getOrders,
     getCart: getCart, setCart: setCart,
@@ -336,7 +347,7 @@
   };
   document.addEventListener("DOMContentLoaded", function () {
     initMobileNav();
-    initPointerEffects();
+    initAccountSignOut();
     whenReady().then(function () {
       navigateAccount();
       announceUpdate(
@@ -350,7 +361,6 @@
         "Greetings to all JOVAN customers and vendors — vendors can now upload product images and create promotional banners for their storefronts."
       );
     });
-    document.addEventListener("jovan:wishlist", function () { updateWishlistCount(currentUser()); });
     document.addEventListener("jovan:cart", function () { updateCartCount(currentUser()); });
     window.addEventListener("storage", function (event) {
       if (event.key === KEYS.wishlist || event.key === KEYS.cart || event.key === KEYS.session) navigateAccount();

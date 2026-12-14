@@ -256,19 +256,28 @@
   min-height: 290px;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(94, 65, 43, .16);
-  background: #f8f0e3;
-  transition: transform .24s ease, box-shadow .24s ease, background .24s ease;
+  border: 1px solid rgba(94, 65, 43, .13);
+  border-radius: 9px;
+  background: #fffaf2;
+  box-shadow: 0 8px 22px rgba(70, 43, 26, .06);
+  text-decoration: none;
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
 }
 
-.directory-card:hover {
-  transform: translateY(-5px);
-  background: #fff9ee;
-  box-shadow: 0 17px 35px rgba(70, 43, 26, .14);
+.directory-card:hover,
+.directory-card:focus-visible {
+  border-color: rgba(165, 83, 46, .45);
+  box-shadow: 0 18px 34px rgba(70, 43, 26, .13);
+}
+
+.directory-card:focus-visible {
+  outline: 3px solid #e2b668;
+  outline-offset: 3px;
 }
 
 .directory-card-art {
-  min-height: 145px;
+  min-height: 178px;
+  aspect-ratio: 1.8 / 1;
   position: relative;
   display: flex;
   align-items: center;
@@ -282,37 +291,53 @@
 
 .directory-card-art:after {
   content: "";
-  width: 76%;
-  height: 80%;
+  width: 130%;
+  height: 88%;
   position: absolute;
-  bottom: -43%;
-  left: 11%;
+  bottom: -63%;
+  left: -9%;
   border-radius: 50%;
-  background: rgba(42, 27, 19, .45);
-  transform: rotate(-9deg);
+  background: linear-gradient(90deg, rgba(42, 27, 19, .63), rgba(42, 27, 19, .05));
+  transform: rotate(-7deg);
   transition: transform .35s ease;
 }
 
 .directory-card:hover .directory-card-art:after {
-  transform: translateY(-7px) rotate(-5deg);
+  transform: rotate(-7deg);
 }
 
 .store-monogram {
   position: relative;
   z-index: 1;
-  font: 44px/1 var(--brand-font);
-  letter-spacing: .04em;
-  text-shadow: 0 3px 20px rgba(48, 29, 19, .2);
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 248, 234, .9);
+  border-radius: 18px;
+  background: rgba(255, 248, 234, .94);
+  color: #613a24;
+  font: 700 29px/1 var(--brand-font);
+  letter-spacing: -.04em;
+  box-shadow: 0 10px 24px rgba(48, 29, 19, .2);
 }
 
 .store-category-label {
   position: absolute;
   z-index: 2;
   left: 14px;
-  bottom: 12px;
-  font-size: 8px;
-  letter-spacing: .15em;
+  top: 13px;
+  bottom: auto;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 248, 234, .28);
+  border-radius: 999px;
+  background: rgba(44, 30, 21, .62);
+  color: #fff8eb;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .05em;
   text-transform: uppercase;
+  backdrop-filter: blur(8px);
 }
 
 .store-open-label {
@@ -324,8 +349,9 @@
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 248, 234, .9);
+  border: 1px solid rgba(255, 248, 234, .55);
+  border-radius: 9px;
+  background: rgba(255, 248, 234, .94);
   color: #613a24;
   font-size: 14px;
 }
@@ -336,23 +362,29 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .76;
+  opacity: .88;
+  transition: transform .45s ease, opacity .3s ease;
+}
+
+.directory-card:hover .directory-card-image {
+  opacity: 1;
 }
 
 .directory-card-logo {
   position: relative;
   z-index: 1;
-  width: 72px;
-  height: 72px;
-  border: 2px solid rgba(255, 248, 234, .85);
-  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  border: 3px solid rgba(255, 248, 234, .95);
+  border-radius: 16px;
   object-fit: cover;
-  box-shadow: 0 8px 24px rgba(42, 27, 19, .25);
+  background: #fffaf2;
+  box-shadow: 0 9px 24px rgba(42, 27, 19, .25);
 }
 
 .directory-card-copy {
   flex: 1;
-  padding: 17px 18px 16px;
+  padding: 16px 18px 17px;
   display: flex;
   flex-direction: column;
 }
@@ -365,10 +397,14 @@
 
 .directory-card-copy p {
   flex: 1;
+  display: -webkit-box;
+  overflow: hidden;
   margin: 7px 0 15px;
   color: #786651;
   font-size: 10px;
   line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .directory-card-foot {
@@ -428,12 +464,11 @@
 }
 
 .home-store-card:hover {
-  transform: translateY(-4px);
   box-shadow: 0 14px 28px rgba(70, 43, 26, .12);
 }
 
 .home-store-card:hover:after {
-  transform: rotate(20deg) scale(1.05);
+  transform: none;
 }
 
 .home-store-card .store-category-label {
@@ -960,7 +995,78 @@
   }
 
   .directory-card {
-    min-height: 270px;
+    min-height: 260px;
+  }
+
+  .directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .directory-card-art {
+    min-height: 138px;
+  }
+
+  .directory-card-copy {
+    padding: 14px 13px 15px;
+  }
+
+  .directory-card-copy h3 {
+    font-size: 16px;
+  }
+
+  .directory-card-copy p {
+    font-size: 10px;
+  }
+
+  .directory-card-foot {
+    align-items: flex-start;
+    font-size: 7px;
+  }
+
+  .directory-card-foot strong {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .store-category-label {
+    left: 9px;
+    top: 9px;
+    max-width: calc(100% - 58px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 8px;
+  }
+
+  .directory-card-logo,
+  .store-monogram {
+    width: 54px;
+    height: 54px;
+  }
+
+  .store-monogram {
+    border-radius: 15px;
+    font-size: 23px;
+  }
+
+  .directory-card-logo {
+    border-radius: 14px;
+  }
+
+  .directory-card {
+    min-width: 0;
+  }
+
+  .directory-card-art .store-open-label {
+    width: 28px;
+    height: 28px;
+    right: 9px;
+    top: 9px;
+  }
+
+  .directory-card:active {
+    transform: scale(.99);
   }
 
   .marketplace-vendor-cta {
@@ -992,5 +1098,27 @@
 
   .store-promotion-card img {
     min-height: 145px;
+  }
+}
+
+@media (max-width: 440px) {
+  .directory-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .directory-card-art {
+    min-height: 170px;
+  }
+
+  .directory-card-copy {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .directory-card,
+  .directory-card-image,
+  .directory-card-art:after {
+    transition: none;
   }
 }

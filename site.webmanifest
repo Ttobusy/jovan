@@ -1,0 +1,22 @@
+{
+  "name": "JOVAN — Made for makers",
+  "short_name": "JOVAN",
+  "description": "A storefront and marketplace for independent Nigerian businesses.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2e9",
+  "theme_color": "#241a16",
+  "icons": [
+    {
+      "src": "/assets/jovan-app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/jovan-app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

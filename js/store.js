@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const J = window.Jovan, K = J.KEYS;
+  const J = window.Jovan, K = J.KEYS, COMMISSION_RATES = window.JovanCommissionRates;
   const STORE_IMAGE_BUCKET = "jovan-store-images";
   const STORE_PAGE_SIZE = 24;
   let sharedStoreCache = [];
@@ -21,14 +21,7 @@
   function publicStores() {
     const stores = new Map();
     sharedStoreCache.forEach(function (store) {
-      const local = J.getStores().find(function (item) { return item.id === store.id && item.ownerId === store.ownerId; });
-      stores.set(store.id, local
-        ? Object.assign({}, store, {
-          bankName: local.bankName,
-          accountName: local.accountName,
-          accountNumber: local.accountNumber
-        })
-        : store);
+      stores.set(store.id, store);
     });
     return Array.from(stores.values()).sort(function (left, right) {
       return new Date(right.updatedAt || right.createdAt || 0).getTime() - new Date(left.updatedAt || left.createdAt || 0).getTime();
@@ -103,6 +96,13 @@
         .maybeSingle();
     }
     if (result.error) throw result.error;
+    if (!result.data) {
+      result = await supabase.from("jovan_public_stores")
+        .select("store_id,owner_id,store_data,created_at,updated_at")
+        .filter("store_data->>handle", "eq", storeId)
+        .maybeSingle();
+      if (result.error) throw result.error;
+    }
     if (!result.data || result.data.deleted_at) return null;
     const store = await filterPublicListings(storeFromRow(result.data));
     if (store) {
@@ -225,8 +225,7 @@
     ].forEach(function (key) { delete data[key]; });
     return data;
   }
-  async function publishSharedStore(store, supabase, options) {
-    options = options || {};
+  async function publishSharedStore(store, supabase) {
     const client = supabase || await J.getSupabaseClient();
     if (!client) throw new Error("Supabase is not configured, so this store cannot be shared across devices.");
     const sessionResult = await client.auth.getSession();
@@ -281,27 +280,6 @@
       J.toast("Store saved using compatibility mode. Re-run SUPABASE_PUBLIC_STORES.sql to enable indexed directory listings.", true);
     }
     if (storeResult.error) throw storeResult.error;
-    if (options.syncPaymentDetails) {
-      const paymentPayload = {
-        store_id: publishableStore.id,
-        owner_id: authenticatedUser.id,
-        bank_name: String(publishableStore.bankName || ""),
-        account_name: String(publishableStore.accountName || ""),
-        account_number: String(publishableStore.accountNumber || ""),
-        vendor_email: String(publishableStore.vendorEmail || (J.currentUser() && J.currentUser().email) || "")
-      };
-      let paymentResult = await client.from("jovan_store_payment_details").upsert(paymentPayload, { onConflict: "store_id" });
-      if (paymentResult.error && /column .*vendor_email does not exist/i.test(paymentResult.error.message || "")) {
-        delete paymentPayload.vendor_email;
-        paymentResult = await client.from("jovan_store_payment_details").upsert(paymentPayload, { onConflict: "store_id" });
-      }
-      if (paymentResult.error) {
-        console.error("Could not sync private vendor payment details:", paymentResult.error.message);
-        const syncError = new Error("Your storefront synced, but payment details could not be saved: " + paymentResult.error.message);
-        syncError.paymentDetailsSync = true;
-        throw syncError;
-      }
-    }
     const sharedStore = Object.assign({}, publishableStore);
     delete sharedStore.bankName;
     delete sharedStore.accountName;
@@ -424,37 +402,6 @@
     const remoteStores = remoteRows.filter(function (row) { return !row.deleted_at; }).map(storeFromRow).filter(Boolean);
     sharedStoreCache = remoteStores.slice();
     if (verifiedAppSession) {
-      let paymentResult = await supabase.from("jovan_store_payment_details")
-        .select("store_id,bank_name,account_name,account_number,vendor_email")
-        .eq("owner_id", authUser.id);
-      if (paymentResult.error && /column .*vendor_email does not exist/i.test(paymentResult.error.message || "")) {
-        paymentResult = await supabase.from("jovan_store_payment_details")
-          .select("store_id,bank_name,account_name,account_number")
-          .eq("owner_id", authUser.id);
-      }
-      if (paymentResult.error) {
-        console.error("Could not load private vendor payment details:", paymentResult.error.message);
-        J.toast("Your store loaded, but checkout details could not sync. Check Supabase payment-table access.", true);
-      }
-      const paymentDetails = new Map(((paymentResult.data || [])).map(function (item) {
-        return [item.store_id, item];
-      }));
-      remoteStores.forEach(function (store) {
-        const payment = paymentDetails.get(store.id);
-        if (store.ownerId === authUser.id) {
-          const local = J.getStores().find(function (item) { return item.id === store.id && item.ownerId === authUser.id; });
-          if (payment) {
-            store.bankName = payment.bank_name;
-            store.accountName = payment.account_name;
-            store.accountNumber = payment.account_number;
-            store.vendorEmail = payment.vendor_email || "";
-          } else if (local) {
-            store.bankName = local.bankName;
-            store.accountName = local.accountName;
-            store.accountNumber = local.accountNumber;
-          }
-        }
-      });
       const localStores = J.getStores().filter(function (store) {
         return store.ownerId === authUser.id;
       });
@@ -784,8 +731,8 @@
     const initials = String(store.name || "J").trim().split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
     const banner = safeImageUrl(store.bannerImage);
     const logo = safeImageUrl(store.logoImage);
-    const artwork = (banner ? '<img class="directory-card-image" src="' + J.escapeHtml(banner) + '" alt="">' : "") + (logo ? '<img class="directory-card-logo" src="' + J.escapeHtml(logo) + '" alt="">' : '<span class="store-monogram">' + J.escapeHtml(initials) + '</span>');
-    return '<a class="directory-card" href="' + url + '" data-store-link="' + J.escapeHtml(store.id) + '"><div class="directory-card-art" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><span class="store-open-label">↗</span></div><div class="directory-card-copy"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>View store preview ↗</strong></div></div></a>';
+    const artwork = (banner ? '<img class="directory-card-image" src="' + J.escapeHtml(banner) + '" alt="" loading="lazy" decoding="async">' : "") + (logo ? '<img class="directory-card-logo" src="' + J.escapeHtml(logo) + '" alt="" loading="lazy" decoding="async">' : '<span class="store-monogram" aria-hidden="true">' + J.escapeHtml(initials) + '</span>');
+    return '<a class="directory-card" href="' + url + '" data-store-link="' + J.escapeHtml(store.id) + '"><div class="directory-card-art" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><span class="store-open-label">↗</span></div><div class="directory-card-copy"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>Preview store ↗</strong></div></div></a>';
   }
   function renderStoreDirectory() {
     const stores = directoryStores;
@@ -862,31 +809,6 @@
   function safeContactLink(value) {
     return /^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(value || "") || /^https:\/\//i.test(value || "");
   }
-  async function storePaymentDetails(store, product) {
-    const supabase = await J.getSupabaseClient();
-    if (!supabase) throw new Error("Secure checkout is not configured.");
-    const result = await supabase.functions.invoke("jovan-checkout-payment", {
-      body: {
-        store_id: store.id,
-        items: [{ product_id: product.id, quantity: 1 }]
-      }
-    });
-    if (result.error) throw new Error(result.error.message || "Secure checkout could not verify this store.");
-    const data = result.data;
-    const payment = data && data.payment;
-    const verifiedProduct = data && Array.isArray(data.items) && data.items[0];
-    if (!payment || !verifiedProduct || verifiedProduct.product_id !== product.id || verifiedProduct.quantity !== 1 ||
-      verifiedProduct.currency !== "NGN" || !Number.isFinite(Number(verifiedProduct.price)) || Number(verifiedProduct.price) < 0) {
-      throw new Error("Secure checkout returned incomplete store or product details.");
-    }
-    return Object.assign({}, store, {
-      bankName: payment.bank_name,
-      accountName: payment.account_name,
-      accountNumber: payment.account_number,
-      vendorEmail: payment.vendor_email || "",
-      checkoutProduct: verifiedProduct
-    });
-  }
   function wishlistItems(userId) {
     const all = J.read(K.wishlist, {});
     return all && Array.isArray(all[userId]) ? all[userId] : [];
@@ -910,7 +832,9 @@
     all[user.id] = saved;
     if (!J.write(K.wishlist, all)) return;
     await J.flush();
-    J.toast(removing ? "Removed from your wishlist." : "Added to your wishlist.");
+    J.toast(removing
+      ? "Removed from your wishlist."
+      : "Added to your wishlist. Its dashboard list will return when the customer dashboard is rebuilt.");
     const dialog = document.getElementById("store-dialog");
     if (dialog && dialog.open) openStoreDetail(storeId);
     if (document.getElementById("full-store-root")) renderFullStore();
@@ -1027,8 +951,7 @@
               reason: reason,
             }),
           });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error || "Could not report this listing.");
+          await window.JovanApi.readResponse(response, "Trust");
           J.toast("Listing report sent to JOVAN.");
         } catch (error) { J.toast(error.message, true); }
       });
@@ -1054,8 +977,7 @@
         } catch (error) { console.error("Could not load vendor trust badge:", error.message); }
       }
       const response = await fetch("/api/trust/reviews?store_id=" + encodeURIComponent(store.id), { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Could not load reviews.");
+      const payload = await window.JovanApi.readResponse(response, "Trust");
       const user = J.currentUser();
       let eligibleOrders = [];
       if (user && ["customer", "vendor"].indexOf(user.role) >= 0) {
@@ -1199,7 +1121,7 @@
     ids.push(storeId); follows[user.id] = ids;
     if (!J.write(K.follows, follows) || !J.write(K.session, user)) return;
     await J.flush();
-    J.toast("You’re following this store.");
+    J.toast("You’re following this store. Your following list will return with the customer dashboard.");
     if (document.getElementById("full-store-root")) renderFullStore();
   }
   async function handleMarketAction(button) {
@@ -1256,90 +1178,25 @@
       J.toast(product.name + " added to your cart.");
       return;
     }
-    let checkoutStore = store;
-    try { checkoutStore = await storePaymentDetails(store, product); }
-    catch (error) {
-      console.error("Could not load vendor payment details:", error.message);
-      J.toast("Could not load the vendor's payment details. Sign in and try again.", true);
-      return;
-    }
-    const accountNumber = String(checkoutStore.accountNumber || "").replace(/\D/g, "");
-    const bankName = String(checkoutStore.bankName || "").trim();
-    const accountName = String(checkoutStore.accountName || "").trim();
-    if (!accountNumber || !bankName || !accountName) {
-      J.toast("This vendor has not added complete bank transfer details yet. Contact the store before ordering.", true);
-      return;
-    }
-    const delivery = window.prompt("Confirm your delivery location:", user.delivery || "");
-    if (delivery === null) return;
-    const deliveryLocation = delivery.trim();
-    if (!deliveryLocation) {
-      J.toast("Enter a delivery location to place this order.", true);
-      return;
-    }
-    if (deliveryLocation !== String(user.delivery || "")) {
-      user.delivery = deliveryLocation;
-      const users = J.read(K.users, []).map(function (item) { return item.id === user.id ? Object.assign({}, item, { delivery: deliveryLocation }) : item; });
-      if (!J.write(K.users, users) || !J.write(K.session, user)) return;
-    }
-    const order = {
-      id: "o-" + Date.now().toString(36),
-      storeId: store.id,
-      vendorId: store.ownerId,
-      customerId: user.id,
-      customerName: user.name,
-      customerPhone: user.phone,
-      delivery: deliveryLocation,
-      itemId: product.id,
-      itemName: checkoutStore.checkoutProduct.name,
-      quantity: 1,
-      total: checkoutStore.checkoutProduct.price,
-      currency: checkoutStore.checkoutProduct.currency,
-      paymentStatus: "Awaiting bank transfer",
-      vendorBankName: bankName,
-      vendorAccountName: accountName,
-      vendorAccountNumber: accountNumber,
-      vendorEmail: checkoutStore.vendorEmail,
-      status: "Pending",
-      createdAt: new Date().toISOString()
-    };
-    const supabase = await J.getSupabaseClient();
-    if (supabase) {
-      const customerDetail = [
-        "Name: " + user.name,
-        "Phone: " + user.phone,
-        "Address: " + String(user.delivery || "")
-      ].join("\n");
-      const result = await supabase.from("orders").insert({
-        "customer detail": customerDetail,
-        delivery_address: deliveryLocation,
-        status: order.status
-      });
-      if (result.error) {
-        console.error("Could not save order to Supabase:", result.error.message);
-        J.toast("Order was not placed because Supabase could not save it: " + result.error.message, true);
-        return;
-      }
-    }
-    const orders = J.getOrders(); orders.unshift(order); if (!J.write(K.orders, orders)) return;
-    J.addNotification(store.ownerId, "New customer order received!", user.name + " ordered " + product.name + ".", "order", { id: order.id });
-    J.addNotification(user.id, "Order placed", "Your order for " + product.name + " is with " + store.name + ".", "order", { id: order.id });
-    await J.flush();
-    window.alert(
-      "Order placed. Pay the vendor directly by bank transfer:\n\n" +
-      "Amount: " + J.formatMoney(order.total, order.currency) + "\n" +
-      "Bank: " + bankName + "\n" +
-      "Account name: " + accountName + "\n" +
-      "Account number: " + accountNumber + "\n" +
-      "Order reference: " + order.id + "\n\n" +
-      "JOVAN does not verify bank transfers. Confirm payment directly with the vendor before they fulfill your order."
-    );
-    J.toast("Order placed! The vendor will be in touch.");
-    if (document.getElementById("full-store-root")) renderFullStore(); else closeStoreDetail();
+    J.toast("Add this product to your cart and complete payment through verified Paystack checkout.", true);
   }
   function renderDashboard() {
     const content = document.getElementById("dashboard-content"); if (!content) return;
     const user = J.requireUser(); if (!user) return;
+    if (user.role === "admin") {
+      location.replace("admin-dashboard.html");
+      return;
+    }
+    if (user.role !== "vendor" && new URLSearchParams(location.search).get("mode") !== "vendor-setup") {
+      document.getElementById("dashboard-workspace-shell").classList.add("hidden");
+      document.getElementById("dashboard-settings-toggle").classList.add("hidden");
+      document.getElementById("dashboard-welcome").classList.add("hidden");
+      document.getElementById("dashboard-customer-notice").classList.remove("hidden");
+      return;
+    }
+    document.getElementById("dashboard-workspace-shell").classList.remove("hidden");
+    document.getElementById("dashboard-welcome").classList.remove("hidden");
+    document.getElementById("dashboard-customer-notice").classList.add("hidden");
     document.getElementById("dashboard-name").textContent = user.name.split(/\s+/)[0];
     document.getElementById("dashboard-subtitle").textContent = user.role === "vendor" ? "Your business and community, all in one place." : "Your finds, orders, and favorite makers.";
     const eyebrow = document.getElementById("dashboard-eyebrow");
@@ -1353,24 +1210,6 @@
           ? 'Build with AI <span aria-hidden="true">↗</span>'
           : 'Explore the marketplace <span aria-hidden="true">↗</span>';
     }
-    const logout = document.getElementById("logout-button");
-    if (logout) logout.onclick = async function () {
-      localStorage.removeItem(K.session);
-      try {
-        const supabase = await J.getSupabaseClient();
-        if (supabase) {
-          const result = await supabase.auth.signOut({ scope: "local" });
-          if (result.error) {
-            console.error("Could not end the Supabase session:", result.error.message);
-            J.toast("Your JOVAN session ended, but Supabase could not sign out completely.", true);
-          }
-        }
-      } catch (error) {
-        console.error("Could not end the Supabase session:", error);
-        J.toast("Your JOVAN session ended, but Supabase sign-out failed.", true);
-      }
-      location.href = "how-it-works.html";
-    };
     if ((user.role === "customer" || user.role === "vendor") && new URLSearchParams(location.search).get("mode") === "vendor-setup") {
       renderVendorSetup(user);
       return;
@@ -1380,17 +1219,17 @@
       ? [
         { label: "Store", items: [
           ["overview", "Overview", "Your store status and next moves"],
-          ["store", "Store builder", "Profile, artwork, and checkout details"],
+          ["store", "Store builder", "Profile, artwork, and contact links"],
           ["catalog", "Products & services", "Manage your catalog"],
           ["promotions", "Promotions", "Create promotional banners"],
-          ["portfolio", "Portfolio", "Show selected work"]
+          ["portfolio", "Portfolio", "Show selected work"],
         ]},
         { label: "Business", items: [
+          ["analytics", "Analytics", "Track sales and store performance"],
           ["orders", "Orders", "Review and update customer orders"],
           ["inquiries", "Inquiries", "Read bespoke quote requests"],
           ["broadcasts", "Broadcasts", "Share updates with followers"],
-          ["earnings", "Earnings & plan", "Sales, value delivered, and plan status"],
-          ["analytics", "Business analytics", "Real sales, costs, and profitability"],
+          ["earnings", "Payments & plan", "Manage payout details and review your plan"],
           ["trust", "Verification & reviews", "Build confidence with verified buyers"]
         ]},
         { label: "Account", items: [
@@ -1477,7 +1316,14 @@
     document.getElementById("dashboard-subtitle").textContent = "Add your business details to create a public store while keeping your customer profile and purchase history.";
     const root = document.getElementById("dashboard-content");
     root.innerHTML = '<div class="panel-title-row"><div><h2>Create your vendor account</h2><p>Use the same email for a separate JOVAN vendor profile. It will use your existing secure login while keeping your customer profile separate.</p></div></div><form id="vendor-setup-form" class="dashboard-form"><div class="form-grid"><label>Business / store name<input name="name" required maxlength="70" placeholder="The name customers know"></label><label>Category<select name="category" required><option value="">Choose a category</option><option>Fashion</option><option>Food &amp; Pastries</option><option>Tech</option><option>Graphic/Web Design</option><option>Beauty</option><option>Home &amp; Living</option><option>Other</option></select></label><label>Contact link (optional)<input name="contact" type="url" placeholder="https://wa.me/234…"></label><label>Brand color<input name="theme" type="color" value="#b66a3d"></label><label>Instagram handle<div class="social-field"><span aria-hidden="true">◎</span><input name="instagramHandle" maxlength="30" placeholder="@yourhandle"></div></label><label>Snapchat handle<div class="social-field"><span aria-hidden="true">◉</span><input name="snapchatHandle" maxlength="30" placeholder="yourhandle"></div></label></div><label>What do you make or sell?<textarea name="description" rows="3" required maxlength="500" placeholder="Tell customers what makes your business special."></textarea></label><button class="button button-primary">Create my vendor account <span>↗</span></button></form>';
-    document.getElementById("vendor-setup-form").addEventListener("submit", async function (event) {
+    const setupForm = document.getElementById("vendor-setup-form");
+    const artwork = document.createElement("section");
+    artwork.className = "store-artwork-editor";
+    artwork.innerHTML = '<div><h3>Add your store images</h3><p class="form-hint">Choose an optional cover photo and logo now, or add them later in Store builder. Images are resized before saving.</p></div><div class="form-grid"><label>Store cover image<input type="file" name="bannerImage" accept="image/*"><small>Wide photos look best.</small>' + filePreviewMarkup("new-store-banner-preview", "", "Store cover preview") + '</label><label>Store logo<input type="file" name="logoImage" accept="image/*"><small>Square images work best.</small>' + filePreviewMarkup("new-store-logo-preview", "", "Store logo preview") + '</label></div>';
+    setupForm.insertBefore(artwork, setupForm.querySelector('button[type="submit"], button:not([type])'));
+    bindFilePreview(setupForm.elements.bannerImage, document.getElementById("new-store-banner-preview"));
+    bindFilePreview(setupForm.elements.logoImage, document.getElementById("new-store-logo-preview"));
+    setupForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       const form = event.currentTarget;
       const submitButton = form.querySelector('button');
@@ -1540,6 +1386,11 @@
           published: true,
           createdAt: new Date().toISOString()
         };
+        const bannerFile = form.elements.bannerImage.files[0];
+        const logoFile = form.elements.logoImage.files[0];
+        if (bannerFile) store.bannerImage = await imageBlobToDataUrl(await optimizeImage(bannerFile));
+        if (logoFile) store.logoImage = await imageBlobToDataUrl(await optimizeImage(logoFile));
+        store.artworkMode = bannerFile || logoFile ? "custom" : "default";
         const stores = J.getStores();
         if (!J.write(K.stores, stores.concat([store]))) {
           J.toast("This browser could not save your store draft. Nothing was published.", true);
@@ -1601,10 +1452,7 @@
     else if (user.role === "vendor" && ["my-orders","profile","following"].indexOf(view) >= 0) renderCustomerPanel(user, view === "my-orders" ? "orders" : view, root);
     else if (user.role === "vendor") renderVendorPanel(user, view, root);
     else renderCustomerPanel(user, view, root);
-    if (user.role === "vendor" && (view === "analytics" || view === "trust")) {
-      document.dispatchEvent(new CustomEvent("jovan:dashboard-panel", { detail: { view: view, root: root } }));
-    }
-    if (user.role === "vendor" && view === "security") {
+    if (user.role === "vendor") {
       document.dispatchEvent(new CustomEvent("jovan:dashboard-panel", { detail: { view: view, root: root } }));
     }
     if (user.role === "vendor") {
@@ -1612,7 +1460,6 @@
       if (trial) {
         recordVendorTrialReminder(user, trial);
         root.prepend(createVendorTrialCard(user, trial));
-        bindVendorPlanChoices(user, root);
       }
     }
   }
@@ -1637,12 +1484,6 @@
   function formatTrialDate(timestamp) {
     return new Date(timestamp).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
   }
-  function vendorPlanName(plan) {
-    if (plan === "two_months") return "₦40,000 every 2 months";
-    if (plan === "annual") return "₦200,000 per year";
-    if (plan === "sales_share") return "10% of sales through your JOVAN store";
-    return "";
-  }
   function recordVendorTrialReminder(user, trial) {
     if (!trial.active) return;
     const now = new Date();
@@ -1653,70 +1494,17 @@
       return item.userId === user.id && item.relatedId === reminderId;
     })) return;
     const remaining = trial.daysRemaining === 1 ? "1 day remains" : trial.daysRemaining + " days remain";
-    const planText = vendorPlanName(user.vendorPlan)
-      ? " Your selected plan after the free period is " + vendorPlanName(user.vendorPlan) + "."
-      : " Choose a plan in your dashboard before the free period ends.";
-    J.addNotification(user.id, "Vendor free period: day " + trial.day + " of 12", remaining + " in your free period." + planText, "vendor-trial", { id: reminderId });
+    J.addNotification(user.id, "Store setup: day " + trial.day + " of 12", remaining + " in your setup window. Category-based commission applies from your first successful online sale; there is no monthly vendor fee.", "vendor-trial", { id: reminderId });
   }
   function createVendorTrialCard(user, trial) {
-    const plan = vendorPlanName(user.vendorPlan) ? user.vendorPlan : "";
     const status = trial.active
-      ? '<strong>' + trial.daysRemaining + ' free day' + (trial.daysRemaining === 1 ? "" : "s") + ' left</strong><span>Day ' + trial.day + ' of ' + VENDOR_TRIAL_DAYS + '</span>'
-      : '<strong>Your 12-day free period has ended</strong><span>Choose or confirm a plan to keep your store live.</span>';
-    const plans = [
-      { id: "two_months", title: "₦40,000", detail: "For each 2-month period" },
-      { id: "annual", title: "₦200,000", detail: "For 12 months; pay for 10" },
-      { id: "sales_share", title: "10% of store sales", detail: "Sales made through your JOVAN store" }
-    ];
-    const options = plans.map(function (item) {
-      const selected = plan === item.id;
-      return '<button type="button" class="vendor-plan-option' + (selected ? " is-selected" : "") + '" data-vendor-plan="' + item.id + '" aria-pressed="' + selected + '"' + (selected ? " disabled" : "") + '><strong>' + item.title + '</strong><span>' + item.detail + '</span><small>' + (selected ? "Selected plan" : "Choose this plan") + '</small></button>';
-    }).join("");
-    const planStatus = plan
-      ? "Your selected plan after the free period: <strong>" + J.escapeHtml(vendorPlanName(plan)) + "</strong>."
-      : "Select one plan for after your free period.";
+      ? '<strong>' + trial.daysRemaining + ' setup day' + (trial.daysRemaining === 1 ? "" : "s") + ' left</strong><span>Day ' + trial.day + ' of ' + VENDOR_TRIAL_DAYS + '</span>'
+      : '<strong>Your setup window is complete</strong><span>Your store can remain live without a monthly vendor subscription.</span>';
     const card = document.createElement("section");
     card.className = "vendor-trial-card";
     card.setAttribute("aria-labelledby", "vendor-trial-title");
-    card.innerHTML = '<div class="vendor-trial-heading"><div><span class="eyebrow">YOUR VENDOR PLAN</span><h2 id="vendor-trial-title">' + (trial.active ? "12 days to get your store ready." : "Your free period is complete.") + '</h2><p>Store and listings are free during the first 12 days. Started <strong>' + formatTrialDate(trial.startedAt) + '</strong> · ends <strong>' + formatTrialDate(trial.endsAt) + '</strong>.</p></div><div class="vendor-trial-countdown">' + status + '</div></div><div class="vendor-trial-track" role="progressbar" aria-label="12-day free period progress" aria-valuemin="0" aria-valuemax="12" aria-valuenow="' + Math.min(VENDOR_TRIAL_DAYS, Math.floor((trial.progress / 100) * VENDOR_TRIAL_DAYS)) + '"><span style="width:' + trial.progress.toFixed(1) + '%"></span></div><p class="vendor-trial-plan-status">' + planStatus + '</p><div class="vendor-plan-options">' + options + '</div><p class="vendor-trial-note">There is no JOVAN commission on Paystack orders during the free period. After it ends, the confirmed Free, Pro, Featured, or fixed-price plan applies; JOVAN does not auto-charge subscriptions. Commission and provider fees come from vendor payouts, not buyer prices. The tracker is a reminder, not a payment receipt. Daily reminders appear when you sign in.</p>';
+    card.innerHTML = '<div class="vendor-trial-heading"><div><span class="eyebrow">STORE SETUP</span><h2 id="vendor-trial-title">' + (trial.active ? "12 days to get your store ready." : "Your setup window is complete.") + '</h2><p>This is an onboarding reminder, not a fee-free sales period. Started <strong>' + formatTrialDate(trial.startedAt) + '</strong> · ends <strong>' + formatTrialDate(trial.endsAt) + '</strong>.</p></div><div class="vendor-trial-countdown">' + status + '</div></div><div class="vendor-trial-track" role="progressbar" aria-label="12-day store setup progress" aria-valuemin="0" aria-valuemax="12" aria-valuenow="' + Math.min(VENDOR_TRIAL_DAYS, Math.floor((trial.progress / 100) * VENDOR_TRIAL_DAYS)) + '"><span style="width:' + trial.progress.toFixed(1) + '%"></span></div><p class="vendor-trial-note">There is no monthly vendor fee. Category-based commission is deducted from each eligible, verified Paystack sale from the first order; Paystack processing fees are separate. Existing signed rate agreements remain in effect until their recorded expiry. Daily setup reminders appear when you sign in.</p>';
     return card;
-  }
-  function bindVendorPlanChoices(user, root) {
-    root.querySelectorAll("[data-vendor-plan]").forEach(function (button) {
-      button.addEventListener("click", async function () {
-        button.disabled = true;
-        try {
-          const supabase = await J.getSupabaseClient();
-          if (!supabase) throw new Error("The online account service is unavailable. Reconnect before saving your plan choice.");
-          const sessionResult = await supabase.auth.getSession();
-          if (sessionResult.error) throw sessionResult.error;
-          const authUser = sessionResult.data.session && sessionResult.data.session.user;
-          if (!authUser || authUser.id !== (user.authId || user.id)) {
-            throw new Error("Sign in to your vendor account before saving a plan choice.");
-          }
-          const plan = button.dataset.vendorPlan;
-          const updateResult = await supabase.auth.updateUser({ data: { jovan_vendor_plan: plan } });
-          if (updateResult.error) throw updateResult.error;
-          const updatedUser = Object.assign({}, user, { vendorPlan: plan });
-          const users = J.read(K.users, []);
-          const updatedUsers = (Array.isArray(users) ? users : []).map(function (item) {
-            return item.id === user.id ? Object.assign({}, item, { vendorPlan: plan }) : item;
-          });
-          if (!updatedUsers.some(function (item) { return item.id === user.id; })) updatedUsers.push(updatedUser);
-          if (!J.write(K.users, updatedUsers) || !J.write(K.session, updatedUser)) {
-            throw new Error("Your plan choice reached your online account, but this browser could not update its dashboard.");
-          }
-          await J.flush();
-          J.toast("Your plan choice was saved.");
-          const activeTab = document.querySelector(".settings-nav-button.active");
-          renderDashboardPanel(activeTab && activeTab.dataset.dash || "overview");
-        } catch (error) {
-          console.error("Could not save the vendor plan choice:", error.message);
-          J.toast("Could not save your plan choice: " + error.message, true);
-          button.disabled = false;
-        }
-      });
-    });
   }
   function bindDashboardSwitches(root) {
     root.querySelectorAll("[data-switch]").forEach(function (button) {
@@ -1732,7 +1520,6 @@
       { label: "Tell customers what you do", detail: "Add a clear store description.", done: !!String(store.description || "").trim(), tab: "store" },
       { label: "Add your first listing", detail: "Products and services make your store discoverable.", done: !!(store.products || []).length, tab: "catalog" },
       { label: "Add a visual signature", detail: "Upload a cover or logo in Store builder.", done: !!(store.bannerImage || store.logoImage), tab: "store" },
-      { label: "Set up checkout details", detail: "Add bank transfer details for customer checkout.", done: !!(store.bankName && store.accountName && store.accountNumber), tab: "store" },
       { label: "Shape your storefront with AI", detail: "Draft a design, then publish it to this store.", done: !!(store.siteDesign || store.siteConcept), href: "ai-studio.html" }
     ];
     const complete = tasks.filter(function (task) { return task.done; }).length;
@@ -1763,22 +1550,22 @@
       },
       body: body ? JSON.stringify(body) : undefined
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Payment service could not complete the request.");
-    return result;
+    return window.JovanApi.readResponse(response, "Payment");
   }
   function renderVendorEarnings(user, root) {
-    root.innerHTML = '<div class="panel-title-row"><div><h2>Earnings &amp; plan</h2><p>Verified Paystack sales, commission, and vendor payouts.</p></div><a class="button button-outline" href="pricing.html">Review plans ↗</a></div><p role="status">Loading your secure payment summary…</p>';
+    root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div><p role="status">Loading your secure payment details…</p>';
     paymentApiRequest("payouts").then(function (data) {
       if (!root.isConnected || !document.querySelector('[data-dash="earnings"].active')) return;
-      const metrics = data.metrics || {};
-      const plan = String(data.plan || "free");
-      const rate = Number(data.commission_rate_bps || 0) / 100;
-      const commissionHint = data.trial_active
-        ? "No JOVAN commission during the 12-day free period, ending " + new Date(data.trial_ends_at).toLocaleDateString() + "."
-        : data.fixed_plan_active
-          ? "Your confirmed fixed-price plan is active; no transaction commission applies until " + new Date(data.plan_expires_at).toLocaleDateString() + "."
-          : "Commission rate: " + rate + "% on completed Paystack sales.";
+      const rates = Array.isArray(data.commission_rates) ? data.commission_rates : [];
+      const rateValues = rates.map(function (item) { return Number(item.basis_points); }).filter(function (value) {
+        return Number.isInteger(value) && value >= 0;
+      });
+      const rateRange = rateValues.length
+        ? (Math.min.apply(Math, rateValues) / 100) + "%–" + (Math.max.apply(Math, rateValues) / 100) + "%"
+        : "category-based rates";
+      const commissionHint = data.fixed_plan_active
+        ? "Your confirmed legacy rate agreement has no order commission until " + new Date(data.plan_expires_at).toLocaleDateString() + "."
+        : "Category rates of " + rateRange + " apply from the first successful Paystack sale. The 12-day setup window does not waive commission.";
       const account = data.account;
       const payouts = Array.isArray(data.payouts) ? data.payouts : [];
       const banks = Array.isArray(data.banks) ? data.banks : [];
@@ -1788,15 +1575,13 @@
       const payoutRows = payouts.length ? payouts.map(function (payout) {
         return '<div class="payment-payout-row"><span><strong>' + J.escapeHtml(J.formatMoney(Number(payout.amount_kobo) / 100, "NGN")) + '</strong><small>' + new Date(payout.created_at).toLocaleDateString() + ' · ' + J.escapeHtml(String(payout.reference || "").slice(0, 18)) + '</small></span><span><strong>' + J.escapeHtml(String(payout.status || "processing")) + '</strong><small>Commission ' + J.escapeHtml(J.formatMoney(Number(payout.commission_kobo) / 100, "NGN")) + ' · Payment processing ' + J.escapeHtml(J.formatMoney(Number(payout.provider_fee_kobo) / 100, "NGN")) + '</small>' + (payout.failure_reason ? '<small>' + J.escapeHtml(payout.failure_reason) + '</small>' : '') + '</span></div>';
       }).join("") : '<p class="form-hint">Payouts appear after a paid order is delivered and released.</p>';
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Earnings &amp; plan</h2><p>Verified Paystack sales, commission, and vendor payouts.</p></div><a class="button button-outline" href="pricing.html">Review plans ↗</a></div>' +
-        '<section class="dashboard-stat-grid"><article class="dashboard-stat"><span>THIS MONTH</span><strong>' + J.escapeHtml(J.formatMoney(Number(metrics.month_gross_kobo || 0) / 100, "NGN")) + '</strong><small>' + Number(metrics.month_orders || 0) + ' paid orders</small></article><article class="dashboard-stat"><span>TOTAL PAID ORDERS</span><strong>' + Number(metrics.paid_orders || 0) + '</strong><small>' + J.escapeHtml(J.formatMoney(Number(metrics.gross_kobo || 0) / 100, "NGN")) + ' gross sales</small></article><article class="dashboard-stat"><span>JOVAN COMMISSION</span><strong>' + J.escapeHtml(J.formatMoney(Number(metrics.month_commission_kobo || 0) / 100, "NGN")) + '</strong><small>Current plan rate: ' + rate + '%</small></article></section>' +
-        '<section class="dashboard-subpanel earnings-value-card"><span class="eyebrow">VALUE DELIVERED THIS MONTH</span><h3>JOVAN recorded ' + Number(metrics.month_orders || 0) + ' paid order' + (Number(metrics.month_orders || 0) === 1 ? "" : "s") + ' worth ' + J.escapeHtml(J.formatMoney(Number(metrics.month_gross_kobo || 0) / 100, "NGN")) + ' this month.</h3><p>Buyers pay the listed price with no JOVAN surcharge. The vendor payout reflects your plan commission and the Paystack processing fee.</p></section>' +
-        '<section class="dashboard-subpanel earnings-plan-card"><div><span class="eyebrow">PLAN STATUS</span><h3>' + J.escapeHtml(plan.charAt(0).toUpperCase() + plan.slice(1)) + '</h3><p>' + J.escapeHtml(commissionHint) + ' Pro and Featured access must be assigned by JOVAN until paid plan checkout is introduced.</p></div><a class="button button-primary" href="pricing.html">Review pricing ↗</a></section>' +
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div>' +
+        '<section class="dashboard-subpanel earnings-plan-card"><div><span class="eyebrow">VENDOR FEES</span><h3>No monthly subscription</h3><p>' + J.escapeHtml(commissionHint) + ' Paystack processing fees are separate. Signed agreements remain in effect until their recorded expiry.</p></div><a class="button button-primary" href="pricing.html#commission-rates">View category rates ↗</a></section>' +
         '<section class="dashboard-subpanel"><h3>Verified payout account</h3>' +
         (account ? '<p>' + J.escapeHtml(account.account_name) + ' · ' + J.escapeHtml(account.bank_name) + ' · •••• ' + J.escapeHtml(account.last_four) + '</p>' : '<p class="form-hint">Add a Nigerian account. Paystack will verify the name before JOVAN can send payouts.</p>') +
         '<form id="payment-bank-form" class="payment-bank-form"><label>Bank<select name="bank_code" required><option value="">Choose a bank</option>' + bankOptions + '</select></label><label>10-digit account number<input name="account_number" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" required></label><button class="button button-primary" type="submit">Verify &amp; save payout account</button></form><p id="payment-bank-notice" role="status"></p></section>' +
         '<section class="dashboard-subpanel"><h3>Payout history</h3><div class="payment-payout-table">' + payoutRows + '</div></section>' +
-        '<section class="dashboard-subpanel"><h3>About online earnings</h3><p class="form-hint">These figures include Paystack orders only. Direct bank-transfer fallback orders are paid to vendors and are not verified or included. JOVAN is not a licensed escrow service; payout timing depends on Paystack account approval, bank settlement, and applicable law.</p></section>';
+        '<section class="dashboard-subpanel"><h3>About online payments</h3><p class="form-hint">JOVAN orders use verified Paystack checkout. Commission is calculated for each paid order and deducted from the vendor payout. JOVAN is not a licensed escrow service; payout timing depends on Paystack account approval, bank settlement, and applicable law.</p></section>';
       const form = root.querySelector("#payment-bank-form");
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -1821,7 +1606,7 @@
       });
     }).catch(function (error) {
       if (!root.isConnected || !document.querySelector('[data-dash="earnings"].active')) return;
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Earnings &amp; plan</h2><p>Online payment reports are private to your vendor account.</p></div></div><div class="empty-state" role="status"><strong>Payment reporting is not available.</strong>' + J.escapeHtml(error.message) + '<p>Online payments remain disabled until Paystack and Supabase setup is complete. Existing direct transfers are not tracked here.</p></div>';
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Online payment details are private to your vendor account.</p></div></div><div class="empty-state" role="status"><strong>Payout information is not available.</strong>' + J.escapeHtml(error.message) + '<p>Verified Paystack orders and payouts remain unavailable until payment and Supabase setup is complete.</p></div>';
     });
   }
   function paymentOrderName(order) {
@@ -1942,10 +1727,7 @@
     if (view === "earnings") {
       renderVendorEarnings(user, root);
     } else if (view === "overview") {
-      const pending = orders.filter(function (order) { return order.status === "Pending"; }).length;
-      const listingCount = (store.products || []).length + (store.portfolio || []).length;
-      const broadcastCount = J.read(K.broadcasts, []).filter(function (item) { return item.ownerId === accountId; }).length;
-      root.innerHTML = '<section class="vendor-store-spotlight" style="--store-tone:' + safeThemeColor(store.theme) + '"><div class="spotlight-copy"><span class="spotlight-kicker"><i></i> YOUR STORE IS LIVE ON JOVAN</span><h2>' + J.escapeHtml(store.name) + '</h2><p>' + J.escapeHtml(store.description || "Your public storefront is ready for its next chapter.") + '</p><div class="spotlight-actions"><a class="button button-light" href="/stores/' + encodeURIComponent(store.id) + '">Visit public store <span>↗</span></a><button type="button" class="button button-outline" data-switch="store">Edit storefront</button><button type="button" class="button button-outline" data-share-store>Share store</button><button type="button" class="button button-outline" data-copy-store>Copy store link</button></div></div><span class="spotlight-sigil" aria-hidden="true">✳</span></section><div class="dashboard-stat-grid"><article class="dashboard-stat"><span>PRODUCTS &amp; WORK</span><strong>' + listingCount + '</strong><small>Published in your store</small></article><article class="dashboard-stat"><span>PRIVATE ORDERS</span><strong>' + orders.length + '</strong><small>' + pending + ' waiting for your attention</small></article><article class="dashboard-stat"><span>LIVE UPDATES</span><strong>' + broadcastCount + '</strong><small>Broadcasts shared with followers</small></article></div><section class="dashboard-quick-section"><div class="panel-title-row"><div><span class="eyebrow">KEEP YOUR MOMENTUM</span><h2>Your next move</h2><p>Jump straight into the work that grows your store.</p></div></div><div class="dashboard-quick-grid"><button type="button" class="dashboard-quick-card" data-switch="catalog"><span class="quick-card-icon">＋</span><strong>Add a product or service</strong><small>Keep your storefront fresh and shoppable.</small><b>Open your catalog ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="broadcasts"><span class="quick-card-icon">✳</span><strong>Tell your story</strong><small>Share a new arrival, offer, or business update.</small><b>Publish a broadcast ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="orders"><span class="quick-card-icon">↗</span><strong>Manage customer orders</strong><small>Review private order details and update progress.</small><b>Open your inbox ↗</b></button></div></section>';
+      root.innerHTML = '<section class="vendor-store-spotlight" style="--store-tone:' + safeThemeColor(store.theme) + '"><div class="spotlight-copy"><span class="spotlight-kicker"><i></i> YOUR STORE IS LIVE ON JOVAN</span><h2>' + J.escapeHtml(store.name) + '</h2><p>' + J.escapeHtml(store.description || "Your public storefront is ready for its next chapter.") + '</p><div class="spotlight-actions"><a class="button button-light" href="/stores/' + encodeURIComponent(store.id) + '">Visit public store <span>↗</span></a><button type="button" class="button button-outline" data-switch="store">Edit storefront</button><button type="button" class="button button-outline" data-share-store>Share store</button><button type="button" class="button button-outline" data-copy-store>Copy store link</button></div></div><span class="spotlight-sigil" aria-hidden="true">✳</span></section><section class="dashboard-quick-section"><div class="panel-title-row"><div><span class="eyebrow">KEEP YOUR MOMENTUM</span><h2>Your next move</h2><p>Jump straight into the work that grows your store.</p></div></div><div class="dashboard-quick-grid"><button type="button" class="dashboard-quick-card" data-switch="catalog"><span class="quick-card-icon">＋</span><strong>Add a product or service</strong><small>Keep your storefront fresh and shoppable.</small><b>Open your catalog ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="broadcasts"><span class="quick-card-icon">✳</span><strong>Tell your story</strong><small>Share a new arrival, offer, or business update.</small><b>Publish a broadcast ↗</b></button><button type="button" class="dashboard-quick-card" data-switch="orders"><span class="quick-card-icon">↗</span><strong>Manage customer orders</strong><small>Review private order details and update progress.</small><b>Open your inbox ↗</b></button></div></section>';
       const storeUrl = new URL("/stores/" + encodeURIComponent(store.id), location.origin).href;
       const copyStoreButton = root.querySelector("[data-copy-store]");
       copyStoreButton.addEventListener("click", async function () {
@@ -2110,16 +1892,12 @@
           button.disabled = false;
         }
       });
-      const paymentSettings = document.createElement("section");
-      paymentSettings.className = "store-artwork-editor";
-      paymentSettings.innerHTML = '<div><h3>Direct bank-transfer details</h3><p class="form-hint">Customers see these details after creating an order. Confirm payment directly with each customer before preparing or sending their order.</p></div><div class="form-grid"><label>Bank name<input name="bankName" autocomplete="off" value="' + J.escapeHtml(store.bankName || "") + '" placeholder="Your bank"></label><label>Account name<input name="accountName" autocomplete="off" value="' + J.escapeHtml(store.accountName || "") + '" placeholder="Name on the account"></label><label>Account number<input name="accountNumber" inputmode="numeric" autocomplete="off" maxlength="20" value="' + J.escapeHtml(store.accountNumber || "") + '" placeholder="Bank account number"></label></div>';
       const socialSettings = document.createElement("section");
       socialSettings.className = "store-artwork-editor";
       socialSettings.innerHTML = '<div><h3>Social handles</h3><p class="form-hint">Add your Instagram and Snapchat handles. JOVAN shows branded buttons on your public store.</p></div><div class="form-grid"><label><span class="social-label"><span class="social-logo instagram-logo" aria-hidden="true">◎</span>Instagram handle</span><input name="instagramHandle" maxlength="30" value="' + J.escapeHtml(store.instagramHandle || "") + '" placeholder="@yourhandle"></label><label><span class="social-label"><span class="social-logo snapchat-logo" aria-hidden="true">◉</span>Snapchat handle</span><input name="snapchatHandle" maxlength="30" value="' + J.escapeHtml(store.snapchatHandle || "") + '" placeholder="yourhandle"></label></div>';
       const storeSubmit = storeForm.querySelector("button");
       if (storeSubmit) {
         storeForm.insertBefore(socialSettings, storeSubmit);
-        storeForm.insertBefore(paymentSettings, storeSubmit);
       }
       const imageFields = document.getElementById("store-image-fields");
       const artworkPicker = storeForm.elements.artworkMode;
@@ -2141,9 +1919,6 @@
           if (bannerFile) bannerImage = await saveStoreImage(await optimizeImage(bannerFile), currentUser, store, "cover");
           if (logoFile) logoImage = await saveStoreImage(await optimizeImage(logoFile), currentUser, store, "logo");
           if (mode === "custom" && !bannerImage && !logoImage) { J.toast("Upload a cover image or logo, or choose JOVAN default artwork.", true); return; }
-          const bankName = String(data.get("bankName") || "").trim();
-          const accountName = String(data.get("accountName") || "").trim();
-          const accountNumber = String(data.get("accountNumber") || "").replace(/\D/g, "");
           const instagramHandle = normalizeSocialHandle(data.get("instagramHandle"), "instagram");
           const snapchatHandle = normalizeSocialHandle(data.get("snapchatHandle"), "snapchat");
           if (String(data.get("instagramHandle") || "").trim() && !instagramHandle) {
@@ -2154,12 +1929,7 @@
             J.toast("Enter a valid Snapchat handle or profile URL.", true);
             return;
           }
-          const hasPaymentDetails = !!(bankName || accountName || accountNumber);
-          if (hasPaymentDetails && (!bankName || !accountName || !/^\d{6,20}$/.test(accountNumber))) {
-            J.toast("Enter the bank name, account name, and a valid account number, or leave all three blank.", true);
-            return;
-          }
-          const changes = { name: String(data.get("name")).trim(), category: String(data.get("category")), theme: String(data.get("theme")), contact: String(data.get("contact")).trim(), description: String(data.get("description")).trim(), policies: String(data.get("policies")).trim(), artworkMode: mode, bannerImage: bannerImage, logoImage: logoImage, bankName: bankName, accountName: accountName, accountNumber: accountNumber, instagramHandle: instagramHandle, snapchatHandle: snapchatHandle };
+          const changes = { name: String(data.get("name")).trim(), category: String(data.get("category")), theme: String(data.get("theme")), contact: String(data.get("contact")).trim(), description: String(data.get("description")).trim(), policies: String(data.get("policies")).trim(), artworkMode: mode, bannerImage: bannerImage, logoImage: logoImage, instagramHandle: instagramHandle, snapchatHandle: snapchatHandle };
           await saveStore(store, changes, "Store updated!", "store");
         } catch (error) {
           console.error("Could not save store profile and images:", error);
@@ -2169,17 +1939,21 @@
         }
       });
     } else if (view === "catalog") {
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label><label>Product image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"></label></div><label>Upload a product image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="product-image-preview" class="image-upload-preview hidden" alt="Product image preview"></label><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { return '<div class="broadcast-row"><span>' + (safeImageUrl(product.image) ? '<img class="catalog-product-thumb" src="' + J.escapeHtml(safeImageUrl(product.image)) + '" alt="' + J.escapeHtml(product.name) + '">' : "") + '<span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + (product.stock != null ? " · Stock " + product.stock : "") + '</small></span></span><span><button class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
+      const commissionCategoryOptions = COMMISSION_RATES.categories.map(function (category) {
+        return '<option value="' + category.id + '"' + (category.id === "others" ? " selected" : "") + '>' +
+          J.escapeHtml(category.name) + " · " + (category.basisPoints / 100) + "%</option>";
+      }).join("");
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Commission category<select name="commissionCategory" required>' + commissionCategoryOptions + '</select><small>Applies to each eligible, verified online product sale. Older listings default to Others until edited.</small></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label><label>Product image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"></label></div><label>Upload a product image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="product-image-preview" class="image-upload-preview hidden" alt="Product image preview"></label><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { const category = COMMISSION_RATES.resolve(product.commissionCategory) || COMMISSION_RATES.fallback; return '<div class="broadcast-row"><span>' + (safeImageUrl(product.image) ? '<img class="catalog-product-thumb" src="' + J.escapeHtml(safeImageUrl(product.image)) + '" alt="' + J.escapeHtml(product.name) + '">' : "") + '<span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + ' · ' + J.escapeHtml(category.name) + ' fee ' + (category.basisPoints / 100) + '%' + (product.stock != null ? " · Stock " + product.stock : "") + '</small></span></span><span><button class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
       const productForm = document.getElementById("product-form");
       const catalogTools = document.createElement("section");
       catalogTools.className = "dashboard-subpanel catalog-transfer-actions";
-      catalogTools.innerHTML = '<h3>Bulk catalog tools</h3><p class="form-hint">Import or export up to 500 product rows using a CSV file. The expected columns are name, kind, price, currency, stock, image, and description.</p><div class="form-actions"><button class="button button-outline" id="export-products-csv" type="button">Export products CSV</button><label class="button button-outline" for="import-products-csv">Choose product CSV</label><input id="import-products-csv" type="file" accept=".csv,text/csv" class="visually-hidden"><button class="button button-primary" id="import-products-button" type="button" disabled>Import products</button></div>';
+      catalogTools.innerHTML = '<h3>Bulk catalog tools</h3><p class="form-hint">Import or export up to 500 product rows using a CSV file. The expected columns are name, kind, price, currency, stock, image, description, and commissionCategory. Older CSV files default to Others.</p><div class="form-actions"><button class="button button-outline" id="export-products-csv" type="button">Export products CSV</button><label class="button button-outline" for="import-products-csv">Choose product CSV</label><input id="import-products-csv" type="file" accept=".csv,text/csv" class="visually-hidden"><button class="button button-primary" id="import-products-button" type="button" disabled>Import products</button></div>';
       productForm.insertAdjacentElement("beforebegin", catalogTools);
       const importFile = catalogTools.querySelector("#import-products-csv");
       const importButton = catalogTools.querySelector("#import-products-button");
       importFile.addEventListener("change", function () { importButton.disabled = !importFile.files.length; });
       catalogTools.querySelector("#export-products-csv").addEventListener("click", function () {
-        const columns = ["name", "kind", "price", "currency", "stock", "image", "description"];
+        const columns = ["name", "kind", "price", "currency", "stock", "image", "description", "commissionCategory"];
         const lines = [columns.map(csvCell).join(",")].concat((store.products || []).map(function (product) {
           return columns.map(function (column) { return csvCell(product[column]); }).join(",");
         }));
@@ -2213,10 +1987,12 @@
             const stock = stockValue === "" ? null : Number(stockValue);
             const imageText = field(row, "image");
             const image = safeImageUrl(imageText);
+            const categoryValue = field(row, "commissionCategory") || "others";
+            const category = COMMISSION_RATES.resolve(categoryValue);
             if (!name || name.length > 120 || !["product", "service"].includes(kind) ||
                 !Number.isFinite(price) || price < 0 || !["NGN", "USD"].includes(currency) ||
                 (stock !== null && (!Number.isInteger(stock) || stock < 0)) ||
-                (imageText && !image)) {
+                (imageText && !image) || !category) {
               throw new Error("CSV row " + (index + 2) + " has invalid product data.");
             }
             return {
@@ -2228,6 +2004,7 @@
               stock: stock,
               image: image,
               description: field(row, "description").slice(0, 1000),
+              commissionCategory: category.id,
             };
           });
           await saveStore(store, { products: (store.products || []).concat(imported) }, imported.length + " products imported.");
@@ -2256,11 +2033,42 @@
           J.toast(error.message, true);
           return;
         }
-        const product = { id: productId, name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null, image: image };
+        const product = { id: productId, name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null, image: image, commissionCategory: String(data.get("commissionCategory") || "others") };
         try { await saveStore(store, { products: (store.products || []).concat([product]) }, "Listing added to your store."); }
         catch (error) { J.toast("Could not save your listing: " + error.message, true); }
       });
-      root.querySelectorAll("[data-edit-product]").forEach(function (button) { button.addEventListener("click", function () { const product = store.products.find(function (item) { return item.id === button.dataset.editProduct; }); if (!product) return; const name = window.prompt("Listing name", product.name); if (name === null) return; const priceText = window.prompt("Price in " + (product.currency || "NGN"), String(product.price)); if (priceText === null) return; const price = Number(priceText); if (!Number.isFinite(price) || price < 0) { J.toast("Enter a valid non-negative price.", true); return; } const stockText = window.prompt("Stock quantity (leave blank for made to order)", product.stock == null ? "" : String(product.stock)); if (stockText === null) return; const stock = stockText.trim() === "" ? null : Number(stockText); if (stock !== null && (!Number.isInteger(stock) || stock < 0)) { J.toast("Enter a valid non-negative stock quantity.", true); return; } const products = store.products.map(function (item) { return item.id === product.id ? Object.assign({}, item, { name: name.trim(), price: price, stock: stock }) : item; }); saveStore(store, { products: products }, "Listing updated.").catch(function (error) { J.toast("Could not save your listing: " + error.message, true); }); }); });
+      root.querySelectorAll("[data-edit-product]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          const product = store.products.find(function (item) { return item.id === button.dataset.editProduct; });
+          if (!product) return;
+          const name = window.prompt("Listing name", product.name);
+          if (name === null) return;
+          const priceText = window.prompt("Price in " + (product.currency || "NGN"), String(product.price));
+          if (priceText === null) return;
+          const price = Number(priceText);
+          if (!Number.isFinite(price) || price < 0) { J.toast("Enter a valid non-negative price.", true); return; }
+          const currentCategory = COMMISSION_RATES.resolve(product.commissionCategory) || COMMISSION_RATES.fallback;
+          const choices = COMMISSION_RATES.categories.map(function (category) {
+            return category.name + " (" + category.basisPoints / 100 + "%)";
+          }).join(", ");
+          const categoryValue = window.prompt("Commission category. Choose a name from: " + choices, currentCategory.name);
+          if (categoryValue === null) return;
+          const category = COMMISSION_RATES.resolve(categoryValue);
+          if (!category) { J.toast("Choose a valid commission category name from the list.", true); return; }
+          const stockText = window.prompt("Stock quantity (leave blank for made to order)", product.stock == null ? "" : String(product.stock));
+          if (stockText === null) return;
+          const stock = stockText.trim() === "" ? null : Number(stockText);
+          if (stock !== null && (!Number.isInteger(stock) || stock < 0)) { J.toast("Enter a valid non-negative stock quantity.", true); return; }
+          const products = store.products.map(function (item) {
+            return item.id === product.id ? Object.assign({}, item, {
+              name: name.trim(), price: price, stock: stock, commissionCategory: category.id
+            }) : item;
+          });
+          saveStore(store, { products: products }, "Listing updated.").catch(function (error) {
+            J.toast("Could not save your listing: " + error.message, true);
+          });
+        });
+      });
       root.querySelectorAll("[data-remove-product]").forEach(function (button) { button.addEventListener("click", function () { saveStore(store, { products: store.products.filter(function (item) { return item.id !== button.dataset.removeProduct; }) }, "Listing removed.").catch(function (error) { J.toast("Could not remove the listing: " + error.message, true); }); }); });
     } else if (view === "promotions") {
       const promotions = store.promotions || [];
@@ -2379,7 +2187,7 @@
       throw new Error("Only the signed-in store owner can delete this store.");
     }
     if (storeRetirementSupported === false) throw new Error(STORE_RETIREMENT_SETUP_ERROR);
-    if (!window.confirm("Delete your public store and checkout details? This cannot be undone. Past orders and inquiries will remain.")) return;
+    if (!window.confirm("Delete your public store and its legacy private payment details? This cannot be undone. Past orders and inquiries will remain.")) return;
     const existingResult = await supabase.from("jovan_public_stores")
       .select("store_id,owner_id,deleted_at")
       .eq("store_id", store.id)
@@ -2473,15 +2281,10 @@
     await J.flush();
     const updatedStore = stores.find(function (item) { return item.id === store.id && item.ownerId === store.ownerId; });
     if (!updatedStore) { J.toast("Your store could not be found while saving.", true); return false; }
-    const syncPaymentDetails = ["bankName", "accountName", "accountNumber", "vendorEmail"].some(function (key) {
-      return Object.prototype.hasOwnProperty.call(changes, key);
-    });
-    try { await publishSharedStore(updatedStore, null, { syncPaymentDetails: syncPaymentDetails }); }
+    try { await publishSharedStore(updatedStore); }
     catch (error) {
       console.error("Could not sync the vendor store:", error.message);
-      J.toast(error.paymentDetailsSync
-        ? error.message
-        : "Store changes were saved in this browser, but Supabase sync needs attention: " + error.message, true);
+      J.toast("Store changes were saved in this browser, but Supabase sync needs attention: " + error.message, true);
       renderDashboardPanel(view || "catalog");
       return false;
     }
@@ -2489,16 +2292,22 @@
     renderDashboardPanel(view || "catalog");
     return true;
   }
-  J.updateOwnedStore = async function (changes, message, view) {
+  J.updateOwnedStore = async function (changes, message, view, requestedStoreId) {
     await J.whenReady();
     const user = J.currentUser();
     if (!user || user.role !== "vendor") throw new Error("Sign in with a vendor account to edit this storefront.");
     const accountId = user.authId || user.id;
-    let store = J.getStores().find(function (item) { return item.ownerId === accountId; });
+    const ownedStores = J.getStores().filter(function (item) { return item.ownerId === accountId; });
+    const store = requestedStoreId
+      ? ownedStores.find(function (item) { return item.id === requestedStoreId; })
+      : ownedStores[0];
+    if (requestedStoreId && !store) {
+      throw new Error("That storefront could not be found in your vendor account.");
+    }
     if (!store) {
       const design = changes.siteDesign && typeof changes.siteDesign === "object" ? changes.siteDesign : {};
       const timestamp = new Date().toISOString();
-      store = {
+      const newStore = {
         id: createStoreId(user.id),
         ownerId: accountId,
         name: String(user.businessName || (user.name ? user.name + "'s Store" : "My JOVAN Store")).trim().slice(0, 70),
@@ -2510,10 +2319,11 @@
         published: true,
         createdAt: timestamp,
       };
-      if (!J.write(K.stores, J.getStores().concat([store]))) {
+      if (!J.write(K.stores, J.getStores().concat([newStore]))) {
         throw new Error("Could not create your vendor storefront in this browser.");
       }
       await J.flush();
+      return saveStore(newStore, changes, message, view || "store");
     }
     return saveStore(store, changes, message, view || "store");
   };

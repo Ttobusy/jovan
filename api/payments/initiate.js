@@ -17,7 +17,7 @@ const {
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Use POST to start payment." });
   if (!originAllowed(req)) return send(res, 403, { error: "This site is not allowed to start checkout." });
-  if (!paymentsEnabled()) return send(res, 503, { error: "Online payment is not enabled yet. Use the clearly labeled bank-transfer fallback or try again later." });
+  if (!paymentsEnabled()) return send(res, 503, { error: "Verified Paystack checkout is not enabled yet. JOVAN orders cannot be placed until online payments are available." });
 
   let order;
   let checkoutInitializationStarted = false;

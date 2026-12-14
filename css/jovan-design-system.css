@@ -16,14 +16,14 @@
   --jovan-focus: #236d88;
   --jovan-display: "Fraunces", Georgia, serif;
   --jovan-body: "DM Sans", Arial, sans-serif;
-  --jovan-space-1: 4px;
-  --jovan-space-2: 8px;
-  --jovan-space-3: 16px;
-  --jovan-space-4: 24px;
-  --jovan-space-5: 32px;
+  --jovan-space-1: 8px;
+  --jovan-space-2: 16px;
+  --jovan-space-3: 24px;
+  --jovan-space-4: 32px;
+  --jovan-space-5: 40px;
   --jovan-space-6: 48px;
   --jovan-space-7: 64px;
-  --jovan-radius-sm: 5px;
+  --jovan-radius-sm: 6px;
   --jovan-radius-md: 12px;
   --jovan-radius-lg: 20px;
   --jovan-radius-pill: 999px;
@@ -352,8 +352,8 @@ html { scroll-behavior: smooth; }
     color var(--jovan-motion-fast) var(--jovan-ease-standard),
     box-shadow var(--jovan-motion-fast) var(--jovan-ease-standard);
 }
-.jds-button:hover { transform: translateY(-2px); box-shadow: var(--jovan-shadow-1); }
-.jds-button:active { transform: translateY(0); }
+.jds-button:hover { box-shadow: var(--jovan-shadow-1); }
+.jds-button:active { transform: none; }
 .jds-button-primary { background: var(--jovan-accent); color: #fffaf4; }
 .jds-button-primary:hover { background: var(--jovan-accent-hover); }
 .jds-button-secondary { border-color: var(--jovan-line); background: var(--jovan-surface); }
@@ -403,7 +403,7 @@ html { scroll-behavior: smooth; }
     box-shadow var(--jovan-motion-base) var(--jovan-ease-standard),
     border-color var(--jovan-motion-base);
 }
-.jds-card:hover { transform: translateY(-4px); border-color: var(--jovan-accent);
+.jds-card:hover { border-color: var(--jovan-accent);
 border-color: color-mix(in srgb, var(--jovan-accent) 35%, var(--jovan-line)); box-shadow: var(--jovan-shadow-2); }
 .jds-card-media {
   display: grid;

@@ -91,7 +91,7 @@ begin
    where plan.vendor_id = p_vendor_id
      and (plan.expires_at is null or plan.expires_at > now());
   v_tier := coalesce(v_tier, 'free');
-  v_limit := case v_tier when 'pro' then 50 when 'featured' then null else 3 end;
+  v_limit := case v_tier when 'pro' then 50 when 'featured' then 150 else 3 end;
 
   select count(*) filter (where event.status in ('reserved', 'completed')),
          coalesce(sum(event.input_tokens) filter (where event.status = 'completed'), 0),
@@ -148,7 +148,7 @@ begin
    where plan.vendor_id = p_vendor_id
      and (plan.expires_at is null or plan.expires_at > now());
   v_tier := coalesce(v_tier, 'free');
-  v_limit := case v_tier when 'pro' then 50 when 'featured' then null else 3 end;
+  v_limit := case v_tier when 'pro' then 50 when 'featured' then 150 else 3 end;
 
   select count(*) into v_used
     from public.jovan_ai_studio_events event

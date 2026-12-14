@@ -2,6 +2,8 @@
 
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const test = require("node:test");
 const {
   normalizeRequestedItems,
@@ -38,6 +40,27 @@ test("allows only HTTPS checkout URLs on Paystack domains", function () {
   assert.equal(safePaystackCheckoutUrl("https://evilpaystack.com/abc"), false);
   assert.equal(safePaystackCheckoutUrl("http://checkout.paystack.com/abc"), false);
   assert.equal(safePaystackCheckoutUrl("javascript:alert(1)"), false);
+});
+
+test("retires unverified direct-transfer checkout and confirmation paths", function () {
+  function read(relativePath) {
+    return fs.readFileSync(path.join(__dirname, "..", relativePath), "utf8");
+  }
+
+  const cartHtml = read("cart.html");
+  const cartJs = read("js/cart.js");
+  const storeJs = read("js/store.js");
+  const transferJs = read("js/transfer.js");
+  const verificationJs = read("js/verification.js");
+  const legacyCheckoutFunction = read("supabase/functions/jovan-checkout-payment/index.ts");
+
+  assert.doesNotMatch(cartHtml, /cart-manual-transfer/);
+  assert.doesNotMatch(cartJs, /createBankTransferOrders|checkoutByManualTransfer|insertSupabaseOrders/);
+  assert.doesNotMatch(storeJs, /storePaymentDetails|Awaiting bank transfer/);
+  assert.doesNotMatch(transferJs, /vendorAccountNumber|copy-all-transfer/);
+  assert.doesNotMatch(verificationJs, /verificationDetails|transferReference/);
+  assert.match(legacyCheckoutFunction, /status:\s*410/);
+  assert.doesNotMatch(legacyCheckoutFunction, /jovan_store_payment_details/);
 });
 
 test("claims webhook events once and distinguishes processed from in-flight duplicates", async function () {

@@ -1,6 +1,6 @@
 # JOVAN analytics: how the numbers work
 
-All stored financial amounts use integer kobo. The dashboard formats them as NGN. Date boundaries and chart groupings use `Africa/Lagos`.
+All stored financial amounts use integer kobo. The dashboard formats them as NGN. Date boundaries and chart groupings use Nigeria local time via the canonical IANA zone `Africa/Lagos`.
 
 ## Included records and limits
 
@@ -24,22 +24,22 @@ Missing purchase cost snapshots are not treated as zero: gross profit and net pr
 
 ## Worked ten-order example
 
-Each row is one verified paid order for one product. Order 1 has a ₦1,000 discount; order 2 has a ₦2,000 partial refund. Every order has ₦3,000 COGS, ₦1,000 initial commission, ₦100 gateway fee, and ₦200 vendor-paid delivery. The second order's commission is reduced by the refunded share.
+Each row is one verified paid order for one product in the Others category (16%). Order 1 has a ₦1,000 discount; order 2 has a ₦2,000 partial refund. Every order has ₦3,000 COGS, a ₦1,600 initial commission, ₦100 gateway fee, and ₦200 vendor-paid delivery. The second order's commission is reduced by the refunded share to ₦1,280.
 
 | Order | Item sales | Discount | Refund | COGS | Commission after refund | Gateway fee | Vendor delivery | Product profit |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | ₦10,000 | ₦1,000 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦4,700 |
-| 2 | ₦10,000 | ₦0 | ₦2,000 | ₦3,000 | ₦800 | ₦100 | ₦200 | ₦3,900 |
-| 3 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 4 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 5 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 6 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 7 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 8 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 9 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
-| 10 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,000 | ₦100 | ₦200 | ₦5,700 |
+| 1 | ₦10,000 | ₦1,000 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦4,100 |
+| 2 | ₦10,000 | ₦0 | ₦2,000 | ₦3,000 | ₦1,280 | ₦100 | ₦200 | ₦3,420 |
+| 3 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 4 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 5 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 6 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 7 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 8 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 9 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
+| 10 | ₦10,000 | ₦0 | ₦0 | ₦3,000 | ₦1,600 | ₦100 | ₦200 | ₦5,100 |
 
-Expected totals: gross sales ₦100,000; net revenue ₦97,000; COGS ₦30,000; gross profit ₦67,000; commission after refund ₦9,800; provider fees ₦1,000; delivery ₦2,000; vendor expenses ₦800; net profit ₦53,400; gross margin 69.07%; 10 orders; average order value ₦10,000. The example is mirrored in `tests/analytics.test.js`.
+Expected totals: gross sales ₦100,000; net revenue ₦97,000; COGS ₦30,000; gross profit ₦67,000; commission after refund ₦15,680; provider fees ₦1,000; delivery ₦2,000; vendor expenses ₦800; net profit ₦47,520; gross margin 69.07%; 10 orders; average order value ₦10,000. The example is mirrored in `tests/analytics.test.js`.
 
 ## Platform figures
 

@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Review your JOVAN cart and pay securely in Naira.">
   <title>JOVAN Cart & Checkout</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/brand-polish.css">
+  <script defer src="js/brand-polish.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="cart-page">
@@ -21,7 +26,7 @@
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
-      <a class="nav-account" href="auth.html">Login / Dashboard</a>
+      <a class="nav-account" href="auth.html">Log in</a>
     </div>
   </header>
   <main class="cart-main">
@@ -52,16 +57,11 @@
         <label class="cart-field">Delivery address<textarea id="cart-delivery" rows="3" placeholder="Enter the address for this order"></textarea></label>
         <section class="cart-payment-guide" aria-labelledby="cart-payment-guide-title">
           <h3 id="cart-payment-guide-title">Secure checkout, clear totals</h3>
-          <p>Paystack hosts the payment form for card, bank transfer, or USSD. JOVAN verifies payment on the server before creating a paid order. Buyers are not charged a JOVAN checkout surcharge. Delivery arrangements are confirmed with the vendor.</p>
+          <p>Paystack hosts the payment form for card, bank transfer, or USSD. JOVAN verifies payment on the server before creating a paid order and calculating the vendor commission. Buyers are not charged a JOVAN checkout surcharge. Delivery arrangements are confirmed with the vendor.</p>
           <p class="cart-payment-limit">JOVAN is not a licensed escrow service. If online payments are enabled, funds may remain in JOVAN’s Paystack settlement balance until delivery confirmation or the stated release window; this is subject to provider approval and applicable law.</p>
         </section>
         <p class="cart-security-note">Your cart is saved to your account. Paystack handles payment credentials; JOVAN does not store card details.</p>
-        <section class="cart-payment-guide" aria-labelledby="manual-transfer-title">
-          <h3 id="manual-transfer-title">Manual transfer fallback</h3>
-          <p>Only use this if online checkout is unavailable. It sends money directly to the vendor, is not verified by JOVAN, and is not covered by the delivery-based payout hold.</p>
-          <button type="button" class="button button-outline" id="cart-manual-transfer" disabled>Continue with direct bank transfer</button>
-        </section>
-        <div id="bank-transfer-instructions" class="bank-transfer-instructions hidden" role="status"></div>
+        <p class="cart-payment-limit">JOVAN orders can only be placed through verified Paystack checkout. Direct payments to vendors outside JOVAN are not recorded or covered by JOVAN order and payout processes.</p>
       </aside>
     </div>
   </main>

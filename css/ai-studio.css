@@ -120,7 +120,7 @@
   cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
 }
-.studio-template-grid button:hover { transform: translateY(-1px); border-color: #c4a28d; }
+.studio-template-grid button:hover { border-color: #c4a28d; }
 .studio-template-grid button[aria-pressed="true"] { border-color: var(--studio-accent); background: #fbf0e7; box-shadow: inset 0 0 0 1px var(--studio-accent); }
 .studio-template-grid strong { font-size: 12px; }
 .studio-template-grid small { grid-column: 2; overflow: hidden; color: var(--studio-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }

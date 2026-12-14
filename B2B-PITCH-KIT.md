@@ -19,7 +19,7 @@ Use this as a working sales draft. Replace every `[PLACEHOLDER]` with a verified
 7. **Trust and payments**  
    Explain verified Paystack checkout and the manual-transfer fallback accurately. Do not call the payout hold “escrow”; Paystack/legal approval and payout availability are subject to provider terms.
 8. **Vendor economics**  
-   Show the live pricing terms: 12-day free start and current approved plan/commission terms from the pricing page. No buyer JOVAN surcharge. Include a worked example using [PLACEHOLDER] real order data and disclose gateway fees.
+   Show the live pricing terms: no monthly vendor fee, category-based commission per successful online sale, and the separate AI Studio price from the pricing page. No buyer JOVAN surcharge. Include a worked example using [PLACEHOLDER] real order data and disclose gateway fees.
 9. **Security and data handling**  
    Describe Supabase authentication, verified-email setup, optional vendor TOTP, server-side authorization, private verification storage, and the controls/operational work still required. Attach `SECURITY-SUMMARY.md`.
 10. **Deployment and integration fit**  

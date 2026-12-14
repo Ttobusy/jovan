@@ -1,0 +1,183 @@
+"use strict";
+
+const {
+  authenticatedUser,
+  createAdminClient,
+  originAllowed,
+  readBody,
+  send,
+} = require("../../lib/payments");
+
+const STORAGE_BUCKETS = ["jovan-store-images", "jovan-verification-documents"];
+const MAX_STORAGE_OBJECTS = 10000;
+
+async function verifyPassword(user, password) {
+  const url = process.env.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    throw Object.assign(new Error("Account security is not configured on the server."), { status: 503 });
+  }
+
+  let response;
+  try {
+    response = await fetch(url.replace(/\/+$/, "") + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { apikey: anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: user.email, password: password }),
+    });
+  } catch (error) {
+    throw Object.assign(new Error("Could not verify your password. Please try again."), { status: 503 });
+  }
+
+  if (response.status === 400 || response.status === 401) {
+    throw Object.assign(new Error("The current password is incorrect."), { status: 401 });
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error("Could not verify your password. Please try again."), { status: 503 });
+  }
+
+  let result;
+  try { result = await response.json(); } catch (error) {
+    throw Object.assign(new Error("Could not verify your password. Please try again."), { status: 503 });
+  }
+  if (!result.user || result.user.id !== user.id) {
+    throw Object.assign(new Error("The current password is incorrect."), { status: 401 });
+  }
+}
+
+async function findOutstandingVendorOrders(admin, vendorId) {
+  const [unsettled, disputes, unpaidPayouts] = await Promise.all([
+    admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
+      .in("payment_status", ["pending", "refund_pending"]).limit(1),
+    admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
+      .eq("dispute_status", "open").limit(1),
+    admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
+      .eq("payment_status", "paid").in("payout_status", ["pending", "processing", "failed"]).limit(1),
+  ]);
+  const failed = [unsettled, disputes, unpaidPayouts].find(function (result) { return result.error; });
+  if (failed) {
+    throw Object.assign(new Error("Could not check your outstanding orders. Your account was not deleted."), { status: 503 });
+  }
+  return [unsettled, disputes, unpaidPayouts].some(function (result) {
+    return Array.isArray(result.data) && result.data.length > 0;
+  });
+}
+
+async function listStorageObjects(admin, bucket, root) {
+  const paths = [];
+
+  async function visit(folder) {
+    for (let offset = 0; ; offset += 1000) {
+      const result = await admin.storage.from(bucket).list(folder, { limit: 1000, offset: offset });
+      if (result.error) {
+        throw Object.assign(new Error("Could not securely remove account files. Your account was not deleted."), { status: 503 });
+      }
+      const entries = result.data || [];
+      for (const entry of entries) {
+        const path = folder + "/" + entry.name;
+        if (entry.id || entry.metadata) {
+          paths.push(path);
+          if (paths.length > MAX_STORAGE_OBJECTS) {
+            throw Object.assign(new Error("This account has too many stored files for automatic removal. Contact support to complete deletion."), { status: 409 });
+          }
+        } else {
+          await visit(path);
+        }
+      }
+      if (entries.length < 1000) break;
+    }
+  }
+
+  await visit(root);
+  return paths;
+}
+
+async function removeAccountFiles(admin, userId) {
+  for (const bucket of STORAGE_BUCKETS) {
+    const paths = await listStorageObjects(admin, bucket, userId);
+    for (let offset = 0; offset < paths.length; offset += 100) {
+      const result = await admin.storage.from(bucket).remove(paths.slice(offset, offset + 100));
+      if (result.error) {
+        throw Object.assign(new Error("Could not securely remove account files. Your account was not deleted."), { status: 503 });
+      }
+    }
+  }
+}
+
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") return send(res, 405, { error: "Use POST to delete your account." });
+  try {
+    if (!originAllowed(req)) return send(res, 403, { error: "This site is not allowed to delete accounts." });
+    const { user } = await authenticatedUser(req, ["vendor"]);
+    const input = readBody(req, 4000);
+    if (input.confirmation !== "DELETE" || typeof input.password !== "string" ||
+        input.password.length < 1 || input.password.length > 256) {
+      return send(res, 400, { error: "Enter your current password and type DELETE to confirm." });
+    }
+
+    await verifyPassword(user, input.password);
+    const admin = createAdminClient();
+    if (await findOutstandingVendorOrders(admin, user.id)) {
+      return send(res, 409, {
+        error: "Your account has a pending payment, payout, or dispute. Contact support to resolve it before deleting your account.",
+      });
+    }
+
+    const retirement = await admin.from("jovan_public_stores")
+      .update({ deleted_at: new Date().toISOString(), store_data: {} })
+      .eq("owner_id", user.id)
+      .is("deleted_at", null)
+      .select("store_id");
+    if (retirement.error) {
+      throw Object.assign(new Error("Could not retire your storefronts. Your account was not deleted."), { status: 503 });
+    }
+
+    const paymentDetails = await admin.from("jovan_store_payment_details").delete().eq("owner_id", user.id);
+    if (paymentDetails.error) {
+      throw Object.assign(new Error("Could not remove your private payout details. Your account was not deleted."), { status: 503 });
+    }
+
+    const payoutAccount = await admin.from("jovan_vendor_payout_accounts").delete().eq("vendor_id", user.id);
+    if (payoutAccount.error) {
+      throw Object.assign(new Error("Could not remove your saved payout destination. Your account was not deleted."), { status: 503 });
+    }
+
+    const paymentPlan = await admin.from("jovan_vendor_payment_plans").delete().eq("vendor_id", user.id);
+    if (paymentPlan.error) {
+      throw Object.assign(new Error("Could not remove your vendor plan. Your account was not deleted."), { status: 503 });
+    }
+
+    await removeAccountFiles(admin, user.id);
+
+    const remainingStores = await admin.from("jovan_public_stores").select("store_id")
+      .eq("owner_id", user.id).is("deleted_at", null).limit(1);
+    if (remainingStores.error || (remainingStores.data || []).length) {
+      throw Object.assign(new Error("A storefront is still active. Your account was not deleted; retry or contact support."), { status: 409 });
+    }
+
+    const deleted = await admin.auth.admin.deleteUser(user.id);
+    if (deleted.error) {
+      console.error("Could not delete the JOVAN vendor account:", deleted.error.message);
+      throw Object.assign(new Error("Your account could not be deleted. Your stores are retired; retry or contact support."), { status: 503 });
+    }
+
+    return send(res, 200, {
+      success: true,
+      message: "Your vendor account has been deleted.",
+      retired_store_ids: (retirement.data || []).map(function (store) { return store.store_id; }),
+    });
+  } catch (error) {
+    const status = Number(error && error.status) || 500;
+    if (status >= 500) console.error("JOVAN account deletion failed:", error && error.message);
+    return send(res, status, {
+      error: status >= 500 && status !== 503
+        ? "Account deletion could not be completed. Please try again or contact support."
+        : error.message || "Account deletion could not be completed.",
+      ...(error && error.code ? { code: error.code } : {}),
+    });
+  }
+};
+
+module.exports.verifyPassword = verifyPassword;
+module.exports.findOutstandingVendorOrders = findOutstandingVendorOrders;
+module.exports.listStorageObjects = listStorageObjects;

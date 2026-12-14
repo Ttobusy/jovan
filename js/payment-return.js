@@ -22,7 +22,7 @@
     J.whenReady().then(async function () {
       const reference = new URLSearchParams(location.search).get("reference") || "";
       if (!/^jv_[a-f0-9]{36}$/.test(reference)) {
-        setStatus("The payment reference is missing or invalid. Check your account orders or contact support.", true);
+        setStatus("The payment reference is missing or invalid. Keep any bank confirmation and see the Support page for guidance.", true);
         return;
       }
       const client = await J.getSupabaseClient();
@@ -57,19 +57,19 @@
           const printButton = document.getElementById("payment-print");
           printButton.classList.remove("hidden");
           printButton.addEventListener("click", function () { window.print(); });
-          setStatus("Payment confirmed. Your order is in your JOVAN dashboard.");
+          setStatus("Payment confirmed. Your order is saved securely. Keep this reference; customer dashboard tools are being rebuilt.");
         } else if (result.payment_status === "failed") {
           setStatus("Paystack did not confirm this payment. You have not been charged for this JOVAN order. You can try checkout again.", true);
         } else {
-          setStatus("Your payment is still processing. Do not pay again yet; check your orders shortly using this reference.", true);
+          setStatus("Your payment is still processing. Do not pay again yet. Keep this reference and see the Support page for guidance if the status does not update.", true);
         }
       } catch (error) {
         console.error("Could not verify returned Paystack payment:", error.message);
-        setStatus(error.message + " Keep this reference and check your orders again shortly.", true);
+        setStatus(error.message + " Keep this reference and see the Support page for guidance if needed.", true);
       }
     }).catch(function (error) {
       console.error("Could not initialize payment confirmation:", error.message);
-      setStatus("JOVAN could not load your payment session. Keep the reference in the page URL and contact support.", true);
+      setStatus("JOVAN could not load your payment session. Keep the reference in the page URL and see the Support page for guidance.", true);
     });
   });
 }());

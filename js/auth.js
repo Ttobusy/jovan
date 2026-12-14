@@ -197,7 +197,7 @@
             theme: "#c68b55",
             products: [],
             portfolio: [],
-            published: true,
+            published: false,
             createdAt: new Date().toISOString()
           };
           stores.push(store);
@@ -308,6 +308,11 @@
         const password = passwordInput.value;
         const role = String(form.querySelector('input[name="role"]:checked').value);
         const termsAcceptedAt = role === "vendor" ? new Date().toISOString() : "";
+        const confirmationUrl = new URL("/auth.html?mode=login", location.origin);
+        if (role === "vendor") {
+          confirmationUrl.searchParams.set("role", "vendor");
+          confirmationUrl.searchParams.set("next", "dashboard.html");
+        }
         const result = await supabase.auth.signUp({
           email: email,
           password: password,
@@ -319,10 +324,10 @@
               business_name: String(form.elements.businessName.value || "").trim(),
               category: String(form.elements.category.value || ""),
               delivery: String(form.elements.delivery.value || "").trim(),
-              jovan_vendor_terms_version: role === "vendor" ? "2026-12-11" : "",
+              jovan_vendor_terms_version: role === "vendor" ? "2026-12-14" : "",
               jovan_vendor_terms_accepted_at: termsAcceptedAt
             },
-            emailRedirectTo: location.origin + "/auth.html?mode=login"
+            emailRedirectTo: confirmationUrl.href
           }
         });
         if (result.error) {
@@ -345,7 +350,9 @@
           }
           persistSupabaseAccount(result.data.user, true, role);
           await J.flush();
-          message.textContent = "Your JOVAN account is ready. Taking you to your dashboard...";
+          message.textContent = role === "vendor"
+            ? "Your vendor account is ready. Opening your dashboard..."
+            : "Your JOVAN account is ready. Opening your account...";
           window.setTimeout(function () { location.href = "dashboard.html"; }, 700);
           return;
         }
@@ -360,7 +367,9 @@
           }
         }
         loginEmailInput.value = email;
-        message.textContent = "Your account was created. Check your email and confirm the address before logging in.";
+        message.textContent = role === "vendor"
+          ? "Your vendor account was created. Confirm your email, then sign in to open your dashboard and finish setting up your store."
+          : "Your account was created. Check your email and confirm the address before logging in.";
         resendConfirmationButton.classList.remove("hidden");
       } catch (error) {
         console.error("Supabase signup failed.", error);
@@ -468,5 +477,34 @@
       if (mode === "signup") await handleSignup();
       else await handleLogin();
     });
+
+    const hasVendorConfirmationCallback = params.get("role") === "vendor" &&
+      (params.has("code") || /(?:^|[#&])access_token=/.test(location.hash));
+    if (hasVendorConfirmationCallback) {
+      message.textContent = "Finishing your email confirmation…";
+      getSupabaseClient().then(async function (supabase) {
+        const sessionResult = await supabase.auth.getSession();
+        if (sessionResult.error) throw sessionResult.error;
+        const session = sessionResult.data.session;
+        if (!session || !session.user) {
+          setMode("login");
+          message.textContent = "Your email link was opened. Log in to continue to your vendor dashboard.";
+          return;
+        }
+        if (!session.user.email_confirmed_at) {
+          await supabase.auth.signOut({ scope: "local" });
+          setMode("login");
+          message.textContent = "Confirm your email address before continuing. Check your inbox or request a new confirmation email.";
+          resendConfirmationButton.classList.remove("hidden");
+          return;
+        }
+        persistSupabaseAccount(session.user, true, "vendor");
+        await J.flush();
+        location.replace(returnPath() || "dashboard.html");
+      }).catch(function (error) {
+        console.error("Could not finish vendor email confirmation:", error);
+        message.textContent = "Email confirmation could not finish automatically. Log in with your confirmed vendor account to continue to the dashboard.";
+      });
+    }
   });
 }());

@@ -1,83 +1,80 @@
 (function () {
   "use strict";
   document.addEventListener("DOMContentLoaded", function () {
-    const buttons = Array.from(document.querySelectorAll("[data-billing]"));
-    const price = document.getElementById("subscription-price");
-    const period = document.getElementById("subscription-period");
-    const effective = document.getElementById("subscription-effective");
-    const billingNote = document.getElementById("billing-note");
-    const salesInput = document.getElementById("monthly-sales");
+    const rates = window.JovanCommissionRates;
+    const categorySelect = document.getElementById("fee-category");
+    const priceInput = document.getElementById("item-price");
     const commissionOutput = document.getElementById("commission-estimate");
-    const subscriptionOutput = document.getElementById("subscription-estimate");
-    const recommendation = document.getElementById("plan-recommendation");
-    let annual = false;
+    const proceedsOutput = document.getElementById("vendor-proceeds-estimate");
+    const note = document.getElementById("fee-calculation-note");
+    const tableBody = document.getElementById("commission-rates-body");
 
     function formatNaira(amount) {
       return new Intl.NumberFormat("en-NG", {
         style: "currency",
         currency: "NGN",
-        maximumFractionDigits: 0
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
       }).format(amount);
     }
 
-    function updateCalculator() {
-      if (!salesInput || !commissionOutput || !subscriptionOutput || !recommendation) return;
-      const rawValue = salesInput.value.trim();
-      const amount = Number(rawValue);
-      const invalid = rawValue !== "" && (!Number.isFinite(amount) || amount < 0 || amount > 1000000000);
-      salesInput.setAttribute("aria-invalid", String(invalid));
-      if (invalid) {
-        commissionOutput.textContent = "—";
-        recommendation.textContent = "Enter a monthly sales estimate from ₦0 to ₦1,000,000,000.";
-        return;
-      }
-
-      const monthlyFixed = annual ? 200000 / 12 : 40000 / 2;
-      subscriptionOutput.textContent = formatNaira(monthlyFixed);
-      if (rawValue === "") {
-        commissionOutput.textContent = formatNaira(0);
-        recommendation.textContent = "Enter your monthly sales to compare the estimated JOVAN fees.";
-        return;
-      }
-
-      const salesShare = amount * 0.1;
-      commissionOutput.textContent = formatNaira(salesShare);
-      if (salesShare < monthlyFixed) {
-        recommendation.textContent = "At this sales estimate, the 10% sales-share plan has the lower monthly JOVAN fee by " +
-          formatNaira(monthlyFixed - salesShare) + ".";
-      } else if (salesShare > monthlyFixed) {
-        recommendation.textContent = "At this sales estimate, the fixed subscription has the lower monthly-equivalent JOVAN fee by " +
-          formatNaira(salesShare - monthlyFixed) + ".";
-      } else {
-        recommendation.textContent = "At this sales estimate, both plans have the same monthly-equivalent JOVAN fee.";
-      }
+    if (!rates || !categorySelect || !priceInput || !commissionOutput || !proceedsOutput || !note || !tableBody) {
+      return;
     }
 
-    function selectBilling(button) {
-      annual = button.dataset.billing === "annual";
-      buttons.forEach(function (item) {
-        const selected = item === button;
-        item.setAttribute("aria-pressed", String(selected));
-      });
-      if (price && period && effective) {
-        price.textContent = annual ? price.dataset.annual : price.dataset.monthly;
-        period.textContent = annual ? "per year" : "per 2 months";
-        effective.textContent = annual ? "Equivalent to ₦16,667 per month" : "Equivalent to ₦20,000 per month";
-      }
-      if (billingNote) {
-        billingNote.textContent = annual
-          ? "₦200,000 for 12 months. Pay for 10 months and get 2 months free; the sales-share plan is unchanged."
-          : "₦40,000 every 2 months. The sales-share plan is unchanged.";
-      }
-      updateCalculator();
-    }
+    tableBody.textContent = "";
+    rates.categories.forEach(function (category) {
+      const option = document.createElement("option");
+      option.value = category.id;
+      option.textContent = category.name + " · " + (category.basisPoints / 100) + "%";
+      option.selected = category.id === "others";
+      categorySelect.appendChild(option);
 
-    buttons.forEach(function (button) {
-      button.addEventListener("click", function () {
-        selectBilling(button);
-      });
+      const row = document.createElement("tr");
+      const nameCell = document.createElement("th");
+      nameCell.scope = "row";
+      nameCell.textContent = category.name;
+      const rateCell = document.createElement("td");
+      rateCell.textContent = (category.basisPoints / 100) + "%";
+      row.appendChild(nameCell);
+      row.appendChild(rateCell);
+      tableBody.appendChild(row);
     });
-    if (salesInput) salesInput.addEventListener("input", updateCalculator);
-    updateCalculator();
+
+    function updateEstimate() {
+      const rawValue = priceInput.value.trim();
+      const amount = Number(rawValue);
+      const category = rates.resolve(categorySelect.value);
+      const invalid = rawValue !== "" && (!Number.isFinite(amount) || amount < 0 || amount > 1000000000);
+      priceInput.setAttribute("aria-invalid", String(invalid));
+      if (invalid || !category) {
+        commissionOutput.textContent = "—";
+        proceedsOutput.textContent = "—";
+        note.textContent = invalid
+          ? "Enter an item price from ₦0 to ₦1,000,000,000."
+          : "The selected commission category is unavailable.";
+        return;
+      }
+
+      const amountKobo = rawValue === "" ? 0 : Math.round(amount * 100);
+      const commissionKobo = rates.calculateCommissionKobo(amountKobo, category.id);
+      if (commissionKobo === null) {
+        commissionOutput.textContent = "—";
+        proceedsOutput.textContent = "—";
+        note.textContent = "The fee estimate is outside the supported amount range.";
+        return;
+      }
+      const commission = commissionKobo / 100;
+      const proceeds = (amountKobo - commissionKobo) / 100;
+      commissionOutput.textContent = formatNaira(commission);
+      proceedsOutput.textContent = formatNaira(proceeds);
+      note.textContent = rawValue === ""
+        ? category.name + " uses a " + (category.basisPoints / 100) + "% rate. Enter an item price to estimate the fee."
+        : "Estimated " + (category.basisPoints / 100) + "% commission on " + formatNaira(amount) + ".";
+    }
+
+    categorySelect.addEventListener("change", updateEstimate);
+    priceInput.addEventListener("input", updateEstimate);
+    updateEstimate();
   });
 }());

@@ -9,14 +9,21 @@
   <meta property="og:title" content="JOVAN AI Studio">
   <meta property="og:description" content="Turn your business brief into an editable, previewable storefront with JOVAN AI Studio.">
   <meta property="og:url" content="https://jovanon.vercel.app/ai-studio.html">
+  <meta property="og:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
   <title>JOVAN AI Studio</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/ai-studio.css">
+  <link rel="stylesheet" href="css/brand-polish.css">
+  <script defer src="js/brand-polish.js"></script>
 </head>
 <body class="ai-studio-app">
   <header class="site-header">
@@ -30,7 +37,7 @@
     </nav>
     <div class="header-actions">
       <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
-      <a class="nav-account" href="auth.html">Login / Dashboard</a>
+      <a class="nav-account" href="auth.html">Log in</a>
     </div>
   </header>
 
@@ -51,7 +58,7 @@
       <section class="studio-controls" aria-label="Storefront creation controls">
         <div class="studio-step-head"><span>01 / START WITH YOUR BRIEF</span><span id="studio-auth-state">Vendor account required</span></div>
         <label for="studio-brief">What does your business make, who is it for, and what should it feel like?</label>
-        <textarea id="studio-brief" maxlength="2400" rows="4" placeholder="A small Lagos cake studio making joyful celebration cakes for intimate gatherings. Warm, editorial photography, custom orders, and a clear flavour menu."></textarea>
+        <textarea id="studio-brief" maxlength="2400" rows="4" placeholder="A small Abuja cake studio making joyful celebration cakes for intimate gatherings. Warm, editorial photography, custom orders, and a clear flavour menu."></textarea>
         <div class="studio-brief-meta"><span>Specific details help; leave prices, delivery promises, and policies for your review.</span><span id="studio-brief-count">0 / 2,400</span></div>
 
         <div class="studio-template-block">
@@ -108,7 +115,7 @@
           <div class="studio-logo-direction"><span>LOGO / BRAND MARK DIRECTION</span><p id="studio-logo-direction"></p></div>
           <section class="studio-product-drafts" aria-labelledby="studio-product-drafts-title">
             <div class="studio-section-label"><span id="studio-product-drafts-title">PRODUCT DESCRIPTION STARTERS</span><small>Drafts only · not live listings</small></div>
-            <p class="studio-product-drafts-note">Edit or copy these examples. Only add real products to your public store from Dashboard → Products &amp; services.</p>
+            <p class="studio-product-drafts-note">Edit or copy these examples, then add approved listings from Products &amp; services in your vendor workspace. These drafts are not live listings.</p>
             <div id="studio-product-drafts-list"></div>
           </section>
           <section class="studio-section-drafts" aria-labelledby="studio-section-drafts-title">
@@ -183,7 +190,7 @@
         <p class="studio-publish-note">Publishing saves structured, editable design content to your vendor store. Generated copy is text—not executable HTML. Review policy drafts before publishing.</p>
         <div class="studio-upgrade-callout hidden" id="studio-upgrade-callout" role="status">
           <strong>This month’s AI Studio allowance is used.</strong>
-          <p>Keep editing by hand, or ask JOVAN about Pro and Featured access.</p>
+          <p>Keep editing by hand, or ask JOVAN about Studio Plus at ₦9,500 per month for 150 generations.</p>
           <a href="pricing.html#ai-studio-plans">See AI Studio plans ↗</a>
         </div>
       </section>
@@ -198,6 +205,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/app.js"></script>
+  <script defer src="lib/api-response.js"></script>
   <script defer src="js/store.js"></script>
   <script defer src="js/notifications.js"></script>
   <script defer src="js/ai.js"></script>

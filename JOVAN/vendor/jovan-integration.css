@@ -1,0 +1,601 @@
+body.jovan-vendor-live .budget-mini {
+  display: none;
+}
+
+.jovan-live-note {
+  margin: 0 0 16px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.jovan-live-note a {
+  color: var(--forest-mid);
+  font-weight: 800;
+}
+
+.chart-grid {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.cashflow-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0 4px;
+  overflow: visible;
+}
+
+.chart-area {
+  fill: rgba(190, 145, 75, .16);
+  stroke: none;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--peach);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.chart-point {
+  fill: var(--peach);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.chart-axis,
+.compact-row,
+.store-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-axis {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.compact-list {
+  display: grid;
+}
+
+.compact-row {
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.compact-row:last-child {
+  border-bottom: 0;
+}
+
+.compact-row > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.compact-row strong,
+.compact-row b {
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.compact-row small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.store-summary {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.store-summary-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: #f3eadc;
+  color: #754a2c;
+}
+
+.store-summary-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.store-summary > div {
+  flex: 1;
+  min-width: 130px;
+}
+
+.store-summary strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.store-summary p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.page-head .btn svg,
+.panel-head .link-action svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+}
+
+.jovan-editor-panel {
+  margin-bottom: 20px;
+}
+
+.jovan-editor-form {
+  display: grid;
+  gap: 18px;
+}
+
+.jovan-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.jovan-editor-grid > label {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.jovan-editor-grid input:not([type="checkbox"]):not([type="file"]),
+.jovan-editor-grid select,
+.jovan-editor-grid textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+
+.jovan-editor-grid input[type="color"] {
+  width: 100%;
+  height: 42px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.jovan-editor-grid input[type="file"] {
+  width: 100%;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+}
+
+.jovan-editor-grid textarea {
+  min-height: 104px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.jovan-editor-grid input:focus,
+.jovan-editor-grid select:focus,
+.jovan-editor-grid textarea:focus {
+  border-color: #9c6e2d;
+  box-shadow: 0 0 0 3px rgba(156, 110, 45, .16);
+}
+
+.jovan-editor-grid small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.jovan-editor-wide {
+  grid-column: 1 / -1;
+}
+
+.jovan-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.jovan-image-preview {
+  display: block;
+  width: min(100%, 260px);
+  max-height: 180px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f3eadc;
+}
+
+.jovan-file-preview:empty {
+  display: none;
+}
+
+.jovan-editor-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8bbb1;
+  border-radius: 9px;
+  background: #fff3ef;
+  color: #7a2c20;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.jovan-editor-actions,
+.jovan-store-card-actions,
+.jovan-pricing-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.jovan-editor-actions {
+  justify-content: flex-end;
+}
+
+.jovan-store-grid,
+.jovan-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.jovan-store-card,
+.jovan-product-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.jovan-store-art,
+.jovan-product-art {
+  display: block;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  background: #f3eadc;
+}
+
+.jovan-store-art-empty,
+.jovan-product-art-empty {
+  display: grid;
+  place-items: center;
+  color: #754a2c;
+}
+
+.jovan-store-art-empty svg,
+.jovan-product-art-empty svg {
+  width: 34px;
+  height: 34px;
+}
+
+.jovan-store-card-content,
+.jovan-product-card-content {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+
+.jovan-store-card-title,
+.jovan-product-card-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jovan-store-card-title h3,
+.jovan-product-card-title h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.jovan-store-card-title span:not(.status),
+.jovan-store-card-content > p,
+.jovan-product-card-content > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.jovan-product-card-title strong {
+  flex: 0 0 auto;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.jovan-product-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.jovan-product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.jovan-product-meta span {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #f3eadc;
+  color: #65472d;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.jovan-promotion-list {
+  display: grid;
+  gap: 12px;
+}
+
+.jovan-promotion-card {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.jovan-promotion-card > img,
+.jovan-promotion-art {
+  display: grid;
+  width: 108px;
+  height: 82px;
+  place-items: center;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #f3eadc;
+  color: #754a2c;
+}
+
+.jovan-promotion-art svg {
+  width: 25px;
+  height: 25px;
+}
+
+.jovan-promotion-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jovan-promotion-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.jovan-promotion-card p {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.jovan-promotion-card small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.jovan-store-builder-callout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--card);
+}
+
+.jovan-store-builder-callout > span {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: #f3eadc;
+  color: #754a2c;
+}
+
+.jovan-store-builder-callout > div {
+  flex: 1;
+}
+
+.jovan-store-builder-callout strong {
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.jovan-store-builder-callout p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.jovan-ai-design-summary {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.jovan-ai-design-summary span {
+  color: var(--forest-mid);
+  font-weight: 800;
+}
+
+.jovan-pricing-links {
+  margin-top: 14px;
+}
+
+.jovan-account-danger {
+  margin-top: 20px;
+  border-color: rgba(165, 61, 52, .35);
+}
+
+.jovan-account-danger .panel-title {
+  color: #a3362f;
+}
+
+.jovan-account-danger .panel-sub {
+  max-width: 76ch;
+}
+
+.jovan-account-delete-form {
+  display: grid;
+  max-width: 520px;
+  gap: 12px;
+}
+
+.jovan-account-delete-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.jovan-account-delete-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.jovan-account-delete-form input:focus-visible {
+  outline: 2px solid #9c6e2d;
+  outline-offset: 2px;
+}
+
+.jovan-account-delete-form > small,
+.jovan-account-delete-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.jovan-account-delete-status:not(:empty) {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .store-summary-icon,
+:root[data-theme="dark"] .jovan-store-builder-callout > span {
+  background: var(--forest-soft);
+  color: var(--lime);
+}
+
+:root[data-theme="dark"] .jovan-ai-design-summary span {
+  color: var(--lime);
+}
+
+:root[data-theme="dark"] .jovan-account-danger {
+  border-color: rgba(240, 154, 140, 0.35);
+}
+
+:root[data-theme="dark"] .jovan-account-delete-form input:focus-visible {
+  outline-color: var(--lime);
+}
+
+@media (max-width: 760px) {
+  .jovan-live-note {
+    font-size: 10px;
+  }
+
+  .store-summary {
+    align-items: flex-start;
+  }
+
+  .jovan-editor-grid,
+  .jovan-store-grid,
+  .jovan-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jovan-store-art,
+  .jovan-product-art {
+    height: 210px;
+  }
+
+  .jovan-promotion-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .jovan-promotion-card > img,
+  .jovan-promotion-art {
+    width: 72px;
+    height: 72px;
+  }
+
+  .jovan-promotion-card > .btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .jovan-store-builder-callout {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .jovan-store-builder-callout > div {
+    min-width: calc(100% - 60px);
+  }
+
+  .jovan-account-delete-form {
+    max-width: none;
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">JOVAN — Made for makers</title>
+  <desc id="desc">Build a storefront, share your work, and sell online in Nigeria.</desc>
+  <rect width="1200" height="630" fill="#241a16"/>
+  <circle cx="1040" cy="80" r="290" fill="none" stroke="#d7aa5b" stroke-opacity=".28" stroke-width="2"/>
+  <circle cx="1040" cy="80" r="340" fill="none" stroke="#d7aa5b" stroke-opacity=".16" stroke-width="2"/>
+  <path d="M0 520c180-90 310-85 465-10 130 62 260 65 390-3 155-80 250-70 345-25v148H0z" fill="#3a2a23"/>
+  <text x="88" y="115" fill="#d7aa5b" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="5">MADE FOR MAKERS</text>
+  <text x="82" y="308" fill="#fffdf9" font-family="Georgia,serif" font-size="92" letter-spacing="-4">Your work,</text>
+  <text x="82" y="410" fill="#e39a6e" font-family="Georgia,serif" font-size="92" font-style="italic" letter-spacing="-4">ready to be found.</text>
+  <text x="88" y="486" fill="#d8c6b1" font-family="Arial,sans-serif" font-size="24">A storefront and marketplace for independent Nigerian businesses.</text>
+  <text x="88" y="575" fill="#fffdf9" font-family="Georgia,serif" font-size="30" letter-spacing="8">JOVAN</text>
+</svg>
