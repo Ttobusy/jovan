@@ -1,0 +1,68 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const test = require("node:test");
+const {
+  normalizeRequestedItems,
+  safePaystackCheckoutUrl,
+  validPaystackSignature,
+} = require("../lib/payment-utils");
+const { claimEvent } = require("../api/payments/webhook");
+
+test("validates Paystack webhook signatures against the exact raw body", function () {
+  const body = Buffer.from('{"event":"charge.success","data":{"reference":"jv_example"}}');
+  const secret = "test-webhook-secret";
+  const signature = crypto.createHmac("sha512", secret).update(body).digest("hex");
+
+  assert.equal(validPaystackSignature(body, signature, secret), true);
+  assert.equal(validPaystackSignature(Buffer.from(body.toString() + " "), signature, secret), false);
+  assert.equal(validPaystackSignature(body, "bad-signature", secret), false);
+  assert.equal(validPaystackSignature(body, signature, ""), false);
+});
+
+test("rejects malformed, duplicate, or unreasonable cart items", function () {
+  assert.deepEqual(normalizeRequestedItems([{ product_id: "p-1", quantity: "2" }]), [
+    { product_id: "p-1", quantity: 2 },
+  ]);
+  assert.throws(() => normalizeRequestedItems([null]), { status: 400 });
+  assert.throws(() => normalizeRequestedItems([
+    { product_id: "p-1", quantity: 1 },
+    { product_id: "p-1", quantity: 2 },
+  ]), { status: 400 });
+  assert.throws(() => normalizeRequestedItems([{ product_id: "p-1", quantity: 100 }]), { status: 400 });
+});
+
+test("allows only HTTPS checkout URLs on Paystack domains", function () {
+  assert.equal(safePaystackCheckoutUrl("https://checkout.paystack.com/abc"), true);
+  assert.equal(safePaystackCheckoutUrl("https://evilpaystack.com/abc"), false);
+  assert.equal(safePaystackCheckoutUrl("http://checkout.paystack.com/abc"), false);
+  assert.equal(safePaystackCheckoutUrl("javascript:alert(1)"), false);
+});
+
+test("claims webhook events once and distinguishes processed from in-flight duplicates", async function () {
+  function fakeAdmin(status, insertError) {
+    return {
+      from: function () {
+        return {
+          insert: async function () { return { error: insertError || null }; },
+          select: function () {
+            return {
+              eq: function () {
+                return {
+                  maybeSingle: async function () {
+                    return { data: status ? { status: status } : null, error: null };
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    };
+  }
+
+  assert.equal(await claimEvent(fakeAdmin(null), "charge.success:1", "charge.success"), true);
+  assert.equal(await claimEvent(fakeAdmin("processed", { code: "23505" }), "charge.success:1", "charge.success"), false);
+  assert.equal(await claimEvent(fakeAdmin("processing", { code: "23505" }), "charge.success:1", "charge.success"), null);
+});

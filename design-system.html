@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The JOVAN brand identity, design tokens, and accessible interface components.">
+  <meta name="robots" content="noindex,follow">
+  <title>JOVAN Design System — Made for makers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan-design-system.css">
+</head>
+<body class="jds-page">
+  <header class="jds-topbar">
+    <a class="jds-lockup" href="index.html" aria-label="JOVAN home">
+      <svg class="jds-mark" viewBox="0 0 40 40" role="img" aria-label="JOVAN open-loop mark">
+        <path d="M25.8 7.5H16v17.2c0 3.4-1.6 5.2-4.7 5.2-1.8 0-3.3-.7-4.7-2.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M29.5 12.2c3 2.5 4.7 5.3 4.7 8.7 0 6.7-6.1 11.6-14.4 11.6-3.8 0-7.5-1.1-10.2-3.1" fill="none" stroke="var(--jovan-accent)" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="27.6" cy="7.5" r="2" fill="var(--jovan-gold)"/>
+      </svg>
+      <span class="jds-wordmark">JOVAN<small>Made for makers</small></span>
+    </a>
+    <div class="jds-top-actions">
+      <a class="jds-top-link" href="index.html">Return to JOVAN</a>
+      <button class="jds-button jds-button-secondary" id="theme-toggle" type="button" aria-pressed="false">
+        <span aria-hidden="true">◐</span><span id="theme-label">Dark mode</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="jds-layout">
+    <aside class="jds-sidebar" aria-label="Design system sections">
+      <p class="jds-side-label">Brand foundations</p>
+      <nav class="jds-side-nav">
+        <a href="#identity">Identity</a>
+        <a href="#colors">Color</a>
+        <a href="#type">Typography</a>
+        <a href="#tokens">Tokens</a>
+        <a href="#components">Components</a>
+        <a href="#imagery">Imagery</a>
+        <a href="#logo">Logo plan</a>
+      </nav>
+    </aside>
+
+    <main class="jds-main">
+      <section class="jds-hero" id="identity">
+        <span class="jds-kicker">JOVAN / Design language 01</span>
+        <h1>Rooted here.<br><em>Ready for everywhere.</em></h1>
+        <p>A warm, considered system for the people building independent businesses. Confident editorial typography, honest materials, and a Lagos-rooted palette—without leaning on visual shorthand.</p>
+        <div class="jds-hero-meta">
+          <span class="jds-meta-chip">Brand foundations</span>
+          <span class="jds-meta-chip">Components & states</span>
+          <span class="jds-meta-chip">Responsive by default</span>
+          <span class="jds-meta-chip">Reduced-motion aware</span>
+        </div>
+      </section>
+
+      <section class="jds-section" id="colors">
+        <div class="jds-section-head">
+          <div><span class="jds-eyebrow">01 / Color</span><h2>Warmth with a point of view.</h2></div>
+          <p>One signature clay accent anchors calls to action. Deep roasted-ink neutrals give the work room to breathe; the supporting palette stays quiet and tactile.</p>
+        </div>
+        <div class="jds-color-row">
+          <div class="jds-swatch"><div class="jds-swatch-color" style="background:#a64f30"></div><div class="jds-swatch-copy"><strong>JOVAN clay · signature</strong><code>#A64F30</code></div></div>
+          <div class="jds-swatch"><div class="jds-swatch-color" style="background:#241a16"></div><div class="jds-swatch-copy"><strong>Roasted ink · deep neutral</strong><code>#241A16</code></div></div>
+          <div class="jds-swatch"><div class="jds-swatch-color" style="background:#f7f2e9"></div><div class="jds-swatch-copy"><strong>Market paper · light canvas</strong><code>#F7F2E9</code></div></div>
+          <div class="jds-swatch"><div class="jds-swatch-color" style="background:#d7aa5b"></div><div class="jds-swatch-copy"><strong>Brass · restrained detail</strong><code>#D7AA5B</code></div></div>
+        </div>
+        <h3 class="jds-subhead">Semantic colors</h3>
+        <div class="jds-semantic-row">
+          <span class="jds-semantic" style="color:var(--jovan-success)"><i></i>Complete / confirmed</span>
+          <span class="jds-semantic" style="color:var(--jovan-danger)"><i></i>Error / needs attention</span>
+          <span class="jds-semantic" style="color:var(--jovan-focus)"><i></i>Keyboard focus</span>
+        </div>
+        <p class="jds-note">Dark theme is available from the control above. It preserves the same clay-and-ink relationship while lifting text and surfaces for contrast.</p>
+      </section>
+
+      <section class="jds-section" id="type">
+        <div class="jds-section-head">
+          <div><span class="jds-eyebrow">02 / Typography</span><h2>Editorial voice. Everyday clarity.</h2></div>
+          <p>Fraunces brings warmth to moments of emphasis. DM Sans keeps storefronts, forms, and dashboards legible at a glance.</p>
+        </div>
+        <div class="jds-type-row"><small>Display / 64</small><span class="jds-type-sample jds-display">Made with intention.</span></div>
+        <div class="jds-type-row"><small>H1 / 48</small><span class="jds-type-sample jds-h1">A home for your next idea</span></div>
+        <div class="jds-type-row"><small>H2 / 38</small><span class="jds-type-sample jds-h2">Good work, well found</span></div>
+        <div class="jds-type-row"><small>H3 / 28</small><span class="jds-type-sample jds-h3">Your shop, your way</span></div>
+        <div class="jds-type-row"><small>H4 / 22</small><span class="jds-type-sample jds-h4">Set up your storefront</span></div>
+        <div class="jds-type-row"><small>H5 / 17</small><span class="jds-type-sample jds-h5">Orders that need your attention</span></div>
+        <div class="jds-type-row"><small>H6 / 13</small><span class="jds-type-sample jds-h6">STORE DETAILS</span></div>
+        <div class="jds-type-row"><small>Body / 16</small><span class="jds-type-sample jds-body-sample">A clear, friendly paragraph for product stories, vendor guidance, and the details customers need to make a confident choice.</span></div>
+        <div class="jds-type-row"><small>Caption / 11</small><span class="jds-type-sample jds-caption-sample">Updated just now · Visible only to you</span></div>
+      </section>
+
+      <section class="jds-section" id="tokens">
+        <div class="jds-section-head">
+          <div><span class="jds-eyebrow">03 / Foundations</span><h2>Small rules. Consistent rhythm.</h2></div>
+          <p>Use the 8px spacing rhythm for layout, with 4px reserved for fine alignment. Breakpoints are content-led—not device-shaped.</p>
+        </div>
+        <div class="jds-grid jds-grid-2">
+          <div>
+            <h3 class="jds-subhead">Spacing · 8px grid</h3>
+            <div class="jds-space-demo" aria-label="Spacing scale examples">
+              <div class="jds-space-item"><div class="jds-space-block" style="height:4px"></div><small>4 · fine</small></div>
+              <div class="jds-space-item"><div class="jds-space-block" style="height:8px"></div><small>8 · 1</small></div>
+              <div class="jds-space-item"><div class="jds-space-block" style="height:16px"></div><small>16 · 2</small></div>
+              <div class="jds-space-item"><div class="jds-space-block" style="height:24px"></div><small>24 · 3</small></div>
+              <div class="jds-space-item"><div class="jds-space-block" style="height:32px"></div><small>32 · 4</small></div>
+              <div class="jds-space-item"><div class="jds-space-block" style="height:48px"></div><small>48 · 6</small></div>
+            </div>
+            <h3 class="jds-subhead">Shape & elevation</h3>
+            <ul class="jds-token-list">
+              <li><span>Radius · subtle / card / feature</span><code>5 / 12 / 20px</code></li>
+              <li><span>Elevation · quiet / raised / overlay</span><code>01 / 02 / 03</code></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="jds-subhead">Motion & layering</h3>
+            <div class="jds-grid">
+              <article class="jds-motion-card"><strong>Quick feedback · 140ms</strong><p>Focus, pressed states, and small color changes.</p></article>
+              <article class="jds-motion-card"><strong>Standard · 220ms</strong><p>Hover lift, tabs, and everyday transitions.</p></article>
+              <article class="jds-motion-card"><strong>Emphasis · 420ms</strong><p>Soft reveals; never required to understand the page.</p></article>
+            </div>
+            <h3 class="jds-subhead">Breakpoints & z-index</h3>
+            <ul class="jds-token-list">
+              <li><span>Small / medium / wide</span><code>680 / 980 / 1280px</code></li>
+              <li><span>Base / sticky / overlay / toast</span><code>0 / 20 / 50 / 70</code></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="jds-section" id="components">
+        <div class="jds-section-head">
+          <div><span class="jds-eyebrow">04 / Components</span><h2>Every state has a clear next step.</h2></div>
+          <p>Controls are sized for touch, labeled for assistive tech, and designed to communicate hover, focus, loading, success, and error.</p>
+        </div>
+
+        <h3 class="jds-subhead">Buttons · default, hover, focus, loading, disabled</h3>
+        <div class="jds-row">
+          <button class="jds-button jds-button-primary" type="button" data-toast="Primary action preview">Create your store <span aria-hidden="true">↗</span></button>
+          <button class="jds-button jds-button-secondary" type="button" data-toast="Secondary action preview">View details</button>
+          <button class="jds-button jds-button-quiet" type="button" data-toast="Quiet action preview">Learn more <span aria-hidden="true">→</span></button>
+          <button class="jds-button jds-button-dark" type="button" id="loading-demo">Preview loading state</button>
+          <button class="jds-button jds-button-secondary" type="button" disabled>Unavailable</button>
+        </div>
+        <p class="jds-note">Hover to preview lift; tab to any control to see its focus ring. Loading demo is a local component preview only.</p>
+
+        <div class="jds-grid jds-grid-2" style="margin-top:30px">
+          <div>
+            <h3 class="jds-subhead">Inputs · focus, hint, validation error</h3>
+            <form class="jds-form" id="field-demo" novalidate>
+              <div class="jds-field">
+                <label for="store-name">Store name</label>
+                <input id="store-name" name="store-name" placeholder="e.g. Sunday Studio" aria-describedby="store-name-hint">
+                <span class="jds-field-hint" id="store-name-hint">A name customers will recognize.</span>
+                <span class="jds-field-error" id="store-name-error" hidden>Enter a store name to continue.</span>
+              </div>
+              <button class="jds-button jds-button-secondary" type="submit">Preview validation</button>
+            </form>
+          </div>
+          <div>
+            <h3 class="jds-subhead">Badges · status never relies on color alone</h3>
+            <div class="jds-row">
+              <span class="jds-badge jds-badge-accent"><span class="jds-badge-dot"></span>Founding vendor</span>
+              <span class="jds-badge jds-badge-success"><span class="jds-badge-dot"></span>Published</span>
+              <span class="jds-badge jds-badge-error"><span class="jds-badge-dot"></span>Needs attention</span>
+              <span class="jds-badge">Draft</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="jds-subhead">Cards · 4:3 image frame, useful hover state</h3>
+        <div class="jds-grid jds-grid-3">
+          <article class="jds-card">
+            <div class="jds-card-media" role="img" aria-label="Abstract warm-toned product image placeholder"><span>Image / 4:3</span></div>
+            <div class="jds-card-body"><span class="jds-eyebrow">OBJECTS · LAGOS</span><h3>Objects with a story</h3><p>Product image placeholder with a consistent crop and intentional visual treatment.</p><div class="jds-card-footer"><strong>₦18,500</strong><button class="jds-button jds-button-quiet" type="button" data-toast="Product card action preview">View item ↗</button></div></div>
+          </article>
+          <article class="jds-card">
+            <div class="jds-card-media" role="img" aria-label="Abstract product composition placeholder"><span>Image / 4:3</span></div>
+            <div class="jds-card-body"><span class="jds-eyebrow">MADE BY PEOPLE</span><h3>Craft, not clutter</h3><p>Let real work lead; use the frame only when vendors have not uploaded photography.</p><div class="jds-card-footer"><span class="jds-badge jds-badge-success">In stock</span><span class="jds-note">Preview card</span></div></div>
+          </article>
+          <article class="jds-empty">
+            <span class="jds-empty-mark" aria-hidden="true">J</span>
+            <h3>A thoughtful blank slate</h3>
+            <p>Explain what belongs here and give the person a useful action to get started.</p>
+            <button class="jds-button jds-button-primary" type="button" data-toast="Empty-state action preview">Add your first item</button>
+          </article>
+        </div>
+
+        <div class="jds-grid jds-grid-2" style="margin-top:32px">
+          <div>
+            <h3 class="jds-subhead">Tabs · keyboard operable</h3>
+            <div class="jds-tabs" role="tablist" aria-label="Sample store panels">
+              <button class="jds-tab" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0">Overview</button>
+              <button class="jds-tab" id="tab-products" type="button" role="tab" aria-selected="false" aria-controls="panel-products" tabindex="-1">Products</button>
+              <button class="jds-tab" id="tab-about" type="button" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1">About</button>
+            </div>
+            <div class="jds-tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">A focused summary keeps the main task easy to scan.</div>
+            <div class="jds-tab-panel" id="panel-products" role="tabpanel" aria-labelledby="tab-products" hidden>Products belong in a clear, browsable catalog.</div>
+            <div class="jds-tab-panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>Stories help customers understand who made what they found.</div>
+          </div>
+          <div>
+            <h3 class="jds-subhead">Loading · skeleton, not a forever message</h3>
+            <div class="jds-card" aria-label="Loading product preview">
+              <div class="jds-skeleton jds-skeleton-block"></div>
+              <div class="jds-card-body" aria-hidden="true"><div class="jds-skeleton jds-skeleton-line"></div><div class="jds-skeleton jds-skeleton-line short"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="jds-grid jds-grid-2" style="margin-top:30px">
+          <div>
+            <h3 class="jds-subhead">Navigation · active, hover, keyboard focus</h3>
+            <nav class="jds-nav-sample" aria-label="Component navigation preview">
+              <a class="jds-lockup" href="#identity" aria-label="JOVAN design system home">
+                <svg class="jds-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M25.8 7.5H16v17.2c0 3.4-1.6 5.2-4.7 5.2-1.8 0-3.3-.7-4.7-2.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M29.5 12.2c3 2.5 4.7 5.3 4.7 8.7 0 6.7-6.1 11.6-14.4 11.6-3.8 0-7.5-1.1-10.2-3.1" fill="none" stroke="var(--jovan-accent)" stroke-width="2.2" stroke-linecap="round"/><circle cx="27.6" cy="7.5" r="2" fill="var(--jovan-gold)"/></svg>
+                <span class="jds-wordmark">JOVAN</span>
+              </a>
+              <div class="jds-nav-links"><a href="#colors" aria-current="page">Explore</a><a href="#type">For makers</a><a href="#logo">Our story</a></div>
+            </nav>
+          </div>
+          <div>
+            <h3 class="jds-subhead">Modal & toast · interactive previews</h3>
+            <div class="jds-row">
+              <button class="jds-button jds-button-secondary" type="button" id="open-modal">Open modal</button>
+              <button class="jds-button jds-button-secondary" type="button" id="show-toast">Show toast</button>
+              <button class="jds-button jds-button-secondary" type="button" id="show-error-toast">Show error</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="jds-section" id="imagery">
+        <div class="jds-section-head">
+          <div><span class="jds-eyebrow">05 / Imagery & motion</span><h2>Real work, presented with care.</h2></div>
+          <p>Photography should feel like a window into the maker’s world—not generic decoration or a substitute for product detail.</p>
+        </div>
+        <div class="jds-imagery-rule">
+          <div class="jds-imagery-visual" role="img" aria-label="Graphic example of a consistent product image crop">4:3 · considerate crop</div>
+          <ul>
+            <li>Prefer vendor-owned, real product and process photography; ask permission before editorial use.</li>
+            <li>Use 4:3 for catalog cards and 3:2 for wide stories; keep the subject centered safely for responsive crops.</li>
+            <li>Show a designed neutral placeholder when imagery is missing—never a broken image or unrelated stock.</li>
+            <li>Lazy-load below-the-fold media, preserve intrinsic dimensions, and write useful alt text for informative images.</li>
+            <li>Use subtle card lift and section reveals; disable non-essential movement for reduced-motion preferences.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="jds-section" id="logo">
+        <div class="jds-section-head">
+          <div><span class="jds-eyebrow">06 / Logo & wordmark</span><h2>A mark with room to travel.</h2></div>
+          <p>Refine the existing JOVAN wordmark rather than replacing it. This concept pairs a clean editorial wordmark with an open-loop J mark.</p>
+        </div>
+        <div class="jds-logo-plan">
+          <div class="jds-logo-preview">
+            <a class="jds-lockup" href="index.html" aria-label="JOVAN proposed logo lockup">
+              <svg class="jds-mark" viewBox="0 0 40 40" role="img" aria-label="Open-loop J monogram concept">
+                <path d="M25.8 7.5H16v17.2c0 3.4-1.6 5.2-4.7 5.2-1.8 0-3.3-.7-4.7-2.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M29.5 12.2c3 2.5 4.7 5.3 4.7 8.7 0 6.7-6.1 11.6-14.4 11.6-3.8 0-7.5-1.1-10.2-3.1" fill="none" stroke="var(--jovan-accent)" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="27.6" cy="7.5" r="2" fill="var(--jovan-gold)"/>
+              </svg>
+              <span class="jds-wordmark">JOVAN<small>Made for makers</small></span>
+            </a>
+          </div>
+          <ol class="jds-plan-list">
+            <li><b>01</b><span><strong>Keep the name.</strong> Set JOVAN in Fraunces Semibold, with restrained tracking; use the full name as the primary signature.</span></li>
+            <li><b>02</b><span><strong>Refine the monogram.</strong> Develop an open-loop J with a single-stroke feel. The small brass point is a detail, not a cultural symbol.</span></li>
+            <li><b>03</b><span><strong>Build responsive lockups.</strong> Horizontal primary, compact mark-only avatar, and one-color versions for receipts, favicons, and vendor materials.</span></li>
+            <li><b>04</b><span><strong>Protect legibility.</strong> Establish clear space, a minimum digital size, and contrast-tested light/dark artwork before producing final vector masters.</span></li>
+            <li><b>05</b><span><strong>Use pattern sparingly.</strong> Create an original open-grid motif from the mark’s loop geometry; use it as a faint edge detail, never a full-page texture.</span></li>
+          </ol>
+        </div>
+        <p class="jds-note">This is a refinement direction and live SVG concept, not a final registered logo or production asset pack.</p>
+      </section>
+
+      <footer class="jds-footer"><span>JOVAN · For the makers, the finders, and everything in between.</span><a href="index.html">Back to the marketplace ↗</a></footer>
+    </main>
+  </div>
+
+  <dialog class="jds-modal" id="demo-modal" aria-labelledby="modal-title">
+    <div class="jds-modal-inner">
+      <div class="jds-modal-head"><h3 id="modal-title">A useful confirmation</h3><button class="jds-icon-button" type="button" id="close-modal" aria-label="Close dialog">×</button></div>
+      <p>Keep decisions clear: say what will happen, provide a safe way back, and use a strong action label.</p>
+      <div class="jds-modal-actions"><button class="jds-button jds-button-secondary" type="button" id="cancel-modal">Not now</button><button class="jds-button jds-button-primary" type="button" id="confirm-modal">Looks good</button></div>
+    </div>
+  </dialog>
+  <div class="jds-toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+  <script src="js/design-system.js" defer></script>
+</body>
+</html>

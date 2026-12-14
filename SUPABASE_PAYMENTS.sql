@@ -1,0 +1,638 @@
+create table if not exists public.jovan_vendor_commission_rates (
+  tier text primary key check (tier in ('free', 'pro', 'featured')),
+  basis_points integer not null check (basis_points >= 0 and basis_points <= 5000),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.jovan_vendor_commission_rates (tier, basis_points)
+values ('free', 1000), ('pro', 500), ('featured', 300)
+on conflict (tier) do nothing;
+
+create table if not exists public.jovan_vendor_payment_plans (
+  vendor_id uuid primary key,
+  tier text not null default 'free' check (tier in ('free', 'pro', 'featured')),
+  trial_ends_at timestamptz not null default (now() + interval '12 days'),
+  expires_at timestamptz,
+  commission_rate_bps_override integer check (commission_rate_bps_override >= 0 and commission_rate_bps_override <= 5000),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.jovan_vendor_payment_plans (vendor_id, tier, trial_ends_at)
+select id, 'free', created_at + interval '12 days'
+  from auth.users
+ where raw_app_meta_data ->> 'role' = 'vendor'
+on conflict (vendor_id) do nothing;
+
+insert into public.jovan_vendor_payment_plans (vendor_id, tier, trial_ends_at)
+select distinct owner_id, 'free'
+       , now()
+  from public.jovan_public_stores
+ where owner_id is not null
+on conflict (vendor_id) do nothing;
+
+create or replace function public.jovan_create_vendor_payment_plan()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.raw_app_meta_data ->> 'role' = 'vendor' then
+    insert into public.jovan_vendor_payment_plans (vendor_id, tier)
+    values (new.id, 'free')
+    on conflict (vendor_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists jovan_create_vendor_payment_plan on auth.users;
+create trigger jovan_create_vendor_payment_plan
+  after insert on auth.users
+  for each row execute function public.jovan_create_vendor_payment_plan();
+
+create table if not exists public.jovan_payment_orders (
+  id uuid primary key,
+  reference text not null unique,
+  customer_id uuid not null,
+  vendor_id uuid not null,
+  store_id text not null,
+  customer_name text not null,
+  customer_email text not null,
+  customer_phone text not null default '',
+  delivery_address text not null,
+  items jsonb not null check (jsonb_typeof(items) = 'array'),
+  amount_kobo bigint not null check (amount_kobo > 0),
+  commission_kobo bigint not null check (commission_kobo >= 0),
+  commission_rate_bps integer not null check (commission_rate_bps >= 0 and commission_rate_bps <= 5000),
+  provider_fee_kobo bigint not null default 0 check (provider_fee_kobo >= 0),
+  currency text not null default 'NGN' check (currency = 'NGN'),
+  payment_status text not null default 'pending'
+    check (payment_status in ('pending', 'paid', 'failed', 'refund_pending', 'refunded')),
+  fulfillment_status text not null default 'awaiting_payment'
+    check (fulfillment_status in ('awaiting_payment', 'processing', 'shipped', 'delivered', 'disputed', 'released', 'refunded')),
+  payout_status text not null default 'pending'
+    check (payout_status in ('pending', 'blocked', 'processing', 'paid', 'failed')),
+  dispute_status text not null default 'none'
+    check (dispute_status in ('none', 'open', 'resolved', 'rejected')),
+  dispute_reason text,
+  vendor_response text,
+  paystack_transaction_id text,
+  paystack_access_code text,
+  paid_at timestamptz,
+  shipped_at timestamptz,
+  auto_release_at timestamptz,
+  released_at timestamptz,
+  refunded_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists jovan_payment_orders_customer_idx
+  on public.jovan_payment_orders (customer_id, created_at desc);
+create index if not exists jovan_payment_orders_vendor_idx
+  on public.jovan_payment_orders (vendor_id, created_at desc);
+create index if not exists jovan_payment_orders_release_idx
+  on public.jovan_payment_orders (auto_release_at)
+  where payment_status = 'paid' and payout_status in ('pending', 'failed');
+
+create or replace function public.jovan_vendor_payment_summary(p_vendor_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  if p_vendor_id is null then raise exception 'Vendor id is required'; end if;
+  return (
+    select jsonb_build_object(
+      'paid_orders', count(*),
+      'gross_kobo', coalesce(sum(amount_kobo), 0),
+      'commission_kobo', coalesce(sum(commission_kobo), 0),
+      'provider_fee_kobo', coalesce(sum(provider_fee_kobo), 0),
+      'month_orders', count(*) filter (where paid_at >= date_trunc('month', now())),
+      'month_gross_kobo', coalesce(sum(amount_kobo) filter (where paid_at >= date_trunc('month', now())), 0),
+      'month_commission_kobo', coalesce(sum(commission_kobo) filter (where paid_at >= date_trunc('month', now())), 0),
+      'month_provider_fee_kobo', coalesce(sum(provider_fee_kobo) filter (where paid_at >= date_trunc('month', now())), 0)
+    )
+      from public.jovan_payment_orders
+     where vendor_id = p_vendor_id and payment_status = 'paid'
+  );
+end;
+$$;
+
+create table if not exists public.jovan_payment_stock_reservations (
+  order_id uuid not null references public.jovan_payment_orders(id) on delete cascade,
+  store_id text not null,
+  product_id text not null,
+  quantity integer not null check (quantity > 0),
+  status text not null default 'reserved' check (status in ('reserved', 'committed', 'released')),
+  expires_at timestamptz not null,
+  primary key (order_id, product_id)
+);
+
+create index if not exists jovan_payment_stock_active_idx
+  on public.jovan_payment_stock_reservations (store_id, product_id, expires_at)
+  where status in ('reserved', 'committed');
+
+create table if not exists public.jovan_vendor_payout_accounts (
+  vendor_id uuid primary key,
+  bank_name text not null,
+  account_name text not null,
+  last_four text not null check (last_four ~ '^[0-9]{4}$'),
+  recipient_code text not null unique,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.jovan_vendor_payouts (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null unique references public.jovan_payment_orders(id),
+  vendor_id uuid not null,
+  amount_kobo bigint not null check (amount_kobo > 0),
+  commission_kobo bigint not null check (commission_kobo >= 0),
+  provider_fee_kobo bigint not null check (provider_fee_kobo >= 0),
+  reference text not null unique,
+  transfer_code text,
+  status text not null default 'processing'
+    check (status in ('processing', 'paid', 'failed', 'reversed')),
+  attempts integer not null default 1 check (attempts > 0),
+  failure_reason text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists jovan_vendor_payouts_vendor_idx
+  on public.jovan_vendor_payouts (vendor_id, created_at desc);
+
+create table if not exists public.jovan_payment_webhook_events (
+  event_key text primary key,
+  event_type text not null,
+  status text not null default 'processing' check (status in ('processing', 'processed')),
+  processed_at timestamptz not null default now()
+);
+alter table public.jovan_payment_webhook_events
+  add column if not exists status text not null default 'processed'
+  check (status in ('processing', 'processed'));
+
+create table if not exists public.jovan_payment_disputes (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.jovan_payment_orders(id),
+  customer_id uuid not null,
+  vendor_id uuid not null,
+  kind text not null check (kind in ('delivery', 'refund')),
+  reason text not null,
+  vendor_response text,
+  status text not null default 'open' check (status in ('open', 'resolved', 'rejected')),
+  resolution text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.jovan_vendor_commission_rates enable row level security;
+alter table public.jovan_vendor_payment_plans enable row level security;
+alter table public.jovan_payment_orders enable row level security;
+alter table public.jovan_payment_stock_reservations enable row level security;
+alter table public.jovan_vendor_payout_accounts enable row level security;
+alter table public.jovan_vendor_payouts enable row level security;
+alter table public.jovan_payment_webhook_events enable row level security;
+alter table public.jovan_payment_disputes enable row level security;
+
+revoke all on public.jovan_vendor_commission_rates, public.jovan_vendor_payment_plans,
+  public.jovan_payment_orders, public.jovan_payment_stock_reservations,
+  public.jovan_vendor_payout_accounts, public.jovan_vendor_payouts,
+  public.jovan_payment_webhook_events, public.jovan_payment_disputes
+  from public, anon, authenticated;
+grant select, insert, update, delete on public.jovan_vendor_commission_rates,
+  public.jovan_vendor_payment_plans, public.jovan_payment_orders,
+  public.jovan_payment_stock_reservations, public.jovan_vendor_payout_accounts,
+  public.jovan_vendor_payouts, public.jovan_payment_webhook_events,
+  public.jovan_payment_disputes to service_role;
+
+create or replace function public.jovan_create_payment_order(
+  p_order_id uuid,
+  p_reference text,
+  p_customer_id uuid,
+  p_customer_name text,
+  p_customer_email text,
+  p_customer_phone text,
+  p_delivery_address text,
+  p_store_id text,
+  p_items jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_store public.jovan_public_stores%rowtype;
+  v_plan text;
+  v_trial_ends_at timestamptz;
+  v_plan_expires_at timestamptz;
+  v_rate_override integer;
+  v_rate integer;
+  v_item jsonb;
+  v_product jsonb;
+  v_product_id text;
+  v_quantity integer;
+  v_stock integer;
+  v_reserved integer;
+  v_recent_orders integer;
+  v_cost_kobo bigint;
+  v_price numeric;
+  v_line_total bigint;
+  v_total bigint := 0;
+  v_items jsonb := '[]'::jsonb;
+  v_reservations jsonb := '[]'::jsonb;
+  v_order jsonb;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if p_order_id is null or p_reference is null or length(p_reference) > 120
+    or p_customer_id is null or p_store_id is null or length(p_store_id) > 120
+    or p_items is null or jsonb_typeof(p_items) <> 'array'
+    or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30
+    or length(trim(coalesce(p_delivery_address, ''))) < 5
+    or length(p_delivery_address) > 1000
+    or length(trim(coalesce(p_customer_name, ''))) < 1
+    or length(p_customer_name) > 160
+    or length(coalesce(p_customer_email, '')) > 320
+    or length(coalesce(p_customer_phone, '')) > 40 then
+    raise exception 'Invalid payment order details';
+  end if;
+
+  select * into v_store
+    from public.jovan_public_stores
+   where store_id = p_store_id and deleted_at is null
+   for share;
+  if not found or v_store.owner_id is null then
+    raise exception 'Store is unavailable';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(p_customer_id::text), hashtext('checkout_velocity'));
+  select count(*) into v_recent_orders
+    from public.jovan_payment_orders
+   where customer_id = p_customer_id
+     and created_at > now() - interval '15 minutes';
+  if v_recent_orders >= 10 then
+    raise exception 'Too many checkout attempts. Wait a few minutes and try again.';
+  end if;
+
+  select plan.tier, plan.trial_ends_at, plan.expires_at, plan.commission_rate_bps_override
+    into v_plan, v_trial_ends_at, v_plan_expires_at, v_rate_override
+    from public.jovan_vendor_payment_plans plan
+   where plan.vendor_id = v_store.owner_id;
+  if v_trial_ends_at is null then raise exception 'Vendor payment plan is not configured'; end if;
+  v_plan := coalesce(v_plan, 'free');
+  if v_plan_expires_at is not null and v_plan_expires_at <= now() then
+    v_plan := 'free';
+    v_rate_override := null;
+  end if;
+  if v_rate_override is not null then
+    v_rate := v_rate_override;
+  else
+    select basis_points into v_rate
+      from public.jovan_vendor_commission_rates where tier = v_plan;
+  end if;
+  if v_rate is null then raise exception 'Vendor commission rate is not configured'; end if;
+  if v_trial_ends_at > now() then v_rate := 0; end if;
+
+  for v_item in
+    select item.value from jsonb_array_elements(p_items) as item(value)
+     order by item.value ->> 'product_id'
+  loop
+    v_product_id := trim(coalesce(v_item ->> 'product_id', ''));
+    if v_product_id = '' or length(v_product_id) > 120
+      or (v_item ->> 'quantity') !~ '^[0-9]+$' then
+      raise exception 'Invalid cart item';
+    end if;
+    v_quantity := (v_item ->> 'quantity')::integer;
+    if v_quantity < 1 or v_quantity > 99
+      or exists (
+        select 1
+          from jsonb_array_elements(p_items) as duplicate_item(value)
+         where duplicate_item.value ->> 'product_id' = v_product_id
+         group by duplicate_item.value ->> 'product_id'
+        having count(*) > 1
+      ) then
+      raise exception 'Invalid or duplicate cart quantity';
+    end if;
+
+    perform pg_advisory_xact_lock(hashtext(p_store_id), hashtext(v_product_id));
+    select product.value into v_product
+      from jsonb_array_elements(coalesce(v_store.store_data -> 'products', '[]'::jsonb)) as product(value)
+     where product.value ->> 'id' = v_product_id
+       and coalesce(product.value ->> 'kind', 'product') <> 'service'
+     limit 1;
+    if v_product is null
+      or upper(coalesce(v_product ->> 'currency', 'NGN')) <> 'NGN'
+      or coalesce(v_product ->> 'price', '') !~ '^[0-9]+([.][0-9]{1,2})?$' then
+      raise exception 'Product is unavailable for NGN checkout';
+    end if;
+    select cost_kobo into v_cost_kobo
+      from public.jovan_vendor_product_costs
+     where store_id = p_store_id
+       and product_id = v_product_id
+       and vendor_id = v_store.owner_id;
+    v_price := (v_product ->> 'price')::numeric;
+    if v_price <= 0 or v_price > 1000000000 then
+      raise exception 'Product price is outside checkout limits';
+    end if;
+    v_line_total := round(v_price * 100)::bigint * v_quantity;
+
+    if coalesce(v_product ->> 'stock', '') <> '' and v_product ->> 'stock' <> 'null' then
+      if (v_product ->> 'stock') !~ '^[0-9]+$' then raise exception 'Product stock is invalid'; end if;
+      v_stock := (v_product ->> 'stock')::integer;
+      select coalesce(sum(quantity), 0)::integer into v_reserved
+        from public.jovan_payment_stock_reservations
+       where store_id = p_store_id and product_id = v_product_id
+         and status in ('reserved', 'committed')
+         and (status = 'committed' or expires_at > now());
+      if v_stock < v_reserved + v_quantity then
+        raise exception 'Product does not have enough stock';
+      end if;
+      v_reservations := v_reservations || jsonb_build_array(jsonb_build_object(
+        'product_id', v_product_id, 'quantity', v_quantity
+      ));
+    end if;
+
+    v_total := v_total + v_line_total;
+    v_items := v_items || jsonb_build_array(jsonb_build_object(
+      'product_id', v_product_id,
+      'name', left(coalesce(v_product ->> 'name', 'Product'), 160),
+      'quantity', v_quantity,
+      'unit_price_kobo', round(v_price * 100)::bigint,
+      'line_total_kobo', v_line_total,
+      'cost_at_purchase_kobo', v_cost_kobo
+    ));
+    v_product := null;
+  end loop;
+
+  if v_total <= 0 then raise exception 'Order total must be positive'; end if;
+  insert into public.jovan_payment_orders (
+    id, reference, customer_id, vendor_id, store_id, customer_name,
+    customer_email, customer_phone, delivery_address, items, amount_kobo,
+    commission_kobo, commission_rate_bps
+  ) values (
+    p_order_id, p_reference, p_customer_id, v_store.owner_id, p_store_id,
+    trim(p_customer_name), lower(trim(p_customer_email)), trim(coalesce(p_customer_phone, '')),
+    trim(p_delivery_address), v_items, v_total, round(v_total * v_rate / 10000.0)::bigint, v_rate
+  ) returning to_jsonb(jovan_payment_orders.*) into v_order;
+
+  insert into public.jovan_payment_stock_reservations (
+    order_id, store_id, product_id, quantity, expires_at
+  )
+  select p_order_id, p_store_id, reservation ->> 'product_id',
+         (reservation ->> 'quantity')::integer, now() + interval '30 minutes'
+    from jsonb_array_elements(v_reservations) reservation;
+
+  return v_order;
+end;
+$$;
+
+create or replace function public.jovan_mark_payment_order_paid(
+  p_reference text,
+  p_transaction_id text,
+  p_amount_kobo bigint,
+  p_provider_fee_kobo bigint
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.jovan_payment_orders%rowtype;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  select * into v_order from public.jovan_payment_orders where reference = p_reference for update;
+  if not found then return false; end if;
+  if p_amount_kobo <> v_order.amount_kobo or coalesce(p_provider_fee_kobo, 0) < 0 then
+    raise exception 'Verified payment amount does not match order';
+  end if;
+  if v_order.payment_status = 'paid' then return true; end if;
+  if v_order.payment_status <> 'pending' then return false; end if;
+
+  update public.jovan_payment_orders
+     set payment_status = 'paid',
+         fulfillment_status = 'processing',
+         payout_status = 'pending',
+         provider_fee_kobo = coalesce(p_provider_fee_kobo, 0),
+         paystack_transaction_id = p_transaction_id,
+         paid_at = now(),
+         updated_at = now()
+   where id = v_order.id;
+  update public.jovan_payment_stock_reservations
+     set status = 'committed'
+   where order_id = v_order.id and status = 'reserved';
+  return true;
+end;
+$$;
+
+create or replace function public.jovan_fail_payment_order(p_reference text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  update public.jovan_payment_orders
+     set payment_status = 'failed', updated_at = now()
+   where reference = p_reference and payment_status = 'pending';
+  update public.jovan_payment_stock_reservations r
+     set status = 'released'
+    from public.jovan_payment_orders o
+   where o.reference = p_reference and r.order_id = o.id and r.status = 'reserved';
+  return found;
+end;
+$$;
+
+create or replace function public.jovan_prepare_vendor_payout(p_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.jovan_payment_orders%rowtype;
+  v_payout public.jovan_vendor_payouts%rowtype;
+  v_net bigint;
+  v_reference text;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  select * into v_order from public.jovan_payment_orders where id = p_order_id for update;
+  if not found or v_order.payment_status <> 'paid'
+    or v_order.dispute_status = 'open'
+    or v_order.payout_status in ('paid', 'processing')
+    or not (v_order.fulfillment_status = 'delivered' or v_order.auto_release_at <= now())
+    or not exists (select 1 from public.jovan_vendor_payout_accounts where vendor_id = v_order.vendor_id) then
+    return null;
+  end if;
+  v_net := v_order.amount_kobo - v_order.commission_kobo - v_order.provider_fee_kobo;
+  if v_net <= 0 then raise exception 'Vendor payout is not positive'; end if;
+  v_reference := 'jovan_' || replace(v_order.id::text, '-', '');
+
+  insert into public.jovan_vendor_payouts (
+    order_id, vendor_id, amount_kobo, commission_kobo, provider_fee_kobo,
+    reference, status, attempts
+  ) values (
+    v_order.id, v_order.vendor_id, v_net, v_order.commission_kobo,
+    v_order.provider_fee_kobo, v_reference, 'processing', 1
+  )
+  on conflict (order_id) do update
+     set status = 'processing',
+         attempts = public.jovan_vendor_payouts.attempts + 1,
+         failure_reason = null,
+         updated_at = now()
+   where public.jovan_vendor_payouts.status in ('failed', 'reversed')
+  returning * into v_payout;
+  if not found then return null; end if;
+
+  update public.jovan_payment_orders
+     set payout_status = 'processing',
+         fulfillment_status = 'released',
+         released_at = coalesce(released_at, now()),
+         updated_at = now()
+   where id = v_order.id;
+
+  return jsonb_build_object(
+    'id', v_payout.id,
+    'order_id', v_order.id,
+    'vendor_id', v_order.vendor_id,
+    'amount_kobo', v_net,
+    'reference', v_reference
+  );
+end;
+$$;
+
+create or replace function public.jovan_update_payment_fulfillment(
+  p_order_id uuid,
+  p_actor_id uuid,
+  p_action text,
+  p_reason text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.jovan_payment_orders%rowtype;
+  v_dispute public.jovan_payment_disputes%rowtype;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  select * into v_order from public.jovan_payment_orders where id = p_order_id for update;
+  if not found or v_order.payment_status <> 'paid' then return null; end if;
+
+  if p_action = 'ship' then
+    if v_order.vendor_id <> p_actor_id or v_order.dispute_status = 'open'
+      or v_order.fulfillment_status not in ('processing', 'shipped') then return null; end if;
+    update public.jovan_payment_orders
+       set fulfillment_status = 'shipped',
+           shipped_at = coalesce(shipped_at, now()),
+           auto_release_at = coalesce(auto_release_at, now() + interval '7 days'),
+           updated_at = now()
+     where id = p_order_id;
+  elsif p_action = 'deliver' then
+    if v_order.customer_id <> p_actor_id or v_order.dispute_status = 'open'
+      or v_order.fulfillment_status not in ('processing', 'shipped', 'delivered')
+      or v_order.payout_status in ('processing', 'paid') then return null; end if;
+    update public.jovan_payment_orders
+       set fulfillment_status = 'delivered',
+           auto_release_at = now(),
+           updated_at = now()
+     where id = p_order_id;
+  elsif p_action in ('delivery', 'refund') then
+    if v_order.customer_id <> p_actor_id or v_order.dispute_status = 'open'
+      or v_order.payout_status in ('processing', 'paid')
+      or length(trim(coalesce(p_reason, ''))) < 10
+      or length(p_reason) > 1000 then return null; end if;
+    insert into public.jovan_payment_disputes (
+      order_id, customer_id, vendor_id, kind, reason
+    ) values (
+      v_order.id, v_order.customer_id, v_order.vendor_id, p_action, trim(p_reason)
+    ) returning * into v_dispute;
+    update public.jovan_payment_orders
+       set dispute_status = 'open',
+           dispute_reason = trim(p_reason),
+           fulfillment_status = 'disputed',
+           payout_status = 'blocked',
+           updated_at = now()
+     where id = p_order_id;
+    return to_jsonb(v_dispute);
+  else
+    raise exception 'Unsupported fulfillment action';
+  end if;
+
+  return jsonb_build_object('id', p_order_id, 'action', p_action);
+end;
+$$;
+
+create or replace function public.jovan_begin_payment_refund(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.jovan_payment_orders%rowtype;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  select * into v_order from public.jovan_payment_orders where id = p_order_id for update;
+  if not found or v_order.payment_status <> 'paid'
+    or v_order.payout_status in ('processing', 'paid') then return false; end if;
+  update public.jovan_payment_orders
+     set payment_status = 'refund_pending',
+         payout_status = 'blocked',
+         updated_at = now()
+   where id = p_order_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.jovan_create_payment_order(uuid, text, uuid, text, text, text, text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.jovan_mark_payment_order_paid(text, text, bigint, bigint) from public, anon, authenticated;
+revoke all on function public.jovan_fail_payment_order(text) from public, anon, authenticated;
+revoke all on function public.jovan_prepare_vendor_payout(uuid) from public, anon, authenticated;
+revoke all on function public.jovan_update_payment_fulfillment(uuid, uuid, text, text) from public, anon, authenticated;
+revoke all on function public.jovan_begin_payment_refund(uuid) from public, anon, authenticated;
+revoke all on function public.jovan_vendor_payment_summary(uuid) from public, anon, authenticated;
+grant execute on function public.jovan_create_payment_order(uuid, text, uuid, text, text, text, text, text, jsonb) to service_role;
+grant execute on function public.jovan_mark_payment_order_paid(text, text, bigint, bigint) to service_role;
+grant execute on function public.jovan_fail_payment_order(text) to service_role;
+grant execute on function public.jovan_prepare_vendor_payout(uuid) to service_role;
+grant execute on function public.jovan_update_payment_fulfillment(uuid, uuid, text, text) to service_role;
+grant execute on function public.jovan_begin_payment_refund(uuid) to service_role;
+grant execute on function public.jovan_vendor_payment_summary(uuid) to service_role;
+
+create or replace function public.jovan_set_initial_auth_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $$
+declare
+  requested_role text;
+begin
+  requested_role := new.raw_user_meta_data ->> 'role';
+  if requested_role in ('vendor', 'customer') then
+    new.raw_app_meta_data := coalesce(new.raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('role', requested_role);
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists jovan_set_initial_auth_role on auth.users;
+create trigger jovan_set_initial_auth_role
+  before insert on auth.users
+  for each row execute function public.jovan_set_initial_auth_role();
+
+update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+     || jsonb_build_object('role', raw_user_meta_data ->> 'role')
+ where raw_user_meta_data ->> 'role' in ('vendor', 'customer')
+   and raw_app_meta_data ->> 'role' is distinct from raw_user_meta_data ->> 'role';

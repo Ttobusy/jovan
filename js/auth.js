@@ -4,6 +4,17 @@
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("auth-form");
     if (!form) return;
+    const storedAccounts = J.read(J.KEYS.users, []);
+    if (Array.isArray(storedAccounts)) {
+      let removedLegacyPasswords = false;
+      storedAccounts.forEach(function (account) {
+        if (Object.prototype.hasOwnProperty.call(account, "password")) {
+          delete account.password;
+          removedLegacyPasswords = true;
+        }
+      });
+      if (removedLegacyPasswords) J.write(J.KEYS.users, storedAccounts);
+    }
     const modeTabs = Array.from(document.querySelectorAll("[data-auth-mode]"));
     const signup = document.getElementById("signup-fields");
     const login = document.getElementById("login-fields");
@@ -13,19 +24,31 @@
     const loginPasswordInput = document.getElementById("login-password");
     const signupButton = document.getElementById("signup-button");
     const loginButton = document.getElementById("login-button");
+    const vendorTermsAccepted = document.getElementById("vendor-terms-accepted");
     const migrateLocalAccountButton = document.getElementById("migrate-local-account");
+    const resendConfirmationButton = document.getElementById("resend-confirmation");
+    const mfaFields = document.getElementById("mfa-challenge-fields");
+    const mfaCodeInput = document.getElementById("mfa-code");
     const message = document.getElementById("auth-message");
     const params = new URLSearchParams(location.search);
     let mode = "signup";
     let localAccountToMigrate = null;
+    let pendingMfa = null;
     function getSupabaseClient() {
       return J.getSupabaseClient();
     }
     function setMode(next) {
+      pendingMfa = null;
+      mfaFields.classList.add("hidden");
+      mfaCodeInput.required = false;
+      loginPasswordInput.required = next === "login";
+      loginEmailInput.required = next === "login";
+      loginButton.textContent = "Log in ↗";
       if (next !== "login") {
         localAccountToMigrate = null;
         migrateLocalAccountButton.classList.add("hidden");
       }
+      resendConfirmationButton.classList.add("hidden");
       mode = next; signup.classList.toggle("hidden", mode !== "signup"); login.classList.toggle("hidden", mode !== "login");
       signupButton.classList.toggle("hidden", mode !== "signup"); loginButton.classList.toggle("hidden", mode !== "login");
       emailInput.required = mode === "signup";
@@ -38,6 +61,7 @@
       document.getElementById("auth-title").textContent = mode === "signup" ? "Create your account" : "Welcome back";
       document.getElementById("auth-subtitle").textContent = mode === "signup" ? "A few details and you’re in." : "Pick up right where you left off.";
       message.textContent = "";
+      updateRoleFields();
     }
     function prepareLocalAccountMigration() {
       const account = localAccountToMigrate;
@@ -68,6 +92,7 @@
       form.querySelector('[name="businessName"]').required = mode === "signup" && !!selected && selected.value === "vendor";
       form.querySelector('[name="category"]').required = mode === "signup" && !!selected && selected.value === "vendor";
       form.querySelector('[name="delivery"]').required = mode === "signup" && !!selected && selected.value === "customer";
+      if (vendorTermsAccepted) vendorTermsAccepted.required = mode === "signup" && !!selected && selected.value === "vendor";
     }
     function normalizePhone(value) {
       const digits = String(value || "").replace(/\D/g, "");
@@ -106,10 +131,10 @@
       const existing = vendorExisting || customerExisting;
       const roleValue = requestedRole || metadata.role || existing && existing.role;
       const role = roleValue === "vendor" ? "vendor" : "customer";
-      const profileId = requestedRole === "vendor" ? authUser.id + "-vendor" : authUser.id;
+      const profileId = role === "vendor" ? authUser.id + "-vendor" : authUser.id;
       const profile = Object.assign({}, existing || {}, {
         id: profileId,
-        authId: requestedRole === "vendor" ? authUser.id : existing && existing.authId,
+        authId: role === "vendor" ? authUser.id : existing && existing.authId,
         name: String(metadata.full_name || existing && existing.name || authUser.email || "JOVAN member").trim(),
         email: normalizeEmail(authUser.email || existing && existing.email),
         phone: String(metadata.phone || existing && existing.phone || ""),
@@ -117,6 +142,12 @@
         delivery: String(metadata.delivery || existing && existing.delivery || ""),
         followed: existing && Array.isArray(existing.followed) ? existing.followed : [],
         createdAt: existing && existing.createdAt || authUser.created_at || new Date().toISOString(),
+        vendorTermsVersion: metadata.jovan_vendor_terms_version || existing && existing.vendorTermsVersion || "",
+        vendorTermsAcceptedAt: metadata.jovan_vendor_terms_accepted_at || existing && existing.vendorTermsAcceptedAt || "",
+        vendorTrialStartedAt: metadata.jovan_vendor_terms_accepted_at
+          ? authUser.created_at || existing && existing.vendorTrialStartedAt || metadata.jovan_vendor_terms_accepted_at
+          : existing && existing.vendorTrialStartedAt || "",
+        vendorPlan: metadata.jovan_vendor_plan || existing && existing.vendorPlan || "",
         authProvider: "supabase"
       });
       delete profile.password;
@@ -178,7 +209,7 @@
         profile.storeId = store.id;
         if (!J.write(J.KEYS.stores, stores)) throw new Error("Could not save your store profile in this browser.");
       }
-      const oldVendorProfileId = requestedRole === "vendor" && existing && existing.role === "vendor" ? existing.id : null;
+      const oldVendorProfileId = role === "vendor" && existing && existing.role === "vendor" ? existing.id : null;
       const updatedUsers = users.filter(function (item) {
         return item.id !== profileId && (!oldVendorProfileId || item.id !== oldVendorProfileId);
       });
@@ -198,12 +229,74 @@
         return target.origin === location.origin && ["store.html", "marketplace.html", "ai-studio.html", "cart.html", "dashboard.html"].indexOf(page) >= 0 ? page + target.search : "";
       } catch (_) { return ""; }
     }
+    function showMfaChallenge(client, factorId, challengeId) {
+      pendingMfa = { client: client, factorId: factorId, challengeId: challengeId };
+      mfaFields.classList.remove("hidden");
+      mfaCodeInput.required = true;
+      loginPasswordInput.required = false;
+      loginEmailInput.required = false;
+      loginButton.textContent = "Verify code";
+      message.textContent = "Two-factor authentication is enabled. Enter the code from your authenticator app.";
+      mfaCodeInput.focus();
+    }
+    async function beginMfaChallenge(client) {
+      const factorResult = await client.auth.mfa.listFactors();
+      if (factorResult.error) throw factorResult.error;
+      const factor = (factorResult.data.totp || []).find(function (item) { return item.status === "verified"; });
+      if (!factor) throw new Error("A verified authenticator factor was not found. Contact JOVAN support.");
+      const challengeResult = await client.auth.mfa.challenge({ factorId: factor.id });
+      if (challengeResult.error) throw challengeResult.error;
+      showMfaChallenge(client, factor.id, challengeResult.data.id);
+    }
+    async function completeMfaLogin() {
+      const result = await pendingMfa.client.auth.mfa.verify({
+        factorId: pendingMfa.factorId,
+        challengeId: pendingMfa.challengeId,
+        code: mfaCodeInput.value.trim()
+      });
+      if (result.error) throw result.error;
+      const sessionResult = await pendingMfa.client.auth.getSession();
+      if (sessionResult.error || !sessionResult.data.session) {
+        throw sessionResult.error || new Error("Two-factor sign-in could not be completed.");
+      }
+      const authUser = sessionResult.data.session.user;
+      pendingMfa = null;
+      persistSupabaseAccount(authUser, true, params.get("role") === "vendor" ? "vendor" : "");
+      await J.flush();
+      location.href = returnPath() || "dashboard.html";
+    }
     modeTabs.forEach(function (tab) { tab.addEventListener("click", function () { setMode(tab.dataset.authMode); }); });
     migrateLocalAccountButton.addEventListener("click", prepareLocalAccountMigration);
+    resendConfirmationButton.addEventListener("click", async function () {
+      const email = normalizeEmail(loginEmailInput.value);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        message.textContent = "Enter the email address you used to sign up.";
+        return;
+      }
+      resendConfirmationButton.disabled = true;
+      try {
+        const supabase = await getSupabaseClient();
+        const result = await supabase.auth.resend({ type: "signup", email: email });
+        if (result.error) throw result.error;
+        message.textContent = "If the account is waiting for confirmation, Supabase has sent a new email. Check your inbox and spam folder.";
+      } catch (error) {
+        console.error("Could not resend confirmation email:", error.message);
+        message.textContent = "Could not resend the confirmation email just now. If the account is waiting for confirmation, try again shortly.";
+      } finally {
+        resendConfirmationButton.disabled = false;
+      }
+    });
     form.querySelectorAll('input[name="role"]').forEach(function (input) { input.addEventListener("change", updateRoleFields); });
     if (params.get("role") === "vendor" || params.get("role") === "customer") { form.querySelector('input[value="' + params.get("role") + '"]').checked = true; updateRoleFields(); }
     setMode(params.get("mode") === "login" ? "login" : "signup");
     if (params.get("email")) loginEmailInput.value = params.get("email");
+    if (params.get("mfa") === "1") {
+      setMode("login");
+      getSupabaseClient().then(beginMfaChallenge).catch(function (error) {
+        console.error("Could not start two-factor verification:", error);
+        message.textContent = error.message || "Two-factor verification could not start. Sign in again.";
+      });
+    }
     async function handleSignup() {
       if (!window.JOVAN_SUPABASE_URL || !window.JOVAN_SUPABASE_ANON_KEY) return;
       if (!form.reportValidity()) return;
@@ -213,6 +306,8 @@
         const supabase = await getSupabaseClient();
         const email = normalizeEmail(emailInput.value);
         const password = passwordInput.value;
+        const role = String(form.querySelector('input[name="role"]:checked').value);
+        const termsAcceptedAt = role === "vendor" ? new Date().toISOString() : "";
         const result = await supabase.auth.signUp({
           email: email,
           password: password,
@@ -220,11 +315,14 @@
             data: {
               full_name: String(form.elements.name.value).trim(),
               phone: String(form.elements.phone.value).trim(),
-              role: String(form.querySelector('input[name="role"]:checked').value),
+              role: role,
               business_name: String(form.elements.businessName.value || "").trim(),
               category: String(form.elements.category.value || ""),
-              delivery: String(form.elements.delivery.value || "").trim()
-            }
+              delivery: String(form.elements.delivery.value || "").trim(),
+              jovan_vendor_terms_version: role === "vendor" ? "2026-12-11" : "",
+              jovan_vendor_terms_accepted_at: termsAcceptedAt
+            },
+            emailRedirectTo: location.origin + "/auth.html?mode=login"
           }
         });
         if (result.error) {
@@ -238,7 +336,14 @@
         }
         console.info("User signed up:", result.data.user);
         if (result.data.session) {
-          persistSupabaseAccount(result.data.user, true, String(form.querySelector('input[name="role"]:checked').value));
+          if (!result.data.user.email_confirmed_at) {
+            await supabase.auth.signOut({ scope: "local" });
+            loginEmailInput.value = email;
+            message.textContent = "Confirm your email address before using this account. Check your inbox or request a new confirmation email.";
+            resendConfirmationButton.classList.remove("hidden");
+            return;
+          }
+          persistSupabaseAccount(result.data.user, true, role);
           await J.flush();
           message.textContent = "Your JOVAN account is ready. Taking you to your dashboard...";
           window.setTimeout(function () { location.href = "dashboard.html"; }, 700);
@@ -246,7 +351,7 @@
         }
         if (result.data.user) {
           try {
-            persistSupabaseAccount(result.data.user, false, String(form.querySelector('input[name="role"]:checked').value));
+            persistSupabaseAccount(result.data.user, false, role);
             await J.flush();
           } catch (error) {
             console.error("Could not save the JOVAN account profile.", error);
@@ -254,7 +359,9 @@
             return;
           }
         }
-        message.textContent = "Your account was created, but Supabase is still requiring email confirmation. Turn off Confirm email in Supabase Authentication settings, then log in.";
+        loginEmailInput.value = email;
+        message.textContent = "Your account was created. Check your email and confirm the address before logging in.";
+        resendConfirmationButton.classList.remove("hidden");
       } catch (error) {
         console.error("Supabase signup failed.", error);
         message.textContent = "Could not connect to Supabase. Check the project URL, anon key, and network connection.";
@@ -265,6 +372,18 @@
     async function handleLogin() {
       if (!window.JOVAN_SUPABASE_URL || !window.JOVAN_SUPABASE_ANON_KEY) return;
       if (!form.reportValidity()) return;
+      if (pendingMfa) {
+        loginButton.disabled = true;
+        try {
+          await completeMfaLogin();
+        } catch (error) {
+          console.error("Vendor two-factor sign-in failed:", error);
+          message.textContent = error.message || "That authenticator code could not be verified. Try the current code again.";
+        } finally {
+          loginButton.disabled = false;
+        }
+        return;
+      }
       const identifier = loginEmailInput.value.trim();
       const password = loginPasswordInput.value;
       localAccountToMigrate = null;
@@ -300,19 +419,33 @@
         if (result.error) {
           console.error("Supabase login error:", result.error.message);
           if (result.error.code === "email_not_confirmed") {
-            message.textContent = "Supabase is still requiring email confirmation. Turn off Confirm email in Supabase Authentication settings, then log in again.";
+            message.textContent = "Confirm your email address before logging in. You can resend the confirmation email below.";
+            resendConfirmationButton.classList.toggle("hidden", !isEmail);
             return;
           }
           const localAccount = localUsers.find(function (candidate) {
-            return matchesIdentifier(candidate, identifier) && candidate.password === password;
+            return matchesIdentifier(candidate, identifier);
           });
           if (localAccount && result.error.code === "invalid_credentials") {
             localAccountToMigrate = localAccount;
             migrateLocalAccountButton.classList.remove("hidden");
-            message.textContent = "This JOVAN profile was saved on this device and isn’t connected to an online account yet. Continue with sign-up to connect it and keep your saved details. If you’ve already created an online JOVAN account, use that account’s password.";
+            message.textContent = "A saved profile exists on this device. Legacy browser passwords are no longer used for sign-in. Reconnect it with a verified JOVAN account, or reset your password if you already registered online.";
           } else {
             message.textContent = result.error.message;
           }
+          return;
+        }
+        if (!result.data.user.email || !result.data.user.email_confirmed_at) {
+          await supabase.auth.signOut({ scope: "local" });
+          loginEmailInput.value = result.data.user.email || identifier;
+          message.textContent = "Confirm your email address before logging in. You can resend the confirmation email below.";
+          resendConfirmationButton.classList.remove("hidden");
+          return;
+        }
+        const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (assurance.error) throw assurance.error;
+        if (assurance.data.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2") {
+          await beginMfaChallenge(supabase);
           return;
         }
         console.info("User logged in:", result.data.user);

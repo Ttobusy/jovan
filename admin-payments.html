@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Payment cases · JOVAN</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="payment-return-page">
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </header>
+  <main class="payment-return-card" aria-labelledby="admin-payments-title">
+    <span class="eyebrow">JOVAN OPERATIONS</span>
+    <h1 id="admin-payments-title">Payment cases.</h1>
+    <p id="admin-payments-status" role="status" aria-live="polite">Checking administrator access…</p>
+    <section id="admin-payment-cases" class="payment-order-list" aria-live="polite"></section>
+  </main>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/admin-payments.js"></script>
+</body>
+</html>

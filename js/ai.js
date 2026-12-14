@@ -4,21 +4,30 @@
   function reply(text, user) {
     const query = text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
     const has = function () { return Array.prototype.slice.call(arguments).some(function (word) { return query.indexOf(word) >= 0; }); };
+    if (has("free studio", "pro studio", "featured studio", "generation limit", "monthly generations", "ai allowance", "ai studio plan", "ai studio pricing", "ai generations", "how many generations", "generation allowance")) {
+      return "AI Studio includes 3 generations per month on Free, 50 on Pro, and an unlimited monthly allowance on Featured. Each completed question, storefront draft or revision, product-copy request, or caption request uses one generation. Failed provider requests release the allowance. Pro and Featured access must currently be enabled by JOVAN; there is no self-serve AI Studio checkout yet. See the AI Studio section on Pricing for details.";
+    }
     if (has("create a storefront", "make a store", "generate a store", "build a website", "create a website", "make a website", "generate storefront")) {
-      return "Sign in, enter a description in AI Studio, and choose Generate storefront. The builder creates a preview from your prompt and your public vendor profile. A vendor can publish it to their store and return to edit it later.";
+      return "Sign in to your vendor account, choose one of the 10 business templates, and describe your business in AI Studio. The builder asks two or three follow-up questions, creates an editable storefront draft, and lets you refine text, colors, fonts, and layout before publishing. Each completed AI request uses one monthly generation.";
     }
     if (has("set up my store", "store setup", "start a store", "new vendor store", "create my store")) {
       return "Create or sign in to a vendor account, then open Dashboard → Store builder. Add your store name, category, description, contact link, policies, and artwork. Add products or services and portfolio work, then publish. You can also use AI Studio to draft a storefront for the same vendor account.";
     }
     if (has("storefront builder", "ai store", "ai studio", "storefront", "generated website") ||
       has("publish", "edit", "revise", "change") && has("design", "website")) {
-      return "To build a storefront, sign in, describe the business in AI Studio, and choose Generate storefront. The preview is created from your prompt and your existing public vendor profile. Vendors can publish it to their own store, then edit the prompt and design in AI Studio or update the profile, products, policies, and payment settings in Dashboard → Store builder. Publishing requires a vendor account.";
+      return "To build a storefront, sign in as a vendor, select a template, and describe the business in AI Studio. Answer the follow-up questions, then refine the generated brand name, colors, fonts, page copy, and sections in the live preview. Review the policy drafts before publishing. The structured design is saved to your vendor store and can be edited in AI Studio or Dashboard → Store builder. AI Studio does not publish executable HTML.";
+    }
+    if (has("trial", "12 days", "12 day", "vendor pricing", "vendor plan", "10%", "40,000", "40000", "commission", "subscription", "keep my store live", "keep store live")) {
+      return "New vendors get 12 days free, with no JOVAN commission on Paystack orders during that period. Afterward, default transaction commissions are Free 10%, Pro 5%, or Featured 3%; Pro and Featured must be assigned by JOVAN. A confirmed fixed-price agreement can replace the commission for its paid period. Paystack's actual processing fee is deducted from the vendor payout, not added to the buyer's total. Subscriptions are not charged automatically. See Pricing or Terms for details.";
+    }
+    if (has("different", "compare", "shopify", "jumia", "selar", "instagram", "whatsapp") && has("jovan", "store", "marketplace", "selling")) {
+      return "JOVAN is designed to work alongside the channels where customers already find you: it gives your business an editable storefront, organized listings, and a private vendor dashboard. When enabled, Paystack hosts checkout and JOVAN verifies online orders; a clearly labeled manual bank-transfer fallback is paid directly to the vendor and is not verified. Compare current features and prices directly with other platforms before choosing, since their plans and services can change.";
     }
     if (has("bank", "account number", "payment detail", "checkout", "pay for", "payment")) {
-      return "Vendors manage bank name, account name, and account number in Dashboard → Store builder. Those details are kept out of the public storefront and shown only during checkout. A cart contains products from one vendor at a time. Customers pay that vendor directly by bank transfer and must complete the current vendor’s payment before adding another vendor’s products. JOVAN does not verify transfers or collect card payments.";
+      return "When online checkout is enabled, customers can pay using card, bank transfer, or USSD through Paystack's hosted payment page. JOVAN checks the provider's payment status before marking an order paid. If online checkout is unavailable, the manual bank-transfer fallback sends money directly to the vendor and is not verified or held by JOVAN. Buyers pay the listed product price without a JOVAN surcharge.";
     }
     if (has("sign up", "signup", "register", "create account", "vendor account", "customer account", "become a vendor", "role")) {
-      return "Choose Customer or Online Vendor when signing up. Vendors get a public store and tools for listings, orders, inquiries, broadcasts, and portfolios. Customers can browse, follow stores, save items, place orders, and request service quotes. Sign in with the email or phone and password registered to the account.";
+      return "Choose Customer or Online Vendor when signing up. Vendor signup shows the 12-day free period and three post-trial pricing options: two subscription periods or a sales-share plan. Vendors must accept those terms. Vendors get a public store and tools for listings, orders, inquiries, broadcasts, and portfolios. Customers can browse, follow stores, save items, place orders, and request service quotes. Sign in with the email or phone and password registered to the account.";
     }
     if (has("password", "log in", "login", "sign in", "locked out", "forgot")) {
       return "Use the same email or phone number and password you registered with, and make sure you select the correct account. If sign-in still fails, contact the JOVAN site administrator for help. Never share your password with a vendor or in a chat.";
@@ -30,8 +39,8 @@
       return "Use the heart button on a product or portfolio piece to save it. Open Wishlist from the header or your dashboard to revisit saved items. Sign in so your wishlist is associated with your account.";
     }
     if (has("track", "my order", "order status", "delivery", "shipping", "order")) {
-      if (user && user.role === "vendor") return "Your private order inbox is in Dashboard → Orders. It contains orders for your store, and you can update an order's status there. Customers can see their own order updates in Dashboard → My orders.";
-      return "Customers can review orders and their current status in Dashboard → My orders. Vendors update order status from their private Dashboard → Orders inbox, and customers receive an in-app notification. Contact the store owner about delivery arrangements.";
+      if (user && user.role === "vendor") return "Your private Dashboard → Orders contains orders for your store. Mark a paid order as shipped to start the seven-day automatic payout window; a customer confirmation can release it sooner unless a dispute is open. Dashboard → Earnings & plan shows verified Paystack orders and payout history.";
+      return "Customers can review Paystack orders in Dashboard → My orders. Confirm delivery when the order arrives, or report a delivery/refund issue before payout release. Vendor payouts are initiated after confirmation or seven days after the vendor marks the order shipped, unless a dispute is open. Manual transfer orders are not verified by JOVAN.";
     }
     if (has("product", "service", "listing", "restock", "catalog", "stock")) {
       return "Vendors manage items in Dashboard → Products & services. Add a physical product or bespoke service, set its price and optional stock, or use Edit / restock and Remove on an existing listing. Customers can order products or request a quote for services.";
@@ -40,19 +49,19 @@
       return "Vendors add bespoke offers in Dashboard → Products & services and case studies in Dashboard → Portfolio. Customers can open a store and request a quote for a bespoke service. Portfolio uploads are saved with the store data in this browser.";
     }
     if (has("refund", "return", "cancel", "exchange")) {
-      return "JOVAN does not process or guarantee refunds, returns, or exchanges. Check the store's published policies and contact the vendor directly before placing an order; the vendor handles order and refund arrangements.";
+      return "For a Paystack order, request a refund or report an issue from Dashboard → My orders before vendor payout. JOVAN reviews the request and an authorized administrator can submit eligible refunds to Paystack; a refund is not guaranteed and may take provider processing time. After payout, JOVAN cannot automatically recover vendor funds. For manual bank transfer, contact the vendor directly.";
     }
     if (has("broadcast", "promotion", "announcement", "announce", "update")) {
       return "Vendors can publish an update from Dashboard → Broadcasts. Add a title and message, choose an update type, and publish. Customers following the store can receive an in-app notification.";
     }
     if (has("notification", "bell", "alert")) {
-      return "The bell in the header opens JOVAN notifications. Customers can receive order and followed-store updates; vendors can receive order and inquiry notices. Notifications are associated with the signed-in account.";
+      return "The bell in the header opens JOVAN notifications. Customers can receive order and followed-store updates; vendors can receive order, inquiry, and daily 12-day trial reminders while the trial is active. Trial reminders are created when the vendor signs in to the dashboard.";
     }
     if (has("contact", "message a vendor", "reach the vendor", "support", "help")) {
       return "Open the vendor's store page to see its public contact link and policies. For an order, quote, product, or delivery question, contact that store directly. Do not send passwords or bank login details.";
     }
     if (has("fee", "commission", "cost to join", "free")) {
-      return "JOVAN is launching with a free Founding Vendor program. Vendors can create a store and list products without a large upfront fee. Buyers are never charged a JOVAN surcharge. Future commission or paid-plan terms will be shown clearly on the pricing page and announced before any change.";
+      return "New vendors get 12 days with no JOVAN commission on Paystack orders. Afterward the default commissions are Free 10%, Pro 5%, and Featured 3%; a confirmed fixed-price agreement can replace commission for its paid period. JOVAN takes commission and Paystack's actual processing fee from the vendor payout, not as a buyer surcharge. Subscriptions are not auto-billed, and Pro/Featured must be assigned by JOVAN. Direct bank transfers are outside automatic verification. See Pricing.";
     }
     if (has("data", "privacy", "personal information", "secure")) {
       return "Do not enter passwords, bank login details, or full card details into chat. Vendor bank transfer details are kept separate from public store information and are shown to customers only at checkout.";

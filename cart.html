@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Review your JOVAN cart and create direct bank-transfer orders.">
+  <meta name="description" content="Review your JOVAN cart and pay securely in Naira.">
   <title>JOVAN Cart & Checkout</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
     <section class="cart-heading">
       <span class="eyebrow">YOUR JOVAN CART</span>
       <h1>Everything you found,<br><em>ready in one place.</em></h1>
-      <p>Review quantities and delivery details, then create direct bank-transfer orders for each vendor.</p>
+      <p>Review quantities and delivery details, then pay the vendor securely in Naira. Your listed product prices are the amount charged by JOVAN.</p>
     </section>
     <section class="cart-top-checkout" aria-label="Checkout action">
       <div>
@@ -36,8 +36,9 @@
         <strong id="cart-top-total">₦0</strong>
         <small id="cart-top-vendor">Add a product to start checkout.</small>
       </div>
-      <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout">Create bank-transfer orders <span>↗</span></button>
+      <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout" disabled>Pay securely with Paystack <span>↗</span></button>
     </section>
+    <p id="paystack-availability" class="cart-payment-limit" role="status">Checking online payment availability…</p>
     <section id="cart-payment-result" class="cart-payment-result hidden" role="status"></section>
     <div class="cart-layout">
       <section class="cart-items-panel" aria-labelledby="cart-items-title">
@@ -50,12 +51,16 @@
         <dl id="cart-summary" class="cart-summary"></dl>
         <label class="cart-field">Delivery address<textarea id="cart-delivery" rows="3" placeholder="Enter the address for this order"></textarea></label>
         <section class="cart-payment-guide" aria-labelledby="cart-payment-guide-title">
-          <h3 id="cart-payment-guide-title">How payment works</h3>
-          <p><strong>For customers:</strong> Add products from one vendor at a time, review your quantities and vendor subtotal, and enter your delivery address. JOVAN shows that vendor’s bank details and amount for the transfer. Pay the vendor, then confirm payment directly with them. If you want products from another vendor, complete the current vendor’s payment before continuing. The one delivery fee is shown in the summary; confirm how that fee is paid directly with the vendor.</p>
-          <p><strong>For vendors:</strong> Add your bank name, account name, and account number in Dashboard → Store builder. Customers receive those details after creating an order. Confirm the item amount and any delivery fee directly with the customer before preparing or sending the order.</p>
-          <p class="cart-payment-limit">Direct bank transfer currently supports NGN-priced products. JOVAN does not process, hold, or verify bank transfers. A vendor confirms payment and fulfillment directly with the customer.</p>
+          <h3 id="cart-payment-guide-title">Secure checkout, clear totals</h3>
+          <p>Paystack hosts the payment form for card, bank transfer, or USSD. JOVAN verifies payment on the server before creating a paid order. Buyers are not charged a JOVAN checkout surcharge. Delivery arrangements are confirmed with the vendor.</p>
+          <p class="cart-payment-limit">JOVAN is not a licensed escrow service. If online payments are enabled, funds may remain in JOVAN’s Paystack settlement balance until delivery confirmation or the stated release window; this is subject to provider approval and applicable law.</p>
         </section>
-        <p class="cart-security-note">Your cart is saved to your account. Payment details are shown only when you create an order.</p>
+        <p class="cart-security-note">Your cart is saved to your account. Paystack handles payment credentials; JOVAN does not store card details.</p>
+        <section class="cart-payment-guide" aria-labelledby="manual-transfer-title">
+          <h3 id="manual-transfer-title">Manual transfer fallback</h3>
+          <p>Only use this if online checkout is unavailable. It sends money directly to the vendor, is not verified by JOVAN, and is not covered by the delivery-based payout hold.</p>
+          <button type="button" class="button button-outline" id="cart-manual-transfer" disabled>Continue with direct bank transfer</button>
+        </section>
         <div id="bank-transfer-instructions" class="bank-transfer-instructions hidden" role="status"></div>
       </aside>
     </div>
@@ -65,6 +70,7 @@
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/app.js"></script>
+  <script defer src="js/analytics-tracking.js"></script>
   <script defer src="js/cart.js"></script>
   <script defer src="js/notifications.js"></script>
   <script defer src="js/ai.js"></script>

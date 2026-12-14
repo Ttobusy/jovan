@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /auth.html
+Disallow: /dashboard.html
+Disallow: /admin-dashboard.html
+Disallow: /admin-payments.html
+Disallow: /password-reset.html
+Disallow: /api/
 
 Sitemap: https://jovanon.vercel.app/sitemap.xml

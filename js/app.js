@@ -95,7 +95,53 @@
     }
     return supabaseClientPromise;
   }
-  databaseReady = openDatabase();
+  databaseReady = openDatabase().then(function (database) {
+    let usersChanged = false;
+    let sessionChanged = false;
+    const users = read(KEYS.users, []);
+    if (Array.isArray(users)) {
+      users.forEach(function (user) {
+        if (user && Object.prototype.hasOwnProperty.call(user, "password")) {
+          delete user.password;
+          usersChanged = true;
+        }
+      });
+      if (usersChanged) localStorage.setItem(KEYS.users, JSON.stringify(users));
+    }
+    const session = read(KEYS.session, null);
+    if (session && Object.prototype.hasOwnProperty.call(session, "password")) {
+      delete session.password;
+      localStorage.setItem(KEYS.session, JSON.stringify(session));
+      sessionChanged = true;
+    }
+    const cleanupWrites = [];
+    if (database && usersChanged) cleanupWrites.push(persistRecord(database, KEYS.users, users));
+    if (database && sessionChanged) cleanupWrites.push(persistRecord(database, KEYS.session, session));
+    if (cleanupWrites.length) {
+      return Promise.all(cleanupWrites).then(function () { return database; });
+    }
+    return database;
+  }).catch(function (error) {
+    console.error("Could not remove legacy browser password fields:", error);
+    return null;
+  });
+  databaseReady.then(async function () {
+    if (/\/(?:auth|password-reset)\.html$/.test(location.pathname)) return;
+    try {
+      const client = await getSupabaseClient();
+      if (!client) return;
+      const sessionResult = await client.auth.getSession();
+      if (sessionResult.error || !sessionResult.data.session) return;
+      const authUser = sessionResult.data.session.user;
+      if (!authUser.app_metadata || authUser.app_metadata.role !== "vendor") return;
+      const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assurance.error || assurance.data.nextLevel !== "aal2" || assurance.data.currentLevel === "aal2") return;
+      const target = location.pathname + location.search + location.hash;
+      location.replace("auth.html?mode=login&mfa=1&next=" + encodeURIComponent(target));
+    } catch (error) {
+      console.error("Could not check vendor two-factor session:", error);
+    }
+  });
   function currentUser() { const user = read(KEYS.session, null); return user && user.id ? user : null; }
   function getStores() { const stores = read(KEYS.stores, []); return Array.isArray(stores) ? stores.filter(function (store) { return store && store.ownerId && String(store.ownerId).indexOf("seed-owner-") !== 0; }) : []; }
   function getOrders() { return read(KEYS.orders, []); }

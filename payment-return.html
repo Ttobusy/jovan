@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Payment status · JOVAN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body class="payment-return-page">
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="marketplace.html">Marketplace</a>
+      <a href="how-it-works.html">How It Works</a>
+    </nav>
+  </header>
+  <main class="payment-return-card" aria-labelledby="payment-return-title">
+    <span class="eyebrow">JOVAN CHECKOUT</span>
+    <h1 id="payment-return-title">Checking your payment.</h1>
+    <p id="payment-return-status" role="status" aria-live="polite">We are confirming the payment securely with Paystack.</p>
+    <dl id="payment-return-receipt" class="payment-return-receipt"></dl>
+    <button class="button button-outline hidden" id="payment-print" type="button">Print / save receipt</button>
+    <div class="payment-return-actions">
+      <a class="button button-primary" href="dashboard.html?tab=orders">View my orders <span aria-hidden="true">↗</span></a>
+      <a class="button button-outline" href="marketplace.html">Back to marketplace</a>
+    </div>
+  </main>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Independent stores, all in one place.</span><span>Keep your payment reference for support.</span></footer>
+  <div id="toast-root" class="toast-root"></div>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/payment-return.js"></script>
+</body>
+</html>

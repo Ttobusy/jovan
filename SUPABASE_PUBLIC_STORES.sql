@@ -136,18 +136,16 @@ set vendor_email = coalesce(u.email, '')
 from auth.users u
 where p.owner_id = u.id
   and coalesce(p.vendor_email, '') = '';
+revoke select on public.jovan_store_payment_details from public, anon;
 grant select on public.jovan_store_payment_details to authenticated;
 grant insert, update on public.jovan_store_payment_details to authenticated;
 
 drop policy if exists "Signed-in customers can view vendor payment details" on public.jovan_store_payment_details;
-create policy "Signed-in customers can view vendor payment details"
+drop policy if exists "Vendors can view payment details for their own stores" on public.jovan_store_payment_details;
+create policy "Vendors can view payment details for their own stores"
   on public.jovan_store_payment_details for select
   to authenticated
-  using (exists (
-    select 1 from public.jovan_public_stores s
-    where s.store_id = jovan_store_payment_details.store_id
-      and s.deleted_at is null
-  ));
+  using (owner_id = (select auth.uid()));
 
 drop policy if exists "Vendors can add payment details to their own stores" on public.jovan_store_payment_details;
 create policy "Vendors can add payment details to their own stores"

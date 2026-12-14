@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Discover independent businesses, shop thoughtfully, and build a store with JOVAN.">
+  <meta name="description" content="Launch an editable JOVAN storefront, list your work, and accept Naira orders through Paystack when checkout is enabled.">
   <link rel="canonical" href="https://jovanon.vercel.app/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="JOVAN — Find your next favorite">
-  <meta property="og:description" content="Discover independent businesses, shop thoughtfully, and build a store with JOVAN.">
+  <meta property="og:title" content="Launch your store in 10 minutes. Get paid in Naira. | JOVAN">
+  <meta property="og:description" content="Build a storefront, share products, and accept secure Naira payments when enabled. Start with 12 days free.">
   <meta property="og:url" content="https://jovanon.vercel.app/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="JOVAN — Find your next favorite">
-  <meta name="twitter:description" content="Discover independent businesses, shop thoughtfully, and build a store with JOVAN.">
-  <title>JOVAN — Find your next favorite</title>
+  <meta name="twitter:title" content="Launch your store in 10 minutes. Get paid in Naira. | JOVAN">
+  <meta name="twitter:description" content="Build a storefront, share products, and accept secure Naira payments when enabled. Start with 12 days free.">
+  <title>Launch your store in 10 minutes. Get paid in Naira. | JOVAN</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/marketplace.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/marketplace.css"><link rel="stylesheet" href="css/jovan-design-system.css"><link rel="stylesheet" href="css/marketing.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"Organization","name":"JOVAN","url":"https://jovanon.vercel.app","description":"A marketplace and storefront builder for independent businesses."}
   </script>
 </head>
-<body>
+<body class="marketing-page marketing-home">
   <header class="site-header">
     <a class="brand" href="index.html">JOVAN</a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
@@ -35,73 +35,203 @@
     </div>
   </header>
   <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <span class="eyebrow"><span class="status-dot"></span> MADE FOR INDEPENDENT BUSINESS</span>
-        <h1>Bring your next idea<br><em>into the open.</em></h1>
-        <p>Build a home for your business, shape a storefront in AI Studio, and help customers find the people behind what they buy.</p>
-        <div class="hero-actions">
-          <a id="join-vendor-cta" class="button button-primary vendor-signup-cta" href="auth.html?role=vendor">Join as an Online Vendor <span>↗</span></a>
-          <a id="shop-customer-cta" class="button button-light" href="marketplace.html">Shop &amp; Explore as a Customer <span>→</span></a>
-          <a id="dashboard-home-cta" class="button button-dark hidden" href="dashboard.html">My JOVAN Dashboard <span>↗</span></a>
+    <section class="mkt-hero" aria-labelledby="home-title">
+      <div class="mkt-hero-copy">
+        <span class="mkt-eyebrow">A storefront for independent business</span>
+        <h1 id="home-title">Launch your store in 10 minutes.<br><em>Get paid in Naira.</em></h1>
+        <p>Build a storefront, add products and prices, then share it with customers. Paystack-hosted checkout is available when enabled; no JOVAN surcharge is added to the buyer's total.</p>
+        <div class="mkt-actions">
+          <a id="join-vendor-cta" class="mkt-btn mkt-btn-primary vendor-signup-cta" data-sticky-trigger href="auth.html?role=vendor">Start free <span aria-hidden="true">↗</span></a>
+          <a id="shop-customer-cta" class="mkt-btn mkt-btn-outline" href="marketplace.html">Shop stores <span aria-hidden="true">→</span></a>
+          <a id="dashboard-home-cta" class="mkt-btn mkt-btn-light hidden" href="dashboard.html">My dashboard <span aria-hidden="true">↗</span></a>
         </div>
-        <a class="hero-studio-link" href="ai-studio.html">Explore the prompt-led storefront studio <span aria-hidden="true">↗</span></a>
-        <div class="hero-proof"><div class="avatar-stack"><span>AM</span><span>KO</span><span>TA</span><b>+</b></div><span>Made for the makers, by the makers.</span></div>
-      </div>
-      <div class="hero-art" aria-label="A curated collection of independent products">
-        <div class="art-label">THE JOVAN EDIT <span>№ 01 / LAGOS</span></div>
-        <div class="art-card art-card-tall"><div class="art-orbit"></div><span class="art-caption">Form meets feeling.<small>Objects for everyday rituals</small></span></div>
-        <div class="art-card art-card-small"><span>STUDIO<br>NO. 08</span><b>↗</b></div>
-        <div class="art-sticker">MADE<br>WITH<br>INTENTION</div>
-      </div>
-      <div class="hero-bottom"><span>01 — DISCOVER</span><span>02 — CREATE</span><span>03 — CONNECT</span></div>
-    </section>
-    <section class="intro-section section-wrap">
-      <div><span class="eyebrow">A little more than a marketplace</span><h2>One platform.<br><em>Endless possibility.</em></h2></div>
-      <div class="intro-copy"><p>JOVAN connects independent vendors and customers in one thoughtful marketplace. Vendors can build a profile, manage a catalog, share their work, and shape a storefront with AI Studio.</p><p>Customers can explore stores, save favorites, and connect with the people behind the products and services they choose.</p><a class="text-link" href="how-it-works.html">See how it works <span>↗</span></a></div>
-    </section>
-    <section class="home-studio-feature" aria-labelledby="home-studio-title">
-      <div class="home-studio-art" aria-hidden="true">
-        <span class="studio-art-label">JOVAN / STUDIO NOTES</span>
-        <span class="studio-art-number">01</span>
-        <div class="studio-art-sheet"><i></i><i></i><i></i><b>YOUR<br>STORE,<br>IN MOTION.</b></div>
-        <span class="studio-art-caption">PROMPT → PREVIEW → PUBLISH</span>
-      </div>
-      <div class="home-studio-copy">
-        <span class="eyebrow">A BETTER STARTING POINT FOR YOUR STORE</span>
-        <h2 id="home-studio-title">Your idea has<br><em>a place to land.</em></h2>
-        <p>Describe your business and the kind of experience you want to create. Preview a storefront, refine its content, then publish it to your vendor account when it feels right.</p>
-        <div class="home-studio-actions">
-          <a class="button button-dark" href="ai-studio.html">Open AI Studio <span>↗</span></a>
-          <span>Sign in to build and publish. Your design stays editable.</span>
+        <small class="mkt-hero-footnote">12 days free for new vendor accounts. Setup time varies with your products, photos, and details.</small>
+        <div class="mkt-hero-proof" aria-label="JOVAN vendor plan details">
+          <span><b class="mkt-check" aria-hidden="true">✓</b> No automatic subscription charge</span>
+          <span><b class="mkt-check" aria-hidden="true">✓</b> Edit your store after publishing</span>
         </div>
       </div>
+      <div class="mkt-hero-visual">
+        <div class="mkt-store-stage" role="img" aria-label="Illustrative JOVAN storefront preview showing a vendor's shop layout">
+          <span class="mkt-stage-label">ILLUSTRATIVE STOREFRONT PREVIEW</span>
+          <div class="mkt-stage-window">
+            <div class="mkt-stage-nav"><span class="mkt-stage-brand">YOUR STORE</span><small>SHOP &nbsp; ABOUT &nbsp; CONTACT</small></div>
+            <div class="mkt-stage-hero">
+              <div><h2>Made with care.<br>Found right here.</h2><p>Your story, your collection, your way.</p><span class="mkt-stage-link">EXPLORE THE COLLECTION ↗</span></div>
+              <div class="mkt-stage-image" aria-hidden="true"></div>
+            </div>
+            <div class="mkt-stage-products" aria-hidden="true">
+              <div class="mkt-stage-product"><i></i><b>Product story</b><small>Your price · NGN</small></div>
+              <div class="mkt-stage-product"><i></i><b>New collection</b><small>Your price · NGN</small></div>
+              <div class="mkt-stage-product"><i></i><b>Made to order</b><small>Your price · NGN</small></div>
+            </div>
+          </div>
+          <span class="mkt-stage-sticker">YOUR<br>STORE<br>YOUR WAY</span>
+          <p class="mkt-stage-caption">BUILT IN AI STUDIO · EDITED BY YOU</p>
+        </div>
+      </div>
+      <span class="mkt-hero-index" aria-hidden="true">JOVAN / LAGOS · 01</span>
     </section>
-    <section class="how-section" id="how-it-works">
-      <div class="section-wrap">
-        <div class="section-heading"><span class="eyebrow">A simple way forward</span><h2>Built for both sides<br>of <em>the good stuff.</em></h2></div>
-        <div class="tracks">
-          <article class="track-card vendor-track"><div class="track-top"><span class="track-icon">✳</span><span class="eyebrow">FOR ONLINE VENDORS</span></div><h3>Your business,<br>beautifully in reach.</h3>
-            <ol class="step-list"><li><b>01</b><span><strong>Make it official</strong><small>Sign up with your details and choose Online Vendor.</small></span></li><li><b>02</b><span><strong>Build your space</strong><small>Create your private store, portfolio, and profile—with JOVAN AI by your side.</small></span></li><li><b>03</b><span><strong>Share what’s new</strong><small>Publish products, services, offers, and brand updates to the marketplace.</small></span></li><li><b>04</b><span><strong>Grow with confidence</strong><small>Manage orders privately and get notified when customers connect.</small></span></li></ol>
-            <a class="button button-dark vendor-signup-cta" href="auth.html?role=vendor">Start your store <span>↗</span></a></article>
-          <article class="track-card customer-track"><div class="track-top"><span class="track-icon">⌕</span><span class="eyebrow">FOR CUSTOMERS</span></div><h3>Find your next<br>favorite thing.</h3>
-            <ol class="step-list"><li><b>01</b><span><strong>Join the community</strong><small>Sign up with your details and choose Customer.</small></span></li><li><b>02</b><span><strong>Explore the good stuff</strong><small>Browse vendor stores, portfolios, and fresh broadcasts.</small></span></li><li><b>03</b><span><strong>Make it yours</strong><small>Place an order, request a custom design, or message a vendor.</small></span></li><li><b>04</b><span><strong>Stay in the know</strong><small>Track your orders and get updates right in your notifications.</small></span></li></ol>
-            <a class="button button-outline" href="marketplace.html">Explore marketplace <span>→</span></a></article>
+
+    <section class="mkt-trust" aria-label="How JOVAN works">
+      <article><strong>12 days free</strong><span>Try your storefront before choosing a plan.</span></article>
+      <article><strong>Secure Naira checkout</strong><span>Paystack hosts payment when online checkout is enabled.</span></article>
+      <article><strong>No buyer platform fee</strong><span>JOVAN does not add a separate fee to customer checkout.</span></article>
+      <article><strong>Your store stays editable</strong><span>Update your details and listings from your dashboard.</span></article>
+    </section>
+
+    <section class="mkt-section mkt-wrap mkt-problem" data-reveal>
+      <div><span class="mkt-eyebrow">The work deserves a better home</span><h2>Tired of DMs, ghost customers and fake transfer screenshots?</h2></div>
+      <div class="mkt-problem-copy"><p>When orders live across chats and notes, it's hard to know what was requested, what was paid, and what still needs your attention. JOVAN gives your business one shareable storefront and keeps orders in a private vendor dashboard.</p>
+        <ul class="mkt-friction-list">
+          <li><b>01</b><span><strong>One public store link</strong>Share your catalog, prices, contact details, and updates in one place.</span></li>
+          <li><b>02</b><span><strong>Order details in one dashboard</strong>Review each request and update its status without losing the customer thread.</span></li>
+          <li><b>03</b><span><strong>Be clear about payment</strong>When Paystack is enabled, customers pay through its secure checkout and JOVAN verifies the order. The direct bank-transfer fallback is not verified.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="mkt-section mkt-difference" id="why-jovan" data-reveal>
+      <div class="mkt-wrap mkt-difference-layout">
+        <div class="mkt-difference-copy">
+          <span class="mkt-eyebrow">Why JOVAN / alongside your socials</span>
+          <h2>Keep your audience. Give your products a home.</h2>
+          <p>Instagram and WhatsApp help people discover and talk about your work. JOVAN gives those interested customers one place to browse your products, prices, store policies, and order details.</p>
+          <p>It is not a replacement for your audience or a promise of sales. Share your editable storefront wherever your customers already find you.</p>
+          <a class="mkt-text-link" href="how-it-works.html">See how JOVAN works <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="mkt-difference-visual" aria-hidden="true">
+          <div class="mkt-chat-preview">
+            <span>IN THE CHAT</span>
+            <p>How much is this?</p>
+            <p>Is it still available?</p>
+            <p>Could you resend the details?</p>
+          </div>
+          <div class="mkt-difference-bridge"><span>ONE SHAREABLE STORE LINK</span><b>↓</b></div>
+          <div class="mkt-store-preview">
+            <div class="mkt-store-preview-head"><strong>YOUR JOVAN STORE</strong><span>EDITABLE</span></div>
+            <h3>Your collection, easy to browse.</h3>
+            <div class="mkt-store-preview-item"><i></i><span><b>Product photo</b><small>Price · availability · details</small></span></div>
+            <div class="mkt-store-preview-item"><i></i><span><b>Clear order details</b><small>Secure checkout · delivery tracked</small></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mkt-wrap mkt-fit-wrap">
+        <div class="mkt-fit-heading"><span class="mkt-eyebrow">Where JOVAN fits</span><p>A practical starting point—not a claim that every platform is the same.</p></div>
+        <div class="mkt-fit-grid">
+          <article><span>SOCIAL CHANNELS <small>Instagram · WhatsApp</small></span><p>Keep using them for discovery and conversation. Link a JOVAN store to keep product photos, prices, policies, and order details together.</p></article>
+          <article><span>STORE BUILDERS <small>Shopify · Selar</small></span><p>JOVAN focuses on an AI-assisted, editable storefront and vendor dashboard. When enabled, Paystack hosts checkout and JOVAN verifies online orders; direct bank transfer remains a clearly labeled fallback.</p></article>
+          <article><span>LARGER MARKETPLACES <small>Jumia · others</small></span><p>JOVAN gives vendors an editable public store and direct customer follow-up. The marketplace is still growing, so vendors should share their link rather than rely on discovery alone.</p></article>
+        </div>
+        <p class="mkt-fit-note">Platform features and fees vary by plan and can change. Check each provider's current terms before deciding.</p>
+      </div>
+    </section>
+
+    <section class="mkt-section mkt-features" data-reveal>
+      <div class="mkt-wrap">
+        <div class="mkt-section-heading"><span class="mkt-eyebrow">Tools that help you open the door</span><h2>From first draft to <em>first order.</em></h2><p>Use a practical starting point, communicate payment clearly, and keep store work together.</p></div>
+        <div class="mkt-feature-grid">
+          <article class="mkt-feature-card">
+            <span class="mkt-feature-number">01 / AI STUDIO</span><h3>Start with your words.</h3>
+            <p>Describe your business, preview a storefront direction, then edit its content and details in your vendor account.</p>
+            <div class="mkt-feature-visual" aria-label="Illustrative AI Studio prompt and storefront result">
+              <div class="mkt-window-top"><span>JOVAN AI STUDIO</span><span class="mkt-window-dots"><i></i><i></i><i></i></span></div>
+              <div class="mkt-ai-prompt">“A calm, colorful home for my handmade ceramics.”</div>
+              <div class="mkt-ai-result"><i></i><span><b>Your storefront draft</b><small>Review the copy, replace images, and edit before publishing.</small></span></div>
+            </div>
+            <a class="mkt-feature-link" href="ai-studio.html">Explore AI Studio <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="mkt-feature-card">
+            <span class="mkt-feature-number">02 / SECURE CHECKOUT</span><h3>Make checkout details clear.</h3>
+            <p>Paystack hosts card, bank-transfer, or USSD payment. JOVAN verifies the order before it appears as paid.</p>
+            <div class="mkt-feature-visual" aria-label="Illustrative bank transfer checkout details">
+              <div class="mkt-window-top"><span>PAYSTACK CHECKOUT</span><span>NGN</span></div>
+              <div class="mkt-transfer-visual">
+                <div class="mkt-transfer-line"><span>Payment</span><strong>Card · transfer · USSD</strong></div>
+                <div class="mkt-transfer-line"><span>Order status</span><strong>Verified securely</strong></div>
+                <div class="mkt-transfer-line"><span>Amount</span><strong>Confirmed product total</strong></div>
+                <div class="mkt-transfer-note">No JOVAN surcharge is added to the buyer's listed price.</div>
+              </div>
+            </div>
+            <a class="mkt-feature-link" href="how-it-works.html#payment">How payment works <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="mkt-feature-card">
+            <span class="mkt-feature-number">03 / VENDOR DASHBOARD</span><h3>Know what needs doing.</h3>
+            <p>Manage listings, customer inquiries, orders, broadcasts, and your 12-day trial from one private workspace.</p>
+            <div class="mkt-feature-visual" aria-label="Illustrative private vendor dashboard">
+              <div class="mkt-window-top"><span>YOUR DASHBOARD</span><span>PRIVATE</span></div>
+              <div class="mkt-dash-tabs"><b>Orders</b><span>Listings</span><span>Store</span><span>Updates</span></div>
+              <div class="mkt-order-row"><span><strong>New customer order</strong><small>Review items and delivery details</small></span><b class="mkt-order-state">PENDING</b></div>
+              <div class="mkt-order-row"><span><strong>Store status</strong><small>Published after online sync confirms</small></span><b class="mkt-order-state">LIVE</b></div>
+            </div>
+            <a class="mkt-feature-link" href="auth.html?role=vendor">Create your vendor account <span aria-hidden="true">↗</span></a>
+          </article>
         </div>
       </div>
     </section>
-    <section class="market-section section-wrap" id="marketplace-preview">
-      <div class="section-heading market-heading"><div><span class="eyebrow">Made here, open to the world</span><h2>Meet the stores<br><em>building on JOVAN.</em></h2></div><a class="text-link" href="marketplace.html">Explore all stores <span>↗</span></a></div>
-      <p class="market-intro">Every shop you see is created by a JOVAN vendor. Open a store to discover what they do, what they make, and what’s available.</p>
-      <div class="home-store-grid" id="market-grid"></div>
-      <p class="market-loading" id="market-loading" role="status">Loading confirmed JOVAN stores…</p>
-      <div class="market-empty hidden" id="market-empty"><strong>The marketplace is ready for its first store.</strong><a class="text-link vendor-signup-cta" href="auth.html?role=vendor">Create a JOVAN store <span>↗</span></a></div>
+
+    <section class="mkt-section mkt-stores" id="featured-stores" data-reveal>
+      <div class="mkt-wrap">
+        <div class="mkt-store-head">
+          <div class="mkt-section-heading"><span class="mkt-eyebrow">Real shops, made by vendors</span><h2>Find your next <em>favorite.</em></h2><p>Browse stores that have successfully published to JOVAN. Store details come from each vendor.</p></div>
+          <div class="mkt-carousel-controls" aria-label="Store carousel controls"><button class="mkt-carousel-btn" type="button" data-carousel-prev aria-label="Scroll stores left" aria-controls="home-store-viewport">←</button><button class="mkt-carousel-btn" type="button" data-carousel-next aria-label="Scroll stores right" aria-controls="home-store-viewport">→</button></div>
+        </div>
+        <div class="mkt-carousel-viewport" id="home-store-viewport" tabindex="0" aria-label="Featured JOVAN stores">
+          <div class="home-store-grid" id="market-grid"></div>
+        </div>
+        <p class="market-loading" id="market-loading" role="status">Checking published JOVAN stores…</p>
+        <div class="market-empty mkt-empty-state hidden" id="market-empty"><strong>Be among the first stores customers can discover.</strong><span>Vendors can create a store free for 12 days. Published stores appear here after their online save is confirmed.</span><p><a class="mkt-feature-link vendor-signup-cta" href="auth.html?role=vendor">Start your store <span aria-hidden="true">↗</span></a></p></div>
+        <p class="mkt-pricing-note">Only publicly published stores appear here. JOVAN does not create sample vendors or display unconfirmed browser-only drafts.</p>
+      </div>
     </section>
-    <section class="cta-band"><div><span class="eyebrow">Your next chapter starts here</span><h2>Make room for<br><em>what you’re making.</em></h2></div><a class="button button-light vendor-signup-cta" href="auth.html?role=vendor">Bring your business to JOVAN <span>↗</span></a></section>
+
+    <section class="mkt-section mkt-story" data-reveal>
+      <div class="mkt-wrap">
+        <div class="mkt-section-heading"><span class="mkt-eyebrow">Made for the work you do</span><h2>Every store starts <em>somewhere.</em></h2><p>We won't invent testimonials or business results. JOVAN's vendor stories should come from real makers, shared with their permission.</p></div>
+        <div class="mkt-story-grid">
+          <article class="mkt-story-card"><span class="mkt-story-index">01 / THE FIRST COLLECTION</span><h3>Put your products in one place.</h3><p>Add real photos, descriptions, prices, and stock so customers can browse beyond a social post.</p></article>
+          <article class="mkt-story-card"><span class="mkt-story-index">02 / THE CUSTOMER THREAD</span><h3>Keep the order moving.</h3><p>Review customer details and secure payment status in your private dashboard, then update delivery progress for the customer.</p></article>
+          <article class="mkt-story-card"><span class="mkt-story-index">03 / THE NEXT CHAPTER</span><h3>Make the store yours.</h3><p>Use AI Studio for a draft, then edit your storefront, listings, and brand details as the business changes.</p></article>
+        </div>
+        <p class="mkt-story-note">Vendor stories and quotes will be added only with the maker's consent.</p>
+      </div>
+    </section>
+
+    <section class="mkt-section mkt-wrap mkt-pricing-teaser" data-reveal>
+      <div class="mkt-section-heading"><span class="mkt-eyebrow">Clear vendor pricing</span><h2>Try it first. Choose how to stay live.</h2><p>New vendor accounts start with 12 free days. After that, fixed plans are confirmed directly with JOVAN or a configured commission tier applies to verified Paystack orders. No subscription is charged automatically.</p></div>
+      <aside class="mkt-price-block"><strong>12 days free</strong><span>Then choose the plan that fits your sales.</span><a href="pricing.html">Compare plans &amp; calculate earnings ↗</a></aside>
+    </section>
+
+    <section class="mkt-section mkt-faq" id="questions" data-reveal>
+      <div class="mkt-wrap mkt-faq-grid">
+        <div class="mkt-section-heading"><span class="mkt-eyebrow">Before you open your store</span><h2>Good questions. <em>Straight answers.</em></h2><p>What JOVAN does today—and where a vendor or customer needs to take the next step themselves.</p></div>
+        <div class="mkt-faq-list">
+          <details><summary>How long does it take to launch a store?</summary><p>The page is designed for a roughly 10-minute setup, but timing depends on having your business details, product information, and images ready. You can continue editing after publishing.</p></details>
+          <details><summary>How is JOVAN different from selling only through social media?</summary><p>Keep using your social channels to reach people. JOVAN adds an editable store link with organized listings, prices, policies, a private vendor dashboard, and Paystack-hosted checkout when enabled. Direct transfer remains an unverified fallback.</p></details>
+          <details><summary>What is included in the 12 free days?</summary><p>Your vendor store and listings are free for 12 days from online signup. The dashboard shows the trial dates and daily reminders when you sign in.</p></details>
+          <details><summary>What does JOVAN charge after the trial?</summary><p>Default commission rates are Free 10%, Pro 5%, and Featured 3% of verified Paystack orders; a confirmed fixed-price agreement can replace commission for its paid period. Paystack fees are deducted from the vendor payout. Subscriptions are not charged automatically, and direct transfer is not verified.</p></details>
+          <details><summary>Do customers pay an extra JOVAN fee?</summary><p>No. The vendor plans are for vendors. JOVAN does not add a separate platform fee to a buyer's listed product price.</p></details>
+          <details><summary>How do I receive customer payments?</summary><p>When enabled, Paystack hosts card, bank-transfer, or USSD checkout. JOVAN verifies the order and starts eligible vendor payouts after delivery confirmation or the stated release window. Manual bank transfer is paid directly to the vendor and is not verified or held by JOVAN.</p></details>
+          <details><summary>Does JOVAN verify transfer screenshots?</summary><p>No. JOVAN never verifies screenshots. Paystack checkout orders are verified through the provider; direct bank-transfer fallback payments must be confirmed by the vendor in their bank account.</p></details>
+          <details><summary>Can I publish a store made in AI Studio?</summary><p>Yes. Sign in as a vendor to save and publish the storefront. It appears publicly after JOVAN confirms the online save; browser-only drafts are not presented as live stores.</p></details>
+          <details><summary>Can I edit an AI-built store later?</summary><p>Yes. Edit your storefront, story, contact details, policies, and listings from your vendor dashboard after publishing.</p></details>
+          <details><summary>Can I add my own product photos?</summary><p>Yes. Add product images from your device in the dashboard. Use clear, well-lit photos that show the item accurately.</p></details>
+          <details><summary>What if my store or listing does not sync?</summary><p>Check that you are signed in to the Supabase account that owns the store, then retry the online save. A draft is not public until the save is confirmed.</p></details>
+          <details><summary>Do customers need an account to order?</summary><p>Customers can browse store previews. They must sign in or create a customer account before placing an order or requesting bespoke work.</p></details>
+          <details><summary>Does joining guarantee orders?</summary><p>No. JOVAN provides a storefront and marketplace listing, not a guaranteed audience or sales. Share your store link and build customer reach through your own channels.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="mkt-final" data-reveal>
+      <div><span class="mkt-eyebrow">Your next customer needs a place to find you</span><h2>Make your work easy to find.</h2><p>Start with 12 free days, set up your store, and choose a plan only when you're ready to keep it live.</p></div>
+      <a class="mkt-btn mkt-btn-light vendor-signup-cta" href="auth.html?role=vendor">Start free <span aria-hidden="true">↗</span></a>
+    </section>
   </main>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>For the makers, the finders, and everything in between.</span><nav aria-label="Footer navigation"><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a><a href="pricing.html">Vendor pricing</a><a href="how-it-works.html">How it works</a></nav><span class="designer-credit">Made by TREVS DESIGN <a class="button button-outline" href="https://trevsdesign.vercel.app" target="_blank" rel="noopener noreferrer">Visit TREVS DESIGN ↗</a></span><span>© 2026 JOVAN</span></footer>
+  <div class="mkt-sticky-cta" data-sticky-cta><span>12 days free · Start your store</span><a class="mkt-btn mkt-btn-primary vendor-signup-cta" href="auth.html?role=vendor">Start free ↗</a></div>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>For the makers, the finders, and everything in between.</span><nav aria-label="Footer navigation"><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a><a href="pricing.html">Vendor pricing</a><a href="how-it-works.html">How it works</a><a href="design-system.html">Design system</a></nav><span class="designer-credit">Made by TREVS DESIGN <a class="button button-outline" href="https://trevsdesign.vercel.app" target="_blank" rel="noopener noreferrer">Visit TREVS DESIGN ↗</a></span><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
   <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
-  <script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>
+  <script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script><script defer src="js/marketing.js"></script>
 </body>
 </html>

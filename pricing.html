@@ -3,20 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="JOVAN vendor pricing: free to start, clear growth plans, and no buyer fees.">
+  <meta name="description" content="Compare JOVAN vendor plans, Paystack order commissions, and a 12-day free period.">
   <link rel="canonical" href="https://jovanon.vercel.app/pricing.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="JOVAN vendor pricing">
-  <meta property="og:description" content="Free to start. Pay only when your store grows.">
+  <meta property="og:description" content="Compare the 12-day trial, direct vendor plan options, and verified Paystack commissions.">
   <meta property="og:url" content="https://jovanon.vercel.app/pricing.html">
-  <title>Vendor pricing | JOVAN</title>
+  <title>Vendor pricing and earnings calculator | JOVAN</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/jovan-design-system.css">
+  <link rel="stylesheet" href="css/marketing.css">
 </head>
-<body class="pricing-page">
+<body class="marketing-page marketing-pricing">
   <header class="site-header">
     <a class="brand" href="index.html">JOVAN</a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
@@ -24,71 +26,124 @@
     <div class="header-actions"><button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button><a class="nav-account" href="auth.html">Login / Dashboard</a></div>
   </header>
   <main>
-    <section class="pricing-hero">
-      <span class="eyebrow">FOR JOVAN VENDORS</span>
-      <h1>Free to start.<br><em>Pay when you grow.</em></h1>
-      <p>Build your store, add your products, and receive your first orders without a large upfront fee. Buyers never pay extra because of JOVAN.</p>
-      <div class="pricing-hero-actions"><a class="button button-primary" href="auth.html?role=vendor">Start free <span>↗</span></a><a class="button button-outline" href="#founding">See the Founding Vendor offer</a></div>
+    <section class="mkt-pricing-hero" aria-labelledby="pricing-title">
+      <span class="mkt-eyebrow">Vendor pricing · no hidden buyer fees</span>
+      <h1 id="pricing-title">Free to start.<br><em>Clear choices to stay live.</em></h1>
+      <p>Every vendor starts with 12 free days. Fixed-price plan arrangements are confirmed directly with JOVAN; verified Paystack orders use a plan-based commission after the free period. No subscription is charged automatically.</p>
+      <div class="mkt-actions mkt-actions-center"><a class="mkt-btn mkt-btn-primary" data-sticky-trigger href="auth.html?role=vendor">Start your 12 free days ↗</a><a class="mkt-btn mkt-btn-outline" href="#plans">Compare plans ↓</a></div>
+      <div class="mkt-pricing-trust"><span>✓ No JOVAN surcharge for buyers</span><span>✓ No automatic subscription charge</span><span>✓ Commission shown before checkout</span></div>
     </section>
 
-    <section class="pricing-guarantees" aria-label="Pricing promises">
-      <article><strong>No buyer surcharge</strong><span>Customers see your price, not a JOVAN markup.</span></article>
-      <article><strong>No hidden fees</strong><span>Every fee is shown before you choose a plan.</span></article>
-      <article><strong>Cancel anytime</strong><span>No lock-in contract or long-term commitment.</span></article>
-    </section>
-
-    <section class="pricing-plans" aria-labelledby="pricing-plan-title">
-      <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR PACE</span><h2 id="pricing-plan-title">A plan for every stage.</h2></div><div class="billing-toggle" role="group" aria-label="Billing period"><button type="button" class="active" data-billing="monthly">Monthly</button><button type="button" data-billing="annual">Annual · 2 months free</button></div></div>
-      <div class="pricing-grid">
-        <article class="pricing-card">
-          <span class="pricing-kicker">FREE LAUNCH</span><h3>Free</h3><p>For vendors opening their first store.</p><strong class="pricing-price">₦0<small>/ month</small></strong>
-          <ul><li>Public JOVAN store</li><li>Basic catalog and portfolio</li><li>Store link and QR sharing</li><li>Orders and notifications</li><li>Standard commission after launch</li></ul>
-          <a class="button button-outline" href="auth.html?role=vendor">Create a free store</a>
+    <section class="mkt-section mkt-wrap" id="plans" aria-labelledby="plans-heading" data-reveal>
+      <div class="mkt-section-heading"><span class="mkt-eyebrow">After the 12-day free period</span><h2 id="plans-heading">Choose what fits <em>your sales.</em></h2><p>Keep your store live with one fixed price or a percentage of sales. Both options include your published store and listings.</p></div>
+      <div class="mkt-price-switch" role="group" aria-label="Subscription billing period">
+        <button type="button" data-billing="monthly" aria-pressed="true">Every 2 months</button>
+        <button type="button" data-billing="annual" aria-pressed="false">Annual · save ₦40,000</button>
+      </div>
+      <span class="mkt-price-switch-note" id="billing-note" aria-live="polite">₦40,000 every 2 months. The sales-share plan is unchanged.</span>
+      <div class="mkt-plan-grid">
+        <article class="mkt-plan-card is-featured">
+          <span class="mkt-plan-kicker">FIXED SUBSCRIPTION</span><h3>Store plan</h3><p>A predictable price for keeping your store and listings live.</p>
+          <strong class="mkt-plan-price"><span data-monthly="₦40,000" data-annual="₦200,000" id="subscription-price">₦40,000</span><small id="subscription-period">per 2 months</small></strong>
+          <span class="mkt-plan-effective" id="subscription-effective">Equivalent to ₦20,000 per month</span>
+          <ul><li>12 free days before your first paid period</li><li>Store and listings live for the period you choose</li><li>JOVAN confirms the active agreement before changing your online commission</li><li>No automatic subscription charge</li></ul>
+          <a class="mkt-btn mkt-btn-primary" href="auth.html?role=vendor">Start with 12 free days ↗</a>
         </article>
-        <article class="pricing-card is-featured">
-          <span class="pricing-kicker">MOST POPULAR</span><h3>Pro</h3><p>For vendors ready to grow with better tools.</p><strong class="pricing-price" data-monthly="₦4,000" data-annual="₦40,000">₦4,000<small>/ month</small></strong>
-          <ul><li>Everything in Free</li><li>More products and AI Studio edits</li><li>Analytics and value reports</li><li>Lower commission</li><li>Verified vendor badge</li></ul>
-          <a class="button button-primary" href="auth.html?role=vendor">Choose Pro</a>
+        <article class="mkt-plan-card">
+          <span class="mkt-plan-kicker">SALES-SHARE OPTION</span><h3>Pay as you sell</h3><p>Choose a percentage-based plan instead of the fixed subscription.</p>
+          <strong class="mkt-plan-price">10%<small>Free-tier commission on verified Paystack orders</small></strong>
+          <span class="mkt-plan-effective">Deducted from vendor payout after the free period</span>
+          <ul><li>No JOVAN commission during the first 12 days</li><li>Pro and Featured use lower assigned rates</li><li>Paystack provider fees are deducted from vendor payout</li><li>Direct bank-transfer fallback is not verified by JOVAN</li></ul>
+          <a class="mkt-btn mkt-btn-dark-outline" href="auth.html?role=vendor">Start with 12 free days ↗</a>
         </article>
-        <article class="pricing-card">
-          <span class="pricing-kicker">MAXIMUM VISIBILITY</span><h3>Featured</h3><p>For established vendors seeking priority discovery.</p><strong class="pricing-price" data-monthly="₦10,000" data-annual="₦100,000">₦10,000<small>/ month</small></strong>
-          <ul><li>Everything in Pro</li><li>Homepage/category placement</li><li>Priority support</li><li>Featured store badge</li><li>Sponsored placement review</li></ul>
-          <a class="button button-outline" href="support.html">Ask about Featured</a>
+        <article class="mkt-plan-card">
+          <span class="mkt-plan-kicker">THE FIRST 12 DAYS</span><h3>Free trial</h3><p>Set up your storefront and listings before choosing a paid option.</p>
+          <strong class="mkt-plan-price">₦0<small>for 12 days from vendor signup</small></strong>
+          <span class="mkt-plan-effective">Daily reminder in your signed-in dashboard</span>
+          <ul><li>Create and edit your store</li><li>Add products, photos, and listings</li><li>Review pricing before the trial ends</li><li>No automatic conversion to a paid plan</li></ul>
+          <a class="mkt-btn mkt-btn-dark-outline" href="auth.html?role=vendor">Create a vendor account ↗</a>
         </article>
       </div>
-      <p class="pricing-note">Launch pricing is subject to a 30-day notice before any change. Founding Vendor rates are locked for life while the vendor remains active.</p>
+      <p class="mkt-pricing-note">The ₦40,000 two-month and ₦200,000 annual offers are confirmed directly with JOVAN; subscription checkout is not automated. A confirmed fixed-price agreement has no transaction commission while active. Until JOVAN confirms and records that agreement, the default Paystack rate applies. Default commission rates after the free period are Free 10%, Pro 5%, and Featured 3%; Pro/Featured access is assigned by JOVAN. Gateway fees come from the vendor payout. Customers pay no JOVAN surcharge.</p>
     </section>
 
-    <section class="founding-section" id="founding" aria-labelledby="founding-title">
-      <div><span class="eyebrow">FIRST 30 FOUNDING VENDORS</span><h2 id="founding-title">Build with JOVAN from the beginning.</h2><p>Founding Vendors help shape the marketplace and receive a permanent price lock, a badge, priority support, and early placement.</p></div>
-      <div class="founding-perks"><span>✓ Free to launch</span><span>✓ Locked founding rate</span><span>✓ Founding badge</span><span>✓ Priority support</span></div>
-      <a class="button button-light" href="auth.html?role=vendor">Apply as a Founding Vendor <span>↗</span></a>
-    </section>
-
-    <section class="pricing-comparison" aria-labelledby="comparison-title">
-      <div class="section-heading"><div><span class="eyebrow">COMPARE AT A GLANCE</span><h2 id="comparison-title">No surprises.</h2></div></div>
-      <div class="pricing-table-wrap"><table><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Featured</th></tr></thead><tbody>
-        <tr><th scope="row">Public store</th><td>✓</td><td>✓</td><td>✓</td></tr>
-        <tr><th scope="row">Products</th><td>Basic</td><td>Expanded</td><td>Expanded</td></tr>
-        <tr><th scope="row">AI Studio</th><td>Basic preview</td><td>More edits</td><td>More edits</td></tr>
-        <tr><th scope="row">Analytics</th><td>Basic</td><td>Full</td><td>Full</td></tr>
-        <tr><th scope="row">Verified badge</th><td>—</td><td>✓</td><td>✓</td></tr>
-        <tr><th scope="row">Marketplace placement</th><td>Standard</td><td>Standard</td><td>Priority</td></tr>
-      </tbody></table></div>
-    </section>
-
-    <section class="pricing-faq" aria-labelledby="faq-title">
-      <div><span class="eyebrow">GOOD QUESTIONS</span><h2 id="faq-title">Pricing, clearly.</h2></div>
-      <div>
-        <details><summary>Do customers pay extra?</summary><p>No. JOVAN does not add a buyer surcharge or increase vendor prices. Vendors absorb any gateway fee or it is included in the agreed commission.</p></details>
-        <details><summary>When do vendors start paying?</summary><p>Launch vendors start free. A commission applies only after the payment model is activated and a completed sale is confirmed. JOVAN will announce the exact date at least 30 days in advance.</p></details>
-        <details><summary>What is the Founding Vendor lock?</summary><p>The first 30 eligible vendors receive a special launch rate that remains locked for life while their account stays active and in good standing.</p></details>
-        <details><summary>Can I cancel?</summary><p>Yes. Paid plans can be cancelled at any time with no lock-in contract. Your store remains available under the Free plan where applicable.</p></details>
+    <section class="mkt-section mkt-sand" data-reveal>
+      <div class="mkt-wrap">
+        <div class="mkt-section-heading"><span class="mkt-eyebrow">Compare without the fine-print hunt</span><h2>One platform. <em>Three clear stages.</em></h2></div>
+        <div class="mkt-comparison" role="region" aria-label="Scroll to compare vendor plans" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">What you get</th><th scope="col">12-day trial</th><th scope="col">Store plan</th><th scope="col">Sales-share</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Store and listings live</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Plan / commission</th><td>₦0 for the 12-day period</td><td>₦40,000 / 2 months or ₦200,000 / year by direct arrangement</td><td>Free 10% / Pro 5% / Featured 3% of verified Paystack orders</td></tr>
+              <tr><th scope="row">Automatic vendor charge</th><td>No subscription</td><td>No subscription</td><td>Commission comes from vendor payout</td></tr>
+              <tr><th scope="row">Buyer platform fee</th><td>None</td><td>None</td><td>None</td></tr>
+              <tr><th scope="row">Payment handling</th><td colspan="3">Paystack hosts card, bank-transfer, or USSD checkout when enabled. Manual transfer is a direct-to-vendor fallback and is not verified by JOVAN.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+    </section>
+
+    <section class="mkt-section mkt-wrap" id="ai-studio-plans" aria-labelledby="ai-plan-heading" data-reveal>
+      <div class="mkt-section-heading"><span class="mkt-eyebrow">AI Studio allowance</span><h2 id="ai-plan-heading">Pick the amount of <em>creative help you need.</em></h2><p>The vendor store plans above are separate from AI Studio usage. Each completed AI request—questions, storefront drafts, revisions, product copy, or captions—uses one generation. Failed provider requests release the allowance.</p></div>
+      <div class="mkt-plan-grid">
+        <article class="mkt-plan-card"><span class="mkt-plan-kicker">INCLUDED</span><h3>Free Studio</h3><p>Get a useful first storefront and a few focused refinements.</p><strong class="mkt-plan-price">3<small>AI generations per month</small></strong><ul><li>All 10 storefront starting templates</li><li>Editable preview and one-click publish</li><li>Product copy and social caption tools</li></ul></article>
+        <article class="mkt-plan-card is-featured"><span class="mkt-plan-kicker">FOR GROWING MAKERS</span><h3>Pro Studio</h3><p>More room to experiment as your storefront and catalog grow.</p><strong class="mkt-plan-price">50<small>AI generations per month</small></strong><ul><li>Everything in Free Studio</li><li>More revisions and creative requests</li><li>Monthly usage and cost tracked securely</li></ul></article>
+        <article class="mkt-plan-card"><span class="mkt-plan-kicker">FOR BUSY STUDIOS</span><h3>Featured Studio</h3><p>Unlimited generation allowance for high-volume creative work.</p><strong class="mkt-plan-price">Unlimited<small>AI generations</small></strong><ul><li>Everything in Pro Studio</li><li>For frequent storefront and copy updates</li><li>Abuse and request-rate protections still apply</li></ul></article>
+      </div>
+      <p class="mkt-pricing-note">AI Studio plan checkout and public Pro/Featured prices are not available yet. Until self-serve billing is connected, Pro and Featured access must be enabled by JOVAN. Contact support to ask about availability; no paid upgrade is implied by selecting a plan.</p>
+    </section>
+
+    <section class="mkt-section mkt-wrap" id="earnings-calculator" data-reveal>
+      <div class="mkt-section-heading"><span class="mkt-eyebrow">Estimate before you choose</span><h2>What could each plan <em>cost you?</em></h2><p>Compare the JOVAN fee at an average monthly store-sales level. This is a simple estimate, not a sales forecast.</p></div>
+      <div class="mkt-calculator">
+        <div>
+          <h3>Enter expected monthly sales</h3>
+          <p>Use your own estimate in Naira. The calculation compares the 10% sales-share fee with the fixed plan selected above.</p>
+          <label for="monthly-sales">Monthly sales through your JOVAN store (₦)
+            <input id="monthly-sales" type="number" inputmode="decimal" min="0" max="1000000000" step="5000" placeholder="Enter an amount" aria-describedby="sales-hint">
+          </label>
+          <small id="sales-hint" class="mkt-pricing-note">Enter a non-negative amount. No data is sent or saved.</small>
+        </div>
+        <div class="mkt-calc-results" aria-live="polite" aria-atomic="true">
+          <div class="mkt-calc-result"><span>10% sales-share estimate</span><strong id="commission-estimate">₦0</strong></div>
+          <div class="mkt-calc-result"><span>Fixed plan / monthly equivalent</span><strong id="subscription-estimate">₦20,000</strong></div>
+          <div class="mkt-calc-best" id="plan-recommendation">Enter your monthly sales to compare the estimated JOVAN fees.</div>
+          <p class="mkt-calc-disclaimer">Excludes Paystack processing fees, delivery costs, refunds, and other business expenses. The commission estimate applies to verified Paystack orders only; manual bank transfers are not tracked or verified.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mkt-section mkt-wrap" data-reveal>
+      <div class="mkt-founder">
+        <div><span class="mkt-eyebrow">Founding Vendor program</span><h2>Help shape the marketplace from the start.</h2><p>The planned founding cohort is capped at 30 vendors. Founding vendors receive a badge, priority support, and a price lock for as long as their store remains active. Current claimed places are not tracked by the signup system, so confirm availability with JOVAN before relying on a spot or price lock.</p><p><a class="mkt-feature-link" href="support.html">Ask JOVAN about founding availability ↗</a></p></div>
+        <aside class="mkt-founder-stat"><strong>30</strong><span>planned founding places</span><small>Live places remaining: confirm with JOVAN</small></aside>
+      </div>
+    </section>
+
+    <section class="mkt-section mkt-sand" data-reveal>
+      <div class="mkt-wrap mkt-pricing-faq">
+        <div class="mkt-section-heading"><span class="mkt-eyebrow">Pricing questions</span><h2>Know what happens <em>next.</em></h2><p>Full fee terms in plain language.</p></div>
+        <div class="mkt-faq-list">
+          <details><summary>When does the 12-day trial start?</summary><p>It starts when you create your online vendor account. Your dashboard shows the start and end dates and gives a reminder when you sign in.</p></details>
+          <details><summary>Will JOVAN charge me automatically?</summary><p>JOVAN does not auto-charge a subscription. If you choose Paystack checkout, the agreed commission and Paystack processing fee are deducted from the vendor payout after the 12-day free period. Fixed-price agreements are confirmed directly and recorded by JOVAN before they replace the commission tier.</p></details>
+          <details><summary>How does the annual plan save ₦40,000?</summary><p>Six two-month periods cost ₦240,000 over a year. The annual plan is ₦200,000 for 12 months—the price of 10 months, with 2 months free.</p></details>
+          <details><summary>How is the Paystack commission calculated?</summary><p>After the 12-day free period, the configured Free, Pro, or Featured rate is calculated from a verified Paystack order and deducted from the vendor payout. Paystack processing fees are also deducted from the vendor payout. Manual bank transfers are paid directly to vendors and are not verified or included.</p></details>
+          <details><summary>Are buyers charged more?</summary><p>No. These fees are for vendors. JOVAN does not add a separate platform fee to a buyer's listed product price.</p></details>
+          <details><summary>Can I switch plans or stop?</summary><p>There is no automatic renewal or card charge. Contact JOVAN before your current paid period ends to confirm plan changes or store status.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="mkt-final" data-reveal>
+      <div><span class="mkt-eyebrow">Start without paying up front</span><h2>Build your store. Decide after you try it.</h2><p>Get 12 free days, track your trial in the dashboard, and choose a plan that makes sense for your business.</p></div>
+      <a class="mkt-btn mkt-btn-light" href="auth.html?role=vendor">Start free ↗</a>
     </section>
   </main>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Free to start. Built to grow.</span><nav aria-label="Footer navigation"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav><span>© 2026 JOVAN</span></footer>
+  <div class="mkt-sticky-cta" data-sticky-cta><span>12 days free · Start your store</span><a class="mkt-btn mkt-btn-primary" href="auth.html?role=vendor">Start free ↗</a></div>
+  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>12 days free. Clear plans for vendors.</span><nav aria-label="Footer navigation"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a><a href="how-it-works.html">How it works</a></nav><span>© 2026 JOVAN</span></footer>
   <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/notifications.js"></script><script defer src="js/pricing.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/notifications.js"></script><script defer src="js/pricing.js"></script><script defer src="js/marketing.js"></script>
 </body>
 </html>

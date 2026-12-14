@@ -2,11 +2,11 @@
   "use strict";
   const J = window.Jovan;
   const K = J.KEYS;
-  const deliveryFee = Math.max(0, Math.round(Number(window.JOVAN_DELIVERY_FEE_NGN || 0) * 100));
   let cart = [];
   let storeMap = new Map();
   let unavailable = new Set();
   let checkoutBlocked = false;
+  let paystackAvailable = false;
   let currentUser = null;
 
   function totalFor(items) {
@@ -20,14 +20,16 @@
     if (!button) return;
     const hasUsd = cart.some(function (item) { return String(item.currency || "NGN").toUpperCase() !== "NGN"; });
     const unavailableItems = cart.some(function (item) { return unavailable.has(item.storeId + ":" + item.productId); });
-    button.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked;
-    button.textContent = "Create bank-transfer orders ↗";
+    button.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked || !paystackAvailable;
+    button.textContent = "Pay securely with Paystack ↗";
+    const manualButton = document.getElementById("cart-manual-transfer");
+    if (manualButton) manualButton.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked;
     const topTotal = document.getElementById("cart-top-total");
     const topVendor = document.getElementById("cart-top-vendor");
     if (topTotal) {
       const allNgN = cart.every(function (item) { return String(item.currency || "NGN").toUpperCase() === "NGN"; });
       topTotal.textContent = cart.length
-        ? allNgN ? J.formatMoney(totalFor(cart) + (deliveryFee / 100), "NGN") : "Mixed currencies"
+        ? allNgN ? J.formatMoney(totalFor(cart), "NGN") : "Mixed currencies"
         : "₦0";
     }
     if (topVendor) {
@@ -43,7 +45,7 @@
     if (!summary) return;
     const subtotal = totalFor(cart);
     const allNgN = cart.every(function (item) { return String(item.currency || "NGN").toUpperCase() === "NGN"; });
-    const total = subtotal + (deliveryFee / 100);
+    const total = subtotal;
     const vendorTotals = new Map();
     cart.forEach(function (item) {
       const vendor = vendorTotals.get(item.vendorId) || {
@@ -60,7 +62,7 @@
       '<div><dt>Items</dt><dd>' + cart.reduce(function (count, item) { return count + (Number(item.quantity) || 0); }, 0) + '</dd></div>' +
       '<div><dt>Subtotal</dt><dd>' + (allNgN ? J.formatMoney(subtotal, "NGN") : "Mixed currencies") + '</dd></div>' +
       vendorRows +
-      '<div><dt>Delivery fee</dt><dd>' + (allNgN ? J.formatMoney(deliveryFee / 100, "NGN") : "Set by transfer") + '</dd></div>' +
+      '<div><dt>Delivery</dt><dd>Confirm with vendor</dd></div>' +
       '<div class="cart-summary-total"><dt>Total</dt><dd>' + (allNgN ? J.formatMoney(total, "NGN") : "Use direct transfer") + '</dd></div>';
   }
 
@@ -187,19 +189,35 @@
     const supabase = await J.getSupabaseClient();
     if (!supabase) throw new Error("Bank-transfer checkout is not configured.");
     const storeIds = Array.from(new Set(cart.map(function (item) { return item.storeId; })));
-    let result = await supabase.from("jovan_store_payment_details")
-      .select("store_id,bank_name,account_name,account_number,vendor_email")
-      .in("store_id", storeIds);
-    if (result.error && /column .*vendor_email does not exist/i.test(result.error.message || "")) {
-      result = await supabase.from("jovan_store_payment_details")
-        .select("store_id,bank_name,account_name,account_number")
-        .in("store_id", storeIds);
-    }
-    if (result.error) throw result.error;
-    const paymentMap = new Map((result.data || []).map(function (item) { return [item.store_id, item]; }));
+    if (storeIds.length !== 1) throw new Error("Keep checkout to products from one store at a time.");
+    const checkoutResult = await supabase.functions.invoke("jovan-checkout-payment", {
+      body: {
+        store_id: storeIds[0],
+        items: cart.map(function (item) {
+          return { product_id: item.productId, quantity: Number(item.quantity) || 1 };
+        })
+      }
+    });
+    if (checkoutResult.error) throw new Error(checkoutResult.error.message || "Secure checkout could not verify the vendor's details.");
+    const checkoutData = checkoutResult.data;
+    const payment = checkoutData && checkoutData.payment;
+    const verifiedItems = checkoutData && Array.isArray(checkoutData.items) ? checkoutData.items : [];
+    if (!payment || verifiedItems.length !== cart.length) throw new Error("Secure checkout returned incomplete store or product details.");
+    cart = cart.map(function (item) {
+      const verified = verifiedItems.find(function (entry) { return entry.product_id === item.productId; });
+      if (!verified || verified.currency !== "NGN" || verified.quantity !== Number(item.quantity) ||
+        !Number.isFinite(Number(verified.price)) || Number(verified.price) < 0) {
+        throw new Error("A cart item changed during checkout. Refresh your cart and try again.");
+      }
+      item.name = verified.name;
+      item.price = verified.price;
+      item.currency = verified.currency;
+      return item;
+    });
+    if (!J.setCart(cart, currentUser)) throw new Error("Could not save refreshed product prices. Your cart was kept.");
     const groups = new Map();
     cart.forEach(function (item) {
-      const group = groups.get(item.vendorId) || { vendorId: item.vendorId, storeId: item.storeId, items: [], payment: paymentMap.get(item.storeId) };
+      const group = groups.get(item.vendorId) || { vendorId: item.vendorId, storeId: item.storeId, items: [], payment: payment };
       group.items.push(item);
       groups.set(item.vendorId, group);
     });
@@ -263,16 +281,78 @@
   async function checkout() {
     const button = document.getElementById("cart-checkout");
     button.disabled = true;
-    const transferTab = window.open("transfer.html?order=pending", "_blank");
     try {
-      await createBankTransferOrders(transferTab);
+      const address = String(document.getElementById("cart-delivery").value || "").trim();
+      if (address.length < 5) throw new Error("Enter a delivery address.");
+      const supabase = await J.getSupabaseClient();
+      if (!supabase) throw new Error("Secure sign-in is unavailable.");
+      const sessionResult = await supabase.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      const session = sessionResult.data.session;
+      if (!session || !session.access_token) throw new Error("Sign in again before paying.");
+      const storeIds = Array.from(new Set(cart.map(function (item) { return item.storeId; })));
+      if (storeIds.length !== 1) throw new Error("Keep checkout to products from one store at a time.");
+      if (window.JovanAnalytics) window.JovanAnalytics.track("checkout_started", { store_id: storeIds[0] });
+      const response = await fetch("/api/payments/initiate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + session.access_token
+        },
+        body: JSON.stringify({
+          store_id: storeIds[0],
+          items: cart.map(function (item) {
+            return { product_id: item.productId, quantity: Number(item.quantity) || 1 };
+          }),
+          delivery_address: address,
+          customer_name: currentUser.name || "",
+          customer_phone: currentUser.phone || ""
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Paystack checkout could not start.");
+      const checkoutUrl = new URL(result.authorization_url);
+      if (checkoutUrl.protocol !== "https:" || !/(^|\.)paystack\.com$/i.test(checkoutUrl.hostname)) {
+        throw new Error("The payment provider returned an unsafe checkout address.");
+      }
+      location.assign(checkoutUrl.href);
     } catch (error) {
-      if (transferTab) transferTab.close();
       console.error("Could not complete JOVAN checkout:", error.message);
       J.toast(error.message || "Checkout could not be completed.", true);
     } finally {
       updateCheckoutButton();
     }
+  }
+
+  async function checkPaystackAvailability() {
+    const status = document.getElementById("paystack-availability");
+    try {
+      const response = await fetch("/api/payments/availability", { headers: { "Accept": "application/json" } });
+      const result = await response.json();
+      paystackAvailable = response.ok && result.available === true;
+      if (status) {
+        status.textContent = paystackAvailable
+          ? "Paystack checkout is ready. Choose card, bank transfer, or USSD on the secure payment page."
+          : "Online payments are being configured. You can use the clearly labeled direct bank-transfer fallback.";
+      }
+    } catch (error) {
+      paystackAvailable = false;
+      if (status) status.textContent = "Online payment status could not be confirmed. Use the direct bank-transfer fallback only if you are comfortable paying the vendor directly.";
+      console.error("Could not check Paystack availability:", error.message);
+    }
+    updateCheckoutButton();
+  }
+
+  function checkoutByManualTransfer() {
+    const button = document.getElementById("cart-manual-transfer");
+    if (!button) return;
+    button.disabled = true;
+    const transferTab = window.open("transfer.html?order=pending", "_blank");
+    createBankTransferOrders(transferTab).catch(function (error) {
+      if (transferTab) transferTab.close();
+      console.error("Could not complete direct bank-transfer checkout:", error.message);
+      J.toast(error.message || "Bank-transfer checkout could not be completed.", true);
+    }).finally(updateCheckoutButton);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -294,6 +374,8 @@
       }
       renderCart();
       document.getElementById("cart-checkout").addEventListener("click", checkout);
+      document.getElementById("cart-manual-transfer").addEventListener("click", checkoutByManualTransfer);
+      checkPaystackAvailability();
     });
   });
 }());

@@ -209,6 +209,32 @@
   font-size: 10px;
 }
 
+.directory-category-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -12px 0 28px;
+}
+
+.directory-category-links a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 13px;
+  border: 1px solid #d5c2a9;
+  border-radius: 999px;
+  color: #604d3b;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.directory-category-links a:hover,
+.directory-category-links a:focus-visible {
+  background: #f0e2cf;
+  outline: 2px solid #a5532e;
+  outline-offset: 2px;
+}
+
 .directory-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
