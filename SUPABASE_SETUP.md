@@ -1,6 +1,6 @@
 # Supabase account setup
 
-The authenticated vendor workspace is available from `dashboard.html` (the `/JOVAN/vendor/` entry forwards there). It uses the retained JOVAN account, store, payment, analytics, trust, and security workflows; it does not use the separately added demo dashboard or its seeded data. The customer dashboard remains in rebuild. Vendor features depend on the matching Supabase migrations, Vercel functions, auth role, and MFA requirements described below.
+The authenticated vendor workspace is available from `dashboard.html` (the `/JOVAN/vendor/` entry forwards there). It uses the retained JOVAN account, store, payment, analytics, trust, and security workflows; it does not use the separately added demo dashboard or its seeded data. Customer accounts use `customer-dashboard.html` for orders, saved stores, profile details, and payment preferences. Vendor features depend on the matching Supabase migrations, Vercel functions, auth role, and MFA requirements described below.
 
 1. Add your Supabase project URL and publishable anon key to `js/supabase-config.js`. Never put a service-role key in browser code.
 2. In Vercel, also set server-only `SUPABASE_URL` and `SUPABASE_ANON_KEY` for the indexable store/category pages and dynamic sitemap. These are public-project credentials; never use the service-role key for public reads.

@@ -204,7 +204,7 @@
       document.dispatchEvent(new CustomEvent("jovan:notifications"));
     }
   }
-  function requireUser() { const user = currentUser(); if (!user) { location.href = "auth.html?mode=login"; return null; } return user; }
+  function requireUser(nextPage) { const user = currentUser(); if (!user) { location.href = "auth.html?mode=login" + (nextPage ? "&next=" + encodeURIComponent(nextPage) : ""); return null; } return user; }
   function updateCartCount(user) {
     const count = user ? getCart(user).reduce(function (total, item) { return total + (Number(item.quantity) || 0); }, 0) : 0;
     document.querySelectorAll(".cart-count").forEach(function (counter) {
@@ -263,12 +263,14 @@
         dashboard.href = "/JOVAN/vendor/index.html";
         dashboard.innerHTML = 'Open dashboard <span>↗</span>';
         dashboard.classList.remove("hidden");
+      } else if (user.role === "customer") {
+        dashboard.href = "customer-dashboard.html";
+        dashboard.innerHTML = 'Open my account <span>↗</span>';
+        dashboard.classList.remove("hidden");
       } else if (user.role === "admin") {
         dashboard.href = "admin-dashboard.html";
         dashboard.innerHTML = 'Open dashboard <span>↗</span>';
         dashboard.classList.remove("hidden");
-      } else {
-        dashboard.classList.add("hidden");
       }
     }
   }
@@ -276,13 +278,9 @@
     const user = currentUser();
     document.querySelectorAll(".nav-account").forEach(function (link) {
       if (link.id === "logout-button") return;
-      if (user && user.role === "customer") {
-        link.classList.add("hidden");
-        return;
-      }
       link.classList.remove("hidden");
-      link.textContent = user ? "Dashboard" : "Log in";
-      link.href = !user ? "auth.html" : user.role === "vendor" ? "/JOVAN/vendor/index.html" : "admin-dashboard.html";
+      link.textContent = !user ? "Log in" : user.role === "customer" ? "My account" : "Dashboard";
+      link.href = !user ? "auth.html" : user.role === "customer" ? "customer-dashboard.html" : user.role === "vendor" ? "/JOVAN/vendor/index.html" : "admin-dashboard.html";
     });
     const logout = document.getElementById("logout-button");
     if (logout) logout.classList.toggle("hidden", !user);

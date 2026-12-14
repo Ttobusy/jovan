@@ -48,10 +48,10 @@
       return "In Marketplace, search by store, maker, or idea and use the category filter to narrow results. Select a store card for a preview, then choose Step inside to open the full store. You can follow stores and save products or portfolio pieces when signed in.";
     }
     if (has("wishlist", "favorite", "favourite", "save for later", "saved item")) {
-      return "The wishlist screen is temporarily unavailable while the customer dashboard is rebuilt. Saved wishlist data remains in the browser where it was saved and will be usable again when the replacement dashboard is connected.";
+      return "Sign in and open My account → Wishlist to review saved products and maker work. Your saved items are stored in this browser.";
     }
     if (has("track", "my order", "order status", "delivery", "shipping", "order")) {
-      return "Vendors can review verified Paystack orders and update fulfillment in their dashboard. Customer order-history tools are still being rebuilt; keep your payment reference and use the Support page or the vendor's public contact link for an update. Do not pay again while a payment is still processing. Payments made directly to a vendor outside JOVAN are not recorded as JOVAN orders.";
+      return "Sign in and open My account → My orders to review eligible JOVAN Paystack orders. Keep your payment reference and contact Support or the vendor's public contact link if you need help. Do not pay again while a payment is still processing. Payments made directly to a vendor outside JOVAN are not recorded as JOVAN orders.";
     }
     if (has("product", "service", "listing", "restock", "catalog", "stock")) {
       return "Vendors can create and edit product or service listings from the Products & services section of the vendor dashboard. AI Studio can also help draft product descriptions; review all generated details before publishing.";

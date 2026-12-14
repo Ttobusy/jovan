@@ -34,6 +34,27 @@ test("dashboard redirect preserves query and hash on the vendor dashboard path",
   assert.deepEqual(redirects, ["/JOVAN/vendor/index.html?tab=orders#/commerce"]);
 });
 
+test("dashboard redirect opens the customer account dashboard for customer sessions", function () {
+  let redirect = null;
+  const window = {
+    location: {
+      search: "?tab=payments",
+      hash: "",
+      replace(url) { redirect = url; },
+    },
+  };
+  const localStorage = {
+    getItem(key) {
+      assert.equal(key, "jovan.session");
+      return JSON.stringify({ id: "customer-1", role: "customer" });
+    },
+  };
+
+  vm.runInNewContext(redirectScript, { window, localStorage });
+
+  assert.equal(redirect, "/customer-dashboard.html?tab=payments");
+});
+
 test("vendor preload sends signed-out visitors to login instead of leaving a blank dashboard", function () {
   let redirect = null;
   const document = {

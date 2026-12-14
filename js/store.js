@@ -834,7 +834,7 @@
     await J.flush();
     J.toast(removing
       ? "Removed from your wishlist."
-      : "Added to your wishlist. Its dashboard list will return when the customer dashboard is rebuilt.");
+      : "Added to your wishlist. You can find it in My account.");
     const dialog = document.getElementById("store-dialog");
     if (dialog && dialog.open) openStoreDetail(storeId);
     if (document.getElementById("full-store-root")) renderFullStore();
@@ -1209,7 +1209,7 @@
     ids.push(storeId); follows[user.id] = ids;
     if (!J.write(K.follows, follows) || !J.write(K.session, user)) return;
     await J.flush();
-    J.toast("You’re following this store. Your following list will return with the customer dashboard.");
+    J.toast("You’re following this store. See your followed makers in My account.");
     if (document.getElementById("full-store-root")) renderFullStore();
   }
   async function handleMarketAction(button) {
@@ -1270,16 +1270,18 @@
   }
   function renderDashboard() {
     const content = document.getElementById("dashboard-content"); if (!content) return;
-    const user = J.requireUser(); if (!user) return;
+    const user = J.requireUser("customer-dashboard.html"); if (!user) return;
     if (user.role === "admin") {
       location.replace("admin-dashboard.html");
       return;
     }
-    if (user.role !== "vendor" && new URLSearchParams(location.search).get("mode") !== "vendor-setup") {
-      document.getElementById("dashboard-workspace-shell").classList.add("hidden");
-      document.getElementById("dashboard-settings-toggle").classList.add("hidden");
-      document.getElementById("dashboard-welcome").classList.add("hidden");
-      document.getElementById("dashboard-customer-notice").classList.remove("hidden");
+    if (user.role === "vendor" && new URLSearchParams(location.search).get("mode") !== "vendor-setup") {
+      location.replace("/JOVAN/vendor/index.html" + location.search + location.hash);
+      return;
+    }
+    if (user.role !== "vendor" && user.role !== "customer" &&
+        new URLSearchParams(location.search).get("mode") !== "vendor-setup") {
+      location.replace("auth.html?mode=login");
       return;
     }
     document.getElementById("dashboard-workspace-shell").classList.remove("hidden");
@@ -1333,13 +1335,15 @@
           ["following", "Following", "Stores you want to hear from"]
         ]},
         { label: "Account", items: [
-          ["profile", "My profile", "Contact and delivery preferences"]
+          ["profile", "My profile", "Contact and delivery preferences"],
+          ["payments", "Payment preferences", "Choose how to pay at checkout"]
         ]}
       ];
     if (vendor && user.hasCustomerAccess) {
       groups[groups.length - 1].items.push(
         ["my-orders", "My purchases", "Orders you placed as a customer"],
         ["profile", "My profile", "Contact and delivery preferences"],
+        ["payments", "Payment preferences", "Choose how to pay at checkout"],
         ["following", "Following", "Stores you want to hear from"]
       );
     }
@@ -1537,7 +1541,7 @@
   function renderDashboardPanel(view) {
     const user = J.currentUser(), root = document.getElementById("dashboard-content"); if (!user || !root) return;
     if (view === "wishlist") renderWishlistPanel(user, root);
-    else if (user.role === "vendor" && ["my-orders","profile","following"].indexOf(view) >= 0) renderCustomerPanel(user, view === "my-orders" ? "orders" : view, root);
+    else if (user.role === "vendor" && ["my-orders","profile","payments","following"].indexOf(view) >= 0) renderCustomerPanel(user, view === "my-orders" ? "orders" : view, root);
     else if (user.role === "vendor") renderVendorPanel(user, view, root);
     else renderCustomerPanel(user, view, root);
     if (user.role === "vendor") {
@@ -2465,6 +2469,67 @@
         root.innerHTML = '<div class="panel-title-row"><div><h2>Your orders</h2><p>Your order history is private to your account.</p></div><a class="store-link" href="marketplace.html">Explore marketplace ↗</a></div>' + (orders.length ? '<div class="dashboard-subpanel">' + orderRows + '</div>' : '<div class="empty-state"><strong>No orders yet.</strong>When you place an order, it will be tracked here. <a class="store-link" href="marketplace.html">Browse the marketplace ↗</a></div>');
       }
       renderOnlinePaymentOrders(user, root, true);
+    } else if (view === "payments") {
+      const selectedMethod = user.preferredPaymentMethod === "direct_transfer" ? "direct_transfer" : "paystack";
+      root.innerHTML = '<div class="panel-title-row"><div><span class="eyebrow">PAYMENT SETUP</span><h2>Choose how you pay</h2><p>Set a preference now. Payment options and any vendor instructions are only shown when you reach checkout.</p></div></div>' +
+        '<form id="customer-payment-preference-form" class="dashboard-form payment-preference-form">' +
+        '<fieldset class="payment-preference-options"><legend>Preferred payment method</legend>' +
+        '<label class="payment-preference-option' + (selectedMethod === "paystack" ? " is-selected" : "") + '"><input type="radio" name="preferredPaymentMethod" value="paystack"' + (selectedMethod === "paystack" ? " checked" : "") + '><span><strong>Paystack checkout <span class="status-chip completed">Recommended</span></strong><small>When you choose to pay, Paystack securely presents the available card, bank transfer, or USSD options. You do not need to link a Paystack account here. JOVAN never stores your card details.</small></span></label>' +
+        '<label class="payment-preference-option' + (selectedMethod === "direct_transfer" ? " is-selected" : "") + '"><input type="radio" name="preferredPaymentMethod" value="direct_transfer"' + (selectedMethod === "direct_transfer" ? " checked" : "") + '><span><strong>Arrange a direct transfer</strong><small>When you are ready to pay, contact the vendor to arrange a transfer. Do not enter bank details here. Direct transfers are handled outside JOVAN and are not verified, recorded as paid orders, or covered by JOVAN order support.</small></span></label>' +
+        '</fieldset><p class="form-hint">Your preference only sets the default choice in your cart; it does not start a payment or share your financial details.</p>' +
+        '<button class="button button-primary" type="submit">Save payment preference <span aria-hidden="true">↗</span></button><p id="customer-payment-preference-status" role="status" aria-live="polite"></p></form>';
+      root.querySelector("#customer-payment-preference-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const submit = form.querySelector('button[type="submit"]');
+        const status = root.querySelector("#customer-payment-preference-status");
+        const method = String(new FormData(form).get("preferredPaymentMethod") || "");
+        if (method !== "paystack" && method !== "direct_transfer") {
+          status.textContent = "Choose a payment method before saving.";
+          status.setAttribute("aria-live", "assertive");
+          return;
+        }
+        submit.disabled = true;
+        status.textContent = "Saving your preference securely…";
+        try {
+          const supabase = await J.getSupabaseClient();
+          if (!supabase) throw new Error("Secure account settings are unavailable. Try again when JOVAN is online.");
+          const sessionResult = await supabase.auth.getSession();
+          if (sessionResult.error) throw sessionResult.error;
+          const authUser = sessionResult.data.session && sessionResult.data.session.user;
+          if (!authUser || authUser.id !== (user.authId || user.id)) {
+            throw new Error("Sign in to the account that owns this customer profile, then try again.");
+          }
+          const updateResult = await supabase.auth.updateUser({
+            data: { jovan_preferred_payment_method: method }
+          });
+          if (updateResult.error) throw updateResult.error;
+          const updatedProfile = Object.assign({}, user, { preferredPaymentMethod: method });
+          const profiles = J.read(K.users, []);
+          const updatedProfiles = Array.isArray(profiles)
+            ? profiles.map(function (profile) { return profile.id === user.id ? updatedProfile : profile; })
+            : [];
+          if (!updatedProfiles.some(function (profile) { return profile.id === user.id; })) updatedProfiles.push(updatedProfile);
+          if (!J.write(K.users, updatedProfiles) || !J.write(K.session, updatedProfile)) {
+            throw new Error("The preference was updated with your account, but this browser could not refresh its saved profile. Sign out and back in to sync it.");
+          }
+          await J.flush();
+          status.textContent = "Saved. Your cart will use " + (method === "paystack" ? "Paystack checkout." : "direct transfer as the default.");
+        } catch (error) {
+          console.error("Could not save customer payment preference:", error);
+          status.textContent = error.message || "Your payment preference could not be saved. Try again.";
+          status.setAttribute("aria-live", "assertive");
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      root.querySelectorAll('input[name="preferredPaymentMethod"]').forEach(function (input) {
+        input.addEventListener("change", function () {
+          root.querySelectorAll(".payment-preference-option").forEach(function (option) {
+            option.classList.toggle("is-selected", option.contains(input) && input.checked);
+          });
+        });
+      });
     } else if (view === "profile") {
       root.innerHTML = '<div class="panel-title-row"><div><h2>Your profile</h2><p>Keep your contact and delivery preferences up to date.</p></div></div><form class="dashboard-form" id="profile-form"><div class="form-grid"><label>Full name<input name="name" required value="' + J.escapeHtml(user.name) + '"></label><label>Email<input name="email" type="email" required value="' + J.escapeHtml(user.email) + '"></label><label>Phone<input name="phone" required value="' + J.escapeHtml(user.phone) + '"></label><label>Delivery location / preferences<input name="delivery" value="' + J.escapeHtml(user.delivery || "") + '"></label></div><button class="button button-primary">Save profile <span>↗</span></button></form>';
       document.getElementById("profile-form").addEventListener("submit", async function (event) {

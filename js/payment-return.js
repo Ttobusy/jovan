@@ -57,7 +57,7 @@
           const printButton = document.getElementById("payment-print");
           printButton.classList.remove("hidden");
           printButton.addEventListener("click", function () { window.print(); });
-          setStatus("Payment confirmed. Your order is saved securely. Keep this reference; customer dashboard tools are being rebuilt.");
+          setStatus("Payment confirmed. Your order is saved securely. You can review it from My account.");
         } else if (result.payment_status === "failed") {
           setStatus("Paystack did not confirm this payment. You have not been charged for this JOVAN order. You can try checkout again.", true);
         } else {

@@ -6,6 +6,7 @@ const {
   originAllowed,
   readBody,
   send,
+  vendorMfaSatisfied,
 } = require("../../lib/payments");
 
 const STORAGE_BUCKETS = ["jovan-store-images", "jovan-verification-documents"];
@@ -104,11 +105,56 @@ async function removeAccountFiles(admin, userId) {
   }
 }
 
+function tokenAssuranceLevel(req) {
+  const match = String(req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
+  const payload = match && String(match[1]).split(".")[1];
+  if (!payload) throw Object.assign(new Error("Your session could not be verified. Sign in again."), { status: 401 });
+  try {
+    const claims = JSON.parse(Buffer.from(payload.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    return typeof claims.aal === "string" ? claims.aal : "";
+  } catch (error) {
+    throw Object.assign(new Error("Your session could not be verified. Sign in again."), { status: 401 });
+  }
+}
+
+async function authenticatedVendorForDeletion(req) {
+  try {
+    return await authenticatedUser(req, ["vendor"]);
+  } catch (error) {
+    if (Number(error && error.status) !== 403) throw error;
+    const authenticated = await authenticatedUser(req, null);
+    if (authenticated.role === "admin") throw error;
+
+    const admin = createAdminClient();
+    const ownedStores = await admin.from("jovan_public_stores")
+      .select("store_id")
+      .eq("owner_id", authenticated.user.id)
+      .limit(1);
+    if (ownedStores.error) {
+      throw Object.assign(new Error("Could not verify the storefront linked to your account."), { status: 503 });
+    }
+    if (!Array.isArray(ownedStores.data) || ownedStores.data.length === 0) throw error;
+
+    const accountResult = await admin.auth.admin.getUserById(authenticated.user.id);
+    if (accountResult.error || !accountResult.data.user) {
+      throw Object.assign(new Error("Could not verify vendor security settings."), { status: 503 });
+    }
+    if (!vendorMfaSatisfied(accountResult.data.user.factors || [], tokenAssuranceLevel(req))) {
+      throw Object.assign(new Error("Complete two-factor sign-in to continue."), {
+        status: 403,
+        code: "mfa_required",
+      });
+    }
+    return { user: authenticated.user, role: "vendor", admin: admin };
+  }
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Use POST to delete your account." });
   try {
     if (!originAllowed(req)) return send(res, 403, { error: "This site is not allowed to delete accounts." });
-    const { user } = await authenticatedUser(req, ["vendor"]);
+    const authenticated = await authenticatedVendorForDeletion(req);
+    const user = authenticated.user;
     const input = readBody(req, 4000);
     if (input.confirmation !== "DELETE" || typeof input.password !== "string" ||
         input.password.length < 1 || input.password.length > 256) {
@@ -116,7 +162,7 @@ module.exports = async function handler(req, res) {
     }
 
     await verifyPassword(user, input.password);
-    const admin = createAdminClient();
+    const admin = authenticated.admin || createAdminClient();
     if (await findOutstandingVendorOrders(admin, user.id)) {
       return send(res, 409, {
         error: "Your account has a pending payment, payout, or dispute. Contact support to resolve it before deleting your account.",
@@ -181,3 +227,5 @@ module.exports = async function handler(req, res) {
 module.exports.verifyPassword = verifyPassword;
 module.exports.findOutstandingVendorOrders = findOutstandingVendorOrders;
 module.exports.listStorageObjects = listStorageObjects;
+module.exports.authenticatedVendorForDeletion = authenticatedVendorForDeletion;
+module.exports.tokenAssuranceLevel = tokenAssuranceLevel;

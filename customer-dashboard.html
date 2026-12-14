@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Manage your JOVAN customer profile, saved stores, and payment preference.">
+  <title>My account · JOVAN</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/vendor-dashboard.css">
+  <link rel="stylesheet" href="css/customer-dashboard.css">
+</head>
+<body class="dashboard-page customer-dashboard-page">
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="marketplace.html">Marketplace</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="support.html">Support</a>
+    </nav>
+    <div class="header-actions">
+      <a class="nav-account" href="customer-dashboard.html" aria-current="page">My account</a>
+      <button class="icon-button" id="logout-button" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="dashboard-wrap">
+    <section class="dashboard-welcome hidden" id="dashboard-welcome">
+      <div>
+        <span class="eyebrow" id="dashboard-eyebrow">YOUR CUSTOMER ACCOUNT</span>
+        <h1>Welcome back, <em id="dashboard-name"></em>.</h1>
+        <p id="dashboard-subtitle">Your orders, favorite makers, and payment choices in one place.</p>
+      </div>
+      <a class="button button-light" id="dashboard-primary-action" href="marketplace.html">Explore stores <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section class="dashboard-workspace hidden" id="dashboard-workspace-shell" aria-label="Customer dashboard">
+      <button class="dashboard-settings-toggle" id="dashboard-settings-toggle" type="button" aria-expanded="false" aria-controls="dashboard-tabs">
+        <span>Account sections</span><span aria-hidden="true">☰</span>
+      </button>
+      <nav class="dashboard-settings-nav" id="dashboard-tabs" aria-label="Customer account sections"></nav>
+      <section class="dashboard-panel" id="dashboard-content" tabindex="-1"></section>
+    </section>
+
+    <div class="hidden" id="dashboard-customer-notice" role="status"></div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html">JOVAN</a>
+    <span>Independent stores, all in one place.</span>
+    <nav aria-label="Footer navigation">
+      <a href="marketplace.html">Marketplace</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <span>© 2026 JOVAN</span>
+  </footer>
+
+  <div id="notification-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button>
+  <div id="ai-widget-root"></div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="lib/api-response.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/notifications.js"></script>
+  <script defer src="js/ai.js"></script>
+</body>
+</html>

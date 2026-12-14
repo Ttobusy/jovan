@@ -1,0 +1,86 @@
+.customer-dashboard-page .payment-preference-form {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.payment-preference-options {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payment-preference-options legend {
+  margin-bottom: 10px;
+  color: var(--jovan-ink, #342219);
+  font-weight: 700;
+}
+
+.payment-preference-option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid var(--jovan-line, #e8ddd0);
+  border-radius: 10px;
+  background: var(--jovan-surface, #fffdf9);
+  cursor: pointer;
+}
+
+.payment-preference-option.is-selected {
+  border-color: var(--jovan-accent, #a64f30);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--jovan-accent, #a64f30) 14%, transparent);
+}
+
+.payment-preference-option input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--jovan-accent, #a64f30);
+}
+
+.payment-preference-option > span {
+  display: grid;
+  gap: 7px;
+}
+
+.payment-preference-option strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--jovan-ink, #342219);
+}
+
+.payment-preference-option small {
+  max-width: 70ch;
+  color: var(--jovan-muted, #79695d);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.customer-dashboard-page #customer-payment-preference-status {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--jovan-ink-soft, #4c392d);
+  line-height: 1.5;
+}
+
+:root[data-theme="dark"] .payment-preference-option {
+  background: var(--jovan-surface);
+  color: var(--jovan-ink);
+}
+
+:root[data-theme="dark"] .payment-preference-option strong,
+:root[data-theme="dark"] .customer-dashboard-page #customer-payment-preference-status {
+  color: var(--jovan-ink);
+}
+
+@media (max-width: 520px) {
+  .payment-preference-option {
+    padding: 14px;
+  }
+}
