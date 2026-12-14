@@ -10,6 +10,10 @@
     const filters = Array.from(document.querySelectorAll("[data-faq-filter]"));
     let activeCategory = "all";
 
+    items.forEach(function (item, index) {
+      if (!item.id) item.id = "support-answer-" + (index + 1);
+    });
+
     function updateResults() {
       const query = search.value.trim().toLowerCase();
       let visibleCount = 0;

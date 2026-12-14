@@ -60,9 +60,13 @@
           <summary>Why do I need to confirm my email?</summary>
           <p>Email confirmation helps protect your account. Open the link JOVAN sends to your inbox, check spam if it is missing, then sign in. If the link has expired, return to sign-in and request another confirmation email.</p>
         </details>
+        <details data-faq-item id="email-rate-limit">
+          <summary>Why does sign-up say email rate limit exceeded?</summary>
+          <p>Supabase's built-in email sender allows only 2 emails per project per hour, so a group of new sign-ups can reach the limit. Stop retrying and wait for the quota to reset. The site owner must configure custom SMTP in Supabase Authentication → SMTP Settings and increase the email-send limit in Authentication → Rate Limits. If you already submitted the form, check your inbox before trying again. Never disable email confirmation to work around this limit.</p>
+        </details>
         <details data-faq-item>
           <summary>Where do I go after vendor sign-up?</summary>
-          <p>After sign-up with an active session—or after you confirm your email and sign in—you are sent to <a href="dashboard.html">Dashboard</a>. Your new store starts as a draft until you complete its details and publish it.</p>
+          <p>After sign-up with an active session—or after you confirm your email and sign in—vendors are sent to <a href="dashboard.html">Dashboard</a>. Customers can open <a href="customer-dashboard.html">My account</a>. A vendor's new store starts as a draft until its details are complete and it is published.</p>
         </details>
         <details data-faq-item>
           <summary>How do I log in or reset my password?</summary>
@@ -142,9 +146,14 @@
           <summary>Where do I send a manually confirmed commission?</summary>
           <p>Only send a manual commission payment after JOVAN confirms the amount due. Transfer it to OPay account <strong>8144438584</strong>, include your business name and the confirmed reference, then email the receipt to <a href="mailto:support@jovan.app?subject=Vendor%20commission%20payment">JOVAN Support</a>. Commission on verified Paystack sales is already deducted from your payout; do not pay it twice.</p>
         </details>
+        <details data-faq-item id="vendor-payout-account">
+          <summary>Where do I add or update my vendor payout bank details?</summary>
+          <p>Sign in with your vendor account and open Dashboard → <strong>Payments &amp; plan</strong> → <strong>Verified payout account</strong>. Choose your bank, enter the 10-digit account number, then select <strong>Verify &amp; save payout account</strong>. Paystack checks that the account name matches. After saving, the dashboard shows the bank, account name, and last four digits; your full account number is kept private. Do not enter JOVAN's OPay commission account here; it is not a vendor payout destination.</p>
+          <a href="dashboard.html">Open the vendor dashboard ↗</a>
+        </details>
         <details data-faq-item>
           <summary>How do vendor payouts work?</summary>
-          <p>When Paystack checkout and the required payout setup are enabled, payment processing and vendor settlement follow the connected provider flow. JOVAN does not act as a bank or wallet. Do not share full account credentials in support requests; contact support with an order reference if a verified payout needs review.</p>
+          <p>Eligible vendor payouts follow the connected Paystack provider flow after order and fulfillment checks, and require a verified payout account. JOVAN does not act as a bank or wallet. Do not share full account credentials in support requests; contact support with an order reference if a verified payout needs review.</p>
         </details>
         <details data-faq-item>
           <summary>Are direct payments to vendors verified by JOVAN?</summary>
@@ -155,12 +164,17 @@
       <section class="support-category" data-faq-category="orders">
         <h2>Orders &amp; payments</h2>
         <details data-faq-item>
-          <summary>What payment methods can customers use?</summary>
-          <p>Customers can save a preference for Paystack or contacting a vendor about a direct transfer when creating an account. Paystack is safer for JOVAN orders: it may offer card, bank transfer, or USSD, and JOVAN verifies payment before recording the order. A direct transfer is arranged outside JOVAN, is not recorded as a paid order, and is not covered by JOVAN order support. Do not retry a Paystack payment that is still processing.</p>
+          <summary>Where do I enter my own payment details as a customer?</summary>
+          <p>For a JOVAN order, choose Paystack at checkout and enter payment details only on Paystack's secure hosted payment page; JOVAN does not store your card details. Do not enter a customer's card or bank details into the JOVAN dashboard or send them to a vendor. If you choose a direct transfer, arrange it with the vendor outside JOVAN; it is not verified or recorded as a paid JOVAN order.</p>
+        </details>
+        <details data-faq-item>
+          <summary>How do I choose my customer payment preference?</summary>
+          <p>Sign in to your customer account, open <a href="customer-dashboard.html">My account</a>, then choose <strong>Payment preferences</strong>. Select Paystack or direct transfer and save. This only sets your cart's default; you choose what to use at checkout. Paystack presents payment details on its hosted page. Direct transfers are arranged with the vendor and are not tracked or protected by JOVAN.</p>
+          <a href="customer-dashboard.html">Open My account ↗</a>
         </details>
         <details data-faq-item>
           <summary>How do I check an order or delivery status?</summary>
-          <p>Vendors can review eligible online orders in Dashboard → <strong>Orders</strong>. Customer order-history tools are not currently available. Keep your payment reference and contact the vendor using their storefront contact link for fulfillment or delivery updates.</p>
+          <p>Customers can sign in and open <a href="customer-dashboard.html">My account → My orders</a> to review eligible JOVAN Paystack orders. Vendors can review eligible online orders in Dashboard → <strong>Orders</strong>. Keep your payment reference and contact the vendor using their storefront contact link for fulfillment or delivery updates.</p>
         </details>
         <details data-faq-item>
           <summary>How do I request help with a payment or refund?</summary>
@@ -180,7 +194,7 @@
         </details>
         <details data-faq-item>
           <summary>Can I save a product or follow a store?</summary>
-          <p>Yes. Sign in to follow stores or save products when those controls are available. Customer dashboard tools are still being rebuilt, so saved items may remain on the device where you saved them.</p>
+          <p>Yes. Sign in to follow stores or save products when those controls are available. Open <a href="customer-dashboard.html">My account</a> to review your saved items and followed stores on this browser.</p>
         </details>
         <details data-faq-item>
           <summary>Who should I contact about product details or delivery?</summary>
@@ -204,7 +218,11 @@
         </details>
         <details data-faq-item>
           <summary>Can support answer questions about my specific order or account?</summary>
-          <p>Support can help review a reported JOVAN issue when you provide a safe reference, such as a payment reference or the exact error message. For vendor-only store or payout details, sign in to Dashboard. Never send your password, one-time code, full card number, or bank login information.</p>
+          <p>Support can help review a reported JOVAN issue when you provide a safe reference, such as a payment reference or the exact error message. For vendor-only store or payout details, sign in to Dashboard → <strong>Payments &amp; plan</strong>. Never send your password, one-time code, full card number, or bank login information.</p>
+        </details>
+        <details data-faq-item id="deletion-storage-not-configured">
+          <summary>Why does account deletion say payment storage is not configured?</summary>
+          <p>This is a server setup issue, not a payment detail you can enter in your dashboard. The site owner must add <code>SUPABASE_URL</code> and the server-only <code>SUPABASE_SERVICE_ROLE_KEY</code> in Vercel Project Settings → Environment Variables, then redeploy. Never send the service-role key to support or put it in browser code. Contact JOVAN Support with the exact error if the problem continues after deployment.</p>
         </details>
       </section>
     </div>

@@ -117,6 +117,12 @@
       return "+" + digits;
     }
     function normalizeEmail(value) { return String(value || "").trim().toLowerCase(); }
+    function authEmailRateLimitMessage(error) {
+      const code = String(error && error.code || "");
+      const detail = String(error && error.message || "");
+      if (!/over_email_send_rate_limit|email.*rate.?limit|rate.?limit.*email/i.test(code + " " + detail)) return "";
+      return "Supabase has temporarily stopped sending JOVAN confirmation emails because this project's email quota is exhausted. Please stop retrying and try again after the quota resets. The site owner must configure custom SMTP in Supabase Authentication → SMTP Settings and increase the email sending limit. If you already submitted signup, check your inbox before trying again.";
+    }
     function matchesIdentifier(user, identifier) {
       if (identifier.indexOf("@") >= 0) return normalizeEmail(user.email) === normalizeEmail(identifier);
       const phone = normalizePhone(identifier);
@@ -289,7 +295,8 @@
         message.textContent = "If the account is waiting for confirmation, Supabase has sent a new email. Check your inbox and spam folder.";
       } catch (error) {
         console.error("Could not resend confirmation email:", error.message);
-        message.textContent = "Could not resend the confirmation email just now. If the account is waiting for confirmation, try again shortly.";
+        message.textContent = authEmailRateLimitMessage(error) ||
+          "Could not resend the confirmation email just now. If the account is waiting for confirmation, try again shortly.";
       } finally {
         resendConfirmationButton.disabled = false;
       }
@@ -344,7 +351,7 @@
         });
         if (result.error) {
           console.error("Supabase signup error:", result.error.message);
-          message.textContent = result.error.message;
+          message.textContent = authEmailRateLimitMessage(result.error) || result.error.message;
           return;
         }
         if (result.data.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {

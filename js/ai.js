@@ -1,9 +1,62 @@
 (function () {
   "use strict";
   const J = window.Jovan;
-  function reply(text, user) {
+  let supportAnswersPromise = null;
+  let supportMatcherPromise = null;
+  async function findSupportAnswer(text, user) {
+    if (!supportAnswersPromise) {
+      supportAnswersPromise = fetch(new URL("/support.html", location.origin).href, {
+        credentials: "same-origin",
+        headers: { Accept: "text/html" },
+      }).then(function (response) {
+        if (!response.ok) throw new Error("Could not load the JOVAN support guide.");
+        return response.text();
+      }).then(function (html) {
+        const page = new DOMParser().parseFromString(html, "text/html");
+        return Array.from(page.querySelectorAll("[data-faq-item]")).map(function (item, index) {
+          const section = item.closest("[data-faq-category]");
+          const summary = item.querySelector("summary");
+          return {
+            id: item.id || "support-answer-" + (index + 1),
+            question: summary ? summary.textContent.trim() : "",
+            category: section && section.querySelector("h2") ? section.querySelector("h2").textContent.trim() : "",
+            text: Array.from(item.querySelectorAll("p")).map(function (paragraph) {
+              return paragraph.textContent.replace(/\s+/g, " ").trim();
+            }).filter(Boolean).join(" "),
+          };
+        }).filter(function (answer) { return answer.question && answer.text; });
+      }).catch(function (error) {
+        supportAnswersPromise = null;
+        throw error;
+      });
+    }
+    if (!supportMatcherPromise) {
+      supportMatcherPromise = import(new URL("/js/support-knowledge.mjs", location.origin).href)
+        .catch(function (error) {
+          supportMatcherPromise = null;
+          throw error;
+        });
+    }
+    const results = await Promise.all([supportAnswersPromise, supportMatcherPromise]);
+    const answer = results[1].matchSupportAnswer(text, results[0], user && user.role);
+    if (!answer) return null;
+    return {
+      text: answer.text,
+      source: {
+        href: "/support.html#" + encodeURIComponent(answer.id),
+        label: "Read support answer: " + answer.question,
+      },
+    };
+  }
+  async function reply(text, user) {
     const query = text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
     const has = function () { return Array.prototype.slice.call(arguments).some(function (word) { return query.indexOf(word) >= 0; }); };
+    try {
+      const supportAnswer = await findSupportAnswer(text, user);
+      if (supportAnswer) return supportAnswer;
+    } catch (error) {
+      console.error("Could not search JOVAN's support answers:", error);
+    }
     if (has("free studio", "pro studio", "featured studio", "studio plus", "generation limit", "monthly generations", "daily actions", "ai allowance", "ai studio plan", "ai studio pricing", "ai studio price", "ai studio cost", "how much is ai studio", "how much does ai studio cost", "ai generations", "how many generations", "generation allowance", "how many tokens", "ai studio tokens", "200 tokens", "200 per day")) {
       return "Free Studio includes 3 AI actions per month. Studio Plus costs ₦9,500 for one month and includes 200 AI actions per UTC day; this means questions, storefront drafts or revisions, product-copy requests, and captions, not 200 underlying model tokens. To purchase, sign in as a vendor and open ai-studio-payment.html to see the OPay transfer details. Submit your transfer reference; an authorized JOVAN administrator must verify the payment before access starts. The plan does not auto-renew. Existing confirmed Pro access remains at its recorded limit and expiry. See Pricing for details.";
     }
@@ -11,7 +64,7 @@
       return "Sign in to your vendor account, choose one of the 10 business templates, and describe your business in AI Studio. The builder asks two or three follow-up questions, creates an editable storefront draft, and lets you refine text, colors, fonts, and layout before publishing. Each completed AI request uses one action from your daily paid or monthly free allowance.";
     }
     if (has("dashboard", "workspace")) {
-      return "After you confirm your email and sign in with your vendor account, JOVAN opens Dashboard. Your new store starts as a draft so you can complete its details and publish it. Dashboard also includes products, orders, promotions, analytics, and account settings. Customer order-history tools are still being rebuilt.";
+      return "After you confirm your email and sign in, vendors open the vendor Dashboard to manage their store, products, orders, payments, and account. Customers open My account to review eligible orders, saved stores, profile details, and payment preferences.";
     }
     if (has("set up my store", "store setup", "start a store", "new vendor store", "create my store")) {
       return "Create or sign in to a vendor account, then use AI Studio to draft, edit, and publish a storefront design. Open your vendor dashboard to manage the live store profile, products, orders, promotions, payouts, and account security.";
@@ -30,7 +83,9 @@
       return "Jumia Nigeria's published 2026 seller commission schedule varies by category, from 7% to 22%, and Jumia states that its rates include VAT. JOVAN benchmarks its product-category commission schedule against those published percentages. Jumia's separate shipping contributions relate to its fulfillment services; JOVAN does not add those shipping charges. Jumia's VAT statement does not determine JOVAN's tax treatment. See JOVAN Pricing and Jumia's official VendorHub schedule for current details.";
     }
     if (has("bank", "account number", "payment detail", "checkout", "pay for", "payment")) {
-      return "Customers can save a preference for Paystack or direct transfer when creating an account. Paystack is safer for JOVAN orders: its hosted checkout may offer card, bank transfer, or USSD, and JOVAN verifies payment before recording an order. Choosing direct transfer opens the vendor's public store so the customer can arrange payment directly; JOVAN does not collect or verify that payment, record it as a paid order, or provide order support. Never send customer order payments to OPay account 8144438584; that account is only for a commission JOVAN separately confirms is due.";
+      return user && user.role === "vendor"
+        ? "For a vendor payout account, sign in and open Dashboard → Payments & plan → Verified payout account. Choose your bank, enter the 10-digit account number, then select Verify & save payout account. Paystack checks the account name; the dashboard shows the bank, account name, and last four digits after saving. JOVAN's OPay account is only for a commission JOVAN separately confirms is due, not vendor payouts."
+        : "For a JOVAN order, choose Paystack and enter payment details only on Paystack's secure hosted checkout page. JOVAN does not store your card details. A direct transfer is arranged with the vendor outside JOVAN and is not verified or recorded as a paid order.";
     }
     if (has("customer", "buyer") && has("sign up", "signup", "register", "create account")) {
       return "When creating a customer account, choose a preferred payment method: Paystack (recommended) or contacting the vendor about a direct transfer. Paystack is safer because JOVAN verifies its payment before recording an order. A direct transfer is arranged outside JOVAN and is not recorded or covered by JOVAN order support. You can change the method for an individual cart before continuing.";
@@ -60,13 +115,13 @@
       return "Vendors can review customer inquiries and manage portfolio listings from their dashboard. Customers can contact a store using its public contact link; for general help with an active inquiry, see the Support page.";
     }
     if (has("refund", "return", "cancel", "exchange")) {
-      return "Customer dashboard refund tools are temporarily unavailable. For a Paystack order, keep your payment reference and check the Support page for guidance; eligible refund requests require review and are not guaranteed. For payments arranged directly with a vendor outside JOVAN, contact the vendor; JOVAN cannot verify or manage them.";
+      return "For an eligible Paystack order, open My account → My orders, keep the payment reference, and contact JOVAN Support to request help. Refund requests require review and are not guaranteed. For payments arranged directly with a vendor outside JOVAN, contact the vendor; JOVAN cannot verify or manage them.";
     }
     if (has("broadcast", "promotion", "announcement", "announce", "update")) {
       return "Vendors can create and manage promotional banners and broadcasts from the vendor dashboard. Changes are saved through the connected store workflow; check the public storefront after publishing to confirm what customers can see.";
     }
     if (has("notification", "bell", "alert")) {
-      return "The bell in the header opens JOVAN notifications. Vendors can open their dashboard to review order and inquiry details. Customer order-history tools are still being rebuilt; for a specific order, use the vendor's public contact link and see the Support page for general payment guidance.";
+      return "The bell in the header opens JOVAN notifications. Vendors can review order and inquiry details in their dashboard; customers can check eligible Paystack orders in My account → My orders. For delivery updates, use the store's public contact link.";
     }
     if (has("contact", "message a vendor", "reach the vendor", "support", "help")) {
       return "For JOVAN account, publishing, or payment help, open the Support page, search its categorized answers, or use Email JOVAN Support to write to support@jovan.app. For product, quote, or delivery questions about a specific store, use that vendor's public contact link. Never send passwords, one-time codes, or bank login details.";
@@ -84,14 +139,24 @@
       return "Vendors can edit and republish a storefront design in AI Studio, and manage store profile, contact details, policies, logo, and listings from the vendor dashboard. Changes saved only in a browser are not live until cloud sync succeeds.";
     }
     if (has("how does jovan work", "what is jovan", "about jovan", "what can i do")) {
-      return "JOVAN connects independent vendors with customers through public storefronts, marketplace browsing, AI Studio, and checkout when enabled. Vendors can also manage their store, orders, promotions, payouts, and performance in a secure vendor workspace. Customer dashboard tools are still being rebuilt.";
+      return "JOVAN connects independent vendors with customers through public storefronts, marketplace browsing, AI Studio, and verified Paystack checkout when enabled. Vendors manage stores, products, orders, payments, and performance in the vendor dashboard. Customers can review eligible orders, saved stores, profile details, and payment preferences in My account.";
     }
     if (has("emoji", "iphone", "mobile", "phone screen", "small screen")) {
       return "JOVAN pages are designed to adapt to smaller screens. If text looks clipped, refresh the page and check your browser zoom or text-size setting. Storefront previews also switch to a single-column layout on narrow screens.";
     }
-    return "I can answer questions about JOVAN accounts, the marketplace, vendor stores, products and services, orders, quotes, notifications, payment at checkout, and the storefront builder. Ask about one of those features and I’ll give you the steps.";
+    return {
+      text: "I couldn't find that exact answer in JOVAN's published help yet. Tell me which page or button you are using and the exact message you see, or email support@jovan.app. Please don't send passwords, verification codes, full card numbers, or bank login details.",
+      source: { href: "/support.html", label: "Browse the JOVAN Support guide" },
+    };
   }
-  function appendMessage(log, text, kind) { const message = document.createElement("div"); message.className = "chat-message " + (kind === "user" ? "user-message" : "assistant-message"); message.textContent = text; log.appendChild(message); log.scrollTop = log.scrollHeight; }
+  function appendMessage(log, text, kind) {
+    const message = document.createElement("div");
+    message.className = "chat-message " + (kind === "user" ? "user-message" : "assistant-message");
+    message.textContent = text;
+    log.appendChild(message);
+    log.scrollTop = log.scrollHeight;
+    return message;
+  }
   function attachChat(form, input, log) {
     if (!form || !input || !log) return;
     form.addEventListener("submit", async function (event) {
@@ -100,9 +165,29 @@
       if (!text) return;
       if (text.length > 2000) { J.toast("Please keep your question under 2,000 characters.", true); return; }
       const user = J.currentUser();
+      const submit = form.querySelector('button[type="submit"]');
       appendMessage(log, text, "user");
       input.value = "";
-      appendMessage(log, reply(text, user), "assistant");
+      if (submit) submit.disabled = true;
+      const response = appendMessage(log, "Checking JOVAN's published support answers…", "assistant");
+      try {
+        const answer = await reply(text, user);
+        response.textContent = typeof answer === "string" ? answer : answer.text;
+        if (typeof answer !== "string" && answer.source) {
+          const link = document.createElement("a");
+          link.className = "chat-source-link";
+          link.href = answer.source.href;
+          link.textContent = answer.source.label;
+          response.appendChild(document.createElement("br"));
+          response.appendChild(link);
+        }
+      } catch (error) {
+        console.error("Could not answer the concierge question:", error);
+        response.textContent = "I couldn't load JOVAN's help answers right now. Please open the Support guide or email support@jovan.app. Do not send passwords, verification codes, or bank login details.";
+      } finally {
+        if (submit) submit.disabled = false;
+        log.scrollTop = log.scrollHeight;
+      }
     });
   }
   function escapeCode(text) { return String(text).replace(/[&<>"']/g, function (char) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]; }); }
@@ -375,7 +460,7 @@
     if (widgetRoot && fab) {
       fab.addEventListener("click", function () {
         if (widgetRoot.firstElementChild) { widgetRoot.innerHTML = ""; return; }
-        widgetRoot.innerHTML = '<section class="ai-widget"><div class="ai-widget-head"><strong>✳ JOVAN Concierge</strong><button type="button" aria-label="Close assistant">×</button></div><div class="ai-widget-log"><div class="chat-message assistant-message">Ask me about any JOVAN page, button, customer feature, vendor tool, or process.</div></div><form class="ai-widget-form"><input placeholder="Ask JOVAN anything…" autocomplete="off" maxlength="2000"><button type="submit">↑</button></form></section>';
+        widgetRoot.innerHTML = '<section class="ai-widget"><div class="ai-widget-head"><strong>✳ JOVAN Concierge</strong><button type="button" aria-label="Close assistant">×</button></div><div class="ai-widget-log" aria-live="polite" aria-relevant="additions text"><div class="chat-message assistant-message">Ask about JOVAN’s Support guide. I’ll search the published answers and link you to the matching help topic.</div></div><form class="ai-widget-form"><input aria-label="Ask JOVAN Concierge" placeholder="Ask JOVAN anything…" autocomplete="off" maxlength="2000"><button type="submit" aria-label="Send question">↑</button></form></section>';
         const widget = widgetRoot.querySelector(".ai-widget"); widget.querySelector(".ai-widget-head button").addEventListener("click", function () { widgetRoot.innerHTML = ""; });
         attachChat(widget.querySelector("form"), widget.querySelector("input"), widget.querySelector(".ai-widget-log"));
       });

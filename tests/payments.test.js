@@ -11,6 +11,25 @@ const {
   validPaystackSignature,
 } = require("../lib/payment-utils");
 const { claimEvent } = require("../api/payments/webhook");
+const { createAdminClient } = require("../lib/payments");
+
+test("explains which server settings are missing for Supabase admin operations", function () {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    assert.throws(createAdminClient, {
+      status: 503,
+      message: /SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY/,
+    });
+  } finally {
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = previousServiceKey;
+  }
+});
 
 test("validates Paystack webhook signatures against the exact raw body", function () {
   const body = Buffer.from('{"event":"charge.success","data":{"reference":"jv_example"}}');
@@ -78,6 +97,8 @@ test("saves customer payment preferences and keeps vendor transfers outside veri
   assert.match(authHtml, /name="preferredPaymentMethod" value="direct_transfer"/);
   assert.match(authJs, /jovan_preferred_payment_method:\s*role === "customer"\s*\?\s*preferredPaymentMethod/);
   assert.match(authJs, /preferredPaymentMethod:\s*role === "customer"/);
+  assert.match(authJs, /over_email_send_rate_limit/);
+  assert.match(authJs, /Please stop retrying and try again after the quota resets/);
   assert.match(cartHtml, /name="cart-payment-method"/);
   assert.match(cartJs, /currentUser\.preferredPaymentMethod/);
   assert.match(cartJs, /location\.assign\("\/stores\/" \+ encodeURIComponent\(storeIds\[0\]\)\)/);

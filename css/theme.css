@@ -475,6 +475,20 @@ body,
   color: #68462e;
 }
 
+.ai-widget .chat-source-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: #8d4a2c;
+  font-size: 12px;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.ai-widget .chat-source-link:focus-visible {
+  outline: 2px solid #8d4a2c;
+  outline-offset: 3px;
+}
+
 .user-message {
   background: #ead9c2;
 }

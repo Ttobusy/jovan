@@ -74,6 +74,8 @@ function supportPage() {
 test("support answers filter by category and search, with a no-results state", function () {
   const page = supportPage();
   assert.equal(page.status.textContent, "2 answers shown.");
+  assert.equal(page.accountItem.id, "support-answer-1");
+  assert.equal(page.storeItem.id, "support-answer-2");
 
   page.filters[1].dispatch("click");
   assert.equal(page.accountItem.hidden, false);
