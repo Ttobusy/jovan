@@ -2,7 +2,7 @@
 
 const { createAdminClient, paystack, send } = require("../../lib/payments");
 const { validPaystackSignature } = require("../../lib/payment-utils");
-const { verifyReference } = require("./verify");
+const { verifyReference } = require("../../lib/api/payments/verify");
 
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
