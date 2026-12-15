@@ -2,6 +2,290 @@ body.jovan-vendor-live .budget-mini {
   display: none;
 }
 
+body.jovan-vendor-live .jovan-support-shortcut {
+  position: fixed;
+  z-index: 31;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px 0 10px;
+  border: 1px solid #6b4028;
+  border-radius: 999px;
+  background: #fffdf8;
+  box-shadow: 0 8px 26px rgba(39, 27, 22, .18);
+  color: #3b281d;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+body.jovan-vendor-live .jovan-support-shortcut span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: #6b4028;
+  color: #fff;
+  font-size: 16px;
+}
+
+body.jovan-vendor-live .jovan-support-shortcut:focus-visible {
+  outline: 3px solid #b66a3d;
+  outline-offset: 3px;
+}
+
+.jovan-payout-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 14px;
+  border: 1px solid #d5e5d8;
+  border-radius: 12px;
+  background: #f3f8f1;
+}
+
+.jovan-payout-check {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e1efdf;
+  color: #2f7258;
+}
+
+.jovan-payout-check svg {
+  width: 20px;
+  height: 20px;
+}
+
+.jovan-payout-summary strong,
+.jovan-payout-summary p,
+.jovan-payout-summary small {
+  display: block;
+}
+
+.jovan-payout-summary strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.jovan-payout-summary p {
+  margin: 3px 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.jovan-payout-summary small {
+  color: var(--success);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.jovan-payout-empty {
+  margin: 0 0 16px;
+}
+
+.jovan-payout-form {
+  display: grid;
+  max-width: 560px;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.jovan-payout-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.jovan-payout-form select,
+.jovan-payout-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.jovan-payout-form select:focus-visible,
+.jovan-payout-form input:focus-visible {
+  outline: 2px solid #9c6e2d;
+  outline-offset: 2px;
+}
+
+.jovan-payout-note,
+.jovan-payout-error {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.jovan-payout-error {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #e8bbb1;
+  border-radius: 10px;
+  background: #fff3ef;
+  color: #7a2c20;
+}
+
+.jovan-payout-error a,
+.jovan-payout-guidance + a {
+  color: #6b4028;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.jovan-payout-guidance {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding-left: 20px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.jovan-tour-scrim {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(31, 23, 19, .62);
+  backdrop-filter: blur(5px);
+}
+
+.jovan-tour-card {
+  width: min(520px, 100%);
+  padding: clamp(24px, 5vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  outline: none;
+}
+
+.jovan-tour-top,
+.jovan-tour-actions,
+.jovan-tour-actions-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jovan-tour-top .eyebrow {
+  color: var(--forest-mid);
+}
+
+.jovan-tour-close {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.jovan-tour-progress {
+  height: 6px;
+  margin: 24px 0 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.jovan-tour-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime-deep);
+  transition: width 240ms var(--ease);
+}
+
+.jovan-tour-step {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.jovan-tour-card h2 {
+  margin: 0;
+  font: 600 clamp(26px, 5vw, 36px)/1.12 var(--serif);
+  letter-spacing: -.03em;
+}
+
+.jovan-tour-copy {
+  min-height: 66px;
+  margin: 14px 0 24px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.jovan-tour-actions {
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.jovan-tour-actions-next {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.jovan-tour-actions .btn:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+.jovan-tour-skip {
+  margin-top: 16px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .jovan-tour-actions,
+  .jovan-tour-actions-next {
+    width: 100%;
+  }
+
+  .jovan-tour-actions-next > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 .jovan-live-note {
   margin: 0 0 16px;
   padding: 12px 15px;

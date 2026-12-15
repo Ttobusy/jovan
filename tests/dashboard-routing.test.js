@@ -13,7 +13,8 @@ const preloadScript = fs.readFileSync(path.join(__dirname, "../JOVAN/vendor/prel
 
 test("dashboard handoff uses a same-origin script and has no dead manual link", function () {
   assert.match(dashboardHtml, /<script defer src="js\/dashboard-redirect\.js"><\/script>/);
-  assert.doesNotMatch(dashboardHtml, /<a\b/i);
+  assert.match(dashboardHtml, /<a href="support\.html">Contact Support<\/a>/);
+  assert.doesNotMatch(dashboardHtml, /<a\b[^>]*href="(?:\/JOVAN\/vendor\/index\.html|dashboard\.html)"/i);
   assert.match(vendorHtml, /<script src="preload\.js"><\/script>/);
 });
 

@@ -23,12 +23,16 @@
     <span class="eyebrow">JOVAN CHECKOUT</span>
     <h1 id="payment-return-title">Checking your payment.</h1>
     <p id="payment-return-status" role="status" aria-live="polite">We are confirming the payment securely with Paystack.</p>
+    <p id="payment-return-share-copy" class="hidden"></p>
     <dl id="payment-return-receipt" class="payment-return-receipt"></dl>
     <button class="button button-outline hidden" id="payment-print" type="button">Print / save receipt</button>
     <div class="payment-return-actions">
+      <button class="button button-primary hidden" id="payment-share-store" type="button">Share this store</button>
+      <a class="button button-outline hidden" id="payment-store-link" href="#">Visit the store</a>
       <a class="button button-primary" href="support.html">Payment help <span aria-hidden="true">↗</span></a>
       <a class="button button-outline" href="marketplace.html">Back to marketplace</a>
     </div>
+    <p id="payment-return-motto" class="payment-return-motto hidden">Independent stores, all in one place.</p>
   </main>
   <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Independent stores, all in one place.</span><span>Keep your payment reference for support.</span></footer>
   <div id="toast-root" class="toast-root"></div>

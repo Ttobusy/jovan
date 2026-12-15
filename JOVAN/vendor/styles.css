@@ -5459,6 +5459,10 @@ kbd {
     display: inline-grid;
   }
 
+  .topbar-actions {
+    display: none;
+  }
+
   .topbar {
     height: 64px;
   }

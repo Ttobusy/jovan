@@ -17,7 +17,7 @@
     <nav class="main-nav" aria-label="Primary navigation">
       <a href="index.html">Home</a>
       <a href="marketplace.html">Marketplace</a>
-      <a href="how-it-works.html">How it works</a>
+      <a href="support.html" aria-current="page">Contact Support</a>
     </nav>
   </header>
   <main class="policy-page support-page">
@@ -74,7 +74,11 @@
         </details>
         <details data-faq-item>
           <summary>How can I delete my vendor account?</summary>
-          <p>Sign in, open Dashboard → Account, enter your current password, and type <strong>DELETE</strong> to confirm. Pending payments, payouts, or disputes must be resolved first. Storefronts are retired and uploaded files are removed; transaction records may be retained when required for accounting, refunds, disputes, or legal obligations.</p>
+          <p>Sign in, open Dashboard → Account, enter your current password, and type <strong>DELETE</strong> to confirm. Pending payments, payouts, or disputes must be resolved first. JOVAN confirms deletion only after its secure account service completes the request. Storefronts are retired and uploaded files are removed; transaction records may be retained when required for accounting, refunds, disputes, or legal obligations.</p>
+        </details>
+        <details data-faq-item>
+          <summary>Can I browse JOVAN without creating an account?</summary>
+          <p>Yes. You can browse public storefronts and the marketplace without signing in. Sign in when you want to save items, follow stores, manage a vendor storefront, or review your account and orders.</p>
         </details>
       </section>
 
@@ -95,6 +99,14 @@
         <details data-faq-item>
           <summary>How do I choose or change my public store link?</summary>
           <p>Set the store handle in the store editor. Handles are made from letters, numbers, and hyphens; choose a unique one. Your published store link uses that handle.</p>
+        </details>
+        <details data-faq-item>
+          <summary>How do I add or change a product price or stock count?</summary>
+          <p>Sign in to your vendor dashboard, open <strong>Products</strong>, choose the listing to edit, update its details, and save. Check the public storefront after the dashboard confirms the update.</p>
+        </details>
+        <details data-faq-item>
+          <summary>Can one vendor account manage more than one store?</summary>
+          <p>Yes. Open Dashboard → <strong>My storefronts</strong> to create and manage storefronts linked to your vendor account. Select the store you want to update before editing its public details or products.</p>
         </details>
         <details data-faq-item>
           <summary>Why can’t I see my store on the website yet?</summary>
@@ -148,8 +160,16 @@
         </details>
         <details data-faq-item id="vendor-payout-account">
           <summary>Where do I add or update my vendor payout bank details?</summary>
-          <p>Sign in with your vendor account and open Dashboard → <strong>Payments &amp; plan</strong> → <strong>Verified payout account</strong>. Choose your bank, enter the 10-digit account number, then select <strong>Verify &amp; save payout account</strong>. Paystack checks that the account name matches. After saving, the dashboard shows the bank, account name, and last four digits; your full account number is kept private. Do not enter JOVAN's OPay commission account here; it is not a vendor payout destination.</p>
+          <p>Sign in with your vendor account, open the dashboard menu, and choose <strong>Payment Methods</strong>. Under Verified payout account, choose your bank, enter the 10-digit account number, then select <strong>Verify &amp; save payout account</strong>. Paystack verifies the account name. After saving, the dashboard shows the bank, account name, and last four digits; your full account number is kept private. Do not enter JOVAN's OPay commission account here; it is not a vendor payout destination.</p>
           <a href="dashboard.html">Open the vendor dashboard ↗</a>
+        </details>
+        <details data-faq-item>
+          <summary>Do I add payout details while signing up?</summary>
+          <p>No. Finish creating and confirming your vendor account first. Then sign in, open your dashboard, and use <strong>Payment Methods</strong> to add or update your verified payout bank account. JOVAN does not ask for your bank account number during vendor signup.</p>
+        </details>
+        <details data-faq-item>
+          <summary>Why does JOVAN ask Paystack to verify my payout account?</summary>
+          <p>Paystack verifies the bank account name before JOVAN can save it as a payout destination. This helps ensure eligible vendor payouts go to the right account. If verification fails, check the selected bank and 10-digit account number; never send those details in a Support message.</p>
         </details>
         <details data-faq-item>
           <summary>How do vendor payouts work?</summary>
@@ -165,7 +185,7 @@
         <h2>Orders &amp; payments</h2>
         <details data-faq-item>
           <summary>Where do I enter my own payment details as a customer?</summary>
-          <p>For a JOVAN order, choose Paystack at checkout and enter payment details only on Paystack's secure hosted payment page; JOVAN does not store your card details. Do not enter a customer's card or bank details into the JOVAN dashboard or send them to a vendor. If you choose a direct transfer, arrange it with the vendor outside JOVAN; it is not verified or recorded as a paid JOVAN order.</p>
+          <p>For a JOVAN order, choose Paystack at checkout and enter payment details only on Paystack's secure hosted payment page; JOVAN does not store your card details. Customer card details do not belong in the vendor dashboard. If you choose a direct transfer, arrange it with the vendor outside JOVAN; it is not verified or recorded as a paid JOVAN order.</p>
         </details>
         <details data-faq-item>
           <summary>How do I choose my customer payment preference?</summary>
@@ -175,6 +195,10 @@
         <details data-faq-item>
           <summary>How do I check an order or delivery status?</summary>
           <p>Customers can sign in and open <a href="customer-dashboard.html">My account → My orders</a> to review eligible JOVAN Paystack orders. Vendors can review eligible online orders in Dashboard → <strong>Orders</strong>. Keep your payment reference and contact the vendor using their storefront contact link for fulfillment or delivery updates.</p>
+        </details>
+        <details data-faq-item>
+          <summary>How can I tell whether my payment was successful?</summary>
+          <p>Wait for Paystack to return you to JOVAN and look for the order confirmation. You can also check My account → My orders after signing in. If the payment is still processing, do not pay again; keep your reference and contact Support.</p>
         </details>
         <details data-faq-item>
           <summary>How do I request help with a payment or refund?</summary>
@@ -217,12 +241,16 @@
           <p>Public storefront content is separate from private order, account, and payout information. Never put passwords, full card details, or bank login credentials in a storefront, review, email, or chat. Read the <a href="privacy.html">Privacy policy</a> for more detail.</p>
         </details>
         <details data-faq-item>
+          <summary>What should I do if I forgot my password?</summary>
+          <p>Open the sign-in page and choose <a href="password-reset.html">Forgot your password?</a>. Follow the reset link sent to your registered email. Never send your password or reset code to a vendor or Support.</p>
+        </details>
+        <details data-faq-item>
           <summary>Can support answer questions about my specific order or account?</summary>
-          <p>Support can help review a reported JOVAN issue when you provide a safe reference, such as a payment reference or the exact error message. For vendor-only store or payout details, sign in to Dashboard → <strong>Payments &amp; plan</strong>. Never send your password, one-time code, full card number, or bank login information.</p>
+          <p>Support can help review a reported JOVAN issue when you provide a safe reference, such as a payment reference or the exact error message. For vendor payout details, sign in and open Dashboard → <strong>Payment Methods</strong>. Never send your password, one-time code, full card number, or bank login information.</p>
         </details>
         <details data-faq-item id="deletion-storage-not-configured">
-          <summary>Why does account deletion say payment storage is not configured?</summary>
-          <p>This is a server setup issue, not a payment detail you can enter in your dashboard. The site owner must add <code>SUPABASE_URL</code> and the server-only <code>SUPABASE_SERVICE_ROLE_KEY</code> in Vercel Project Settings → Environment Variables, then redeploy. Never send the service-role key to support or put it in browser code. Contact JOVAN Support with the exact error if the problem continues after deployment.</p>
+          <summary>Why did my account deletion request not go through?</summary>
+          <p>JOVAN deletes an account only after its secure server confirms success. If the deletion service is temporarily unavailable, your account has not been deleted; contact JOVAN Support and include the displayed error. This is a site-owner setup issue, not something to enter in Payment Methods. Never send or enter a service-role key in chat or browser code.</p>
         </details>
       </section>
     </div>

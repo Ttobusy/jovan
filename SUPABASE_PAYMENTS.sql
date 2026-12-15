@@ -141,6 +141,48 @@ create index if not exists jovan_payment_orders_release_idx
   on public.jovan_payment_orders (auto_release_at)
   where payment_status = 'paid' and payout_status in ('pending', 'failed');
 
+create table if not exists public.jovan_vendor_order_email_notifications (
+  order_id uuid primary key references public.jovan_payment_orders(id) on delete cascade,
+  status text not null check (status in ('processing', 'sent', 'failed')),
+  attempts integer not null default 1 check (attempts > 0),
+  last_error text check (length(last_error) <= 500),
+  sent_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.jovan_vendor_order_email_notifications enable row level security;
+revoke all on public.jovan_vendor_order_email_notifications from public, anon, authenticated;
+grant select, insert, update, delete on public.jovan_vendor_order_email_notifications to service_role;
+
+create or replace function public.jovan_claim_vendor_order_notification(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_claimed uuid;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  insert into public.jovan_vendor_order_email_notifications (order_id, status, attempts)
+  select p_order_id, 'processing', 1
+    from public.jovan_payment_orders
+   where id = p_order_id and payment_status = 'paid'
+  on conflict (order_id) do update
+     set status = 'processing',
+         attempts = public.jovan_vendor_order_email_notifications.attempts + 1,
+         last_error = null,
+         updated_at = now()
+   where public.jovan_vendor_order_email_notifications.status = 'failed'
+      or (public.jovan_vendor_order_email_notifications.status = 'processing'
+          and public.jovan_vendor_order_email_notifications.updated_at < now() - interval '3 minutes')
+  returning order_id into v_claimed;
+  return v_claimed is not null;
+end;
+$$;
+revoke all on function public.jovan_claim_vendor_order_notification(uuid) from public, anon, authenticated;
+grant execute on function public.jovan_claim_vendor_order_notification(uuid) to service_role;
+
 create or replace function public.jovan_vendor_payment_summary(p_vendor_id uuid)
 returns jsonb
 language plpgsql
@@ -416,6 +458,7 @@ begin
     v_items := v_items || jsonb_build_array(jsonb_build_object(
       'product_id', v_product_id,
       'name', left(coalesce(v_product ->> 'name', 'Product'), 160),
+      'reviews_enabled', coalesce(v_product -> 'reviewsEnabled', 'true'::jsonb) <> 'false'::jsonb,
       'quantity', v_quantity,
       'unit_price_kobo', round(v_price * 100)::bigint,
       'line_total_kobo', v_line_total,

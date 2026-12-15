@@ -1,0 +1,73 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+function read(file) {
+  return fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+}
+
+test("vendor payout details are collected in the authenticated Payment Methods dashboard", function () {
+  const dashboard = read("JOVAN/vendor/jovan-integration.js");
+  const authPage = read("auth.html");
+  const supportPage = read("support.html");
+
+  assert.match(dashboard, /label: "Payment Methods"/);
+  assert.match(dashboard, /if \(route === "payments"\) return paymentMethodsPage\(\)/);
+  assert.match(dashboard, /id="vendor-payment-method-form"/);
+  assert.match(dashboard, /fetch\("\.\.\/\.\.\/api\/payments\/payouts"/);
+  assert.match(dashboard, /action: "save_account"/);
+  assert.match(dashboard, /data-tour-action="visit"/);
+  assert.doesNotMatch(authPage, /name="(?:bank_code|account_number)"/);
+  assert.match(supportPage, /Do I add payout details while signing up\?[\s\S]*?No\./);
+});
+
+test("new vendor signup directs to an interactive dashboard tutorial", function () {
+  const auth = read("js/auth.js");
+  const authPage = read("auth.html");
+  const dashboard = read("JOVAN/vendor/jovan-integration.js");
+  const app = read("JOVAN/vendor/app.js");
+
+  assert.match(auth, /dashboard\.html\?tutorial=vendor/);
+  assert.match(authPage, /id="signup-fields"/);
+  assert.match(dashboard, /YOUR DASHBOARD TOUR/);
+  assert.match(dashboard, /Finish tour/);
+  assert.match(dashboard, /Payment Methods/);
+  assert.match(app, /JOVAN_VENDOR_START_TOUR\(\)/);
+});
+
+test("mobile dashboard navigation uses the sliding sidebar instead of its three topbar actions", function () {
+  const dashboard = read("JOVAN/vendor/jovan-integration.js");
+  const css = read("JOVAN/vendor/styles.css");
+  const app = read("JOVAN/vendor/app.js");
+
+  assert.match(dashboard, /aria-controls="dashboard-sidebar" aria-expanded="false"/);
+  assert.match(css, /\.sidebar\s*\{[\s\S]*?transform: translateX\(-105%\)/);
+  assert.match(css, /body\.sidebar-open \.sidebar\s*\{[\s\S]*?transform: translateX\(0\)/);
+  assert.match(css, /\.topbar-actions\s*\{\s*display:\s*none\s*;\s*\}/);
+  assert.match(app, /aria-expanded/, "menu state is exposed to assistive technology");
+});
+
+test("account deletion shows its permanent-success message only after API confirmation", function () {
+  const integration = read("JOVAN/vendor/jovan-integration.js");
+  const successPosition = integration.indexOf("Your JOVAN account is permanently deleted");
+  const responsePosition = integration.indexOf('readResponse(response, "Account deletion")');
+
+  assert.ok(responsePosition >= 0);
+  assert.ok(successPosition > responsePosition);
+  assert.match(integration, /Your account has NOT been deleted/);
+  assert.match(integration, /Contact Support and ask the site administrator to finish server setup/);
+});
+
+test("JOVAN pages expose a persistent Contact Support shortcut", function () {
+  const app = read("js/app.js");
+  const siteStyles = read("css/theme.css");
+  const vendorStyles = read("JOVAN/vendor/jovan-integration.css");
+
+  assert.match(app, /className = "jovan-support-shortcut"/);
+  assert.match(app, /link\.href = "\/support\.html"/);
+  assert.match(siteStyles, /\.jovan-support-shortcut\s*\{/);
+  assert.match(vendorStyles, /\.jovan-support-shortcut\s*\{/);
+});

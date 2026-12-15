@@ -12,6 +12,7 @@ const {
 } = require("../lib/payment-utils");
 const { claimEvent } = require("../api/payments/webhook");
 const { createAdminClient } = require("../lib/payments");
+const { buildVendorOrderEmail } = require("../lib/api/payments/vendor-order-email");
 
 test("explains which server settings are missing for Supabase admin operations", function () {
   const previousUrl = process.env.SUPABASE_URL;
@@ -132,4 +133,24 @@ test("claims webhook events once and distinguishes processed from in-flight dupl
   assert.equal(await claimEvent(fakeAdmin(null), "charge.success:1", "charge.success"), true);
   assert.equal(await claimEvent(fakeAdmin("processed", { code: "23505" }), "charge.success:1", "charge.success"), false);
   assert.equal(await claimEvent(fakeAdmin("processing", { code: "23505" }), "charge.success:1", "charge.success"), null);
+});
+
+test("renders vendor order notifications with escaped customer and product details", function () {
+  const message = buildVendorOrderEmail({
+    items: [{ name: "<script>alert(1)</script>", quantity: 2, line_total_kobo: 250000 }],
+    customer_name: "Customer <One>",
+    customer_email: "buyer@example.test",
+    customer_phone: "+2348000000000",
+    delivery_address: "12 Example Road",
+    amount_kobo: 250000,
+    currency: "NGN",
+    reference: "jv_example",
+  }, "JOVAN\r\nInjected subject", "https://jovan.app/stores/example");
+
+  assert.match(message.subject, /^New verified order for JOVAN Injected subject$/);
+  assert.doesNotMatch(message.subject, /[\r\n]/);
+  assert.match(message.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(message.html, /Customer &lt;One&gt;/);
+  assert.match(message.text, /buyer@example\.test/);
+  assert.match(message.html, /Payment has been confirmed by Paystack/);
 });

@@ -18,6 +18,47 @@
     return result;
   }
 
+  function showStoreThankYou(result) {
+    const storeName = String(result.store_name || "").trim();
+    const displayName = storeName || "the JOVAN store";
+    const storeUrl = "/stores/" + encodeURIComponent(String(result.store_id || ""));
+    const title = document.getElementById("payment-return-title");
+    const shareCopy = document.getElementById("payment-return-share-copy");
+    const shareButton = document.getElementById("payment-share-store");
+    const storeLink = document.getElementById("payment-store-link");
+    const motto = document.getElementById("payment-return-motto");
+    title.textContent = "Thank you for shopping at " + displayName + " using JOVAN.";
+    shareCopy.textContent = "Please share this store with your audience, friends, and family to help boost sales and give the maker the recognition they deserve. Thank you.";
+    shareCopy.classList.remove("hidden");
+    motto.classList.remove("hidden");
+    shareButton.classList.remove("hidden");
+    storeLink.href = storeUrl;
+    storeLink.classList.remove("hidden");
+    document.title = "Thank you for shopping · JOVAN";
+    shareButton.addEventListener("click", async function () {
+      const shareData = {
+        title: displayName + " on JOVAN",
+        text: "Thank you for shopping at " + displayName + " using JOVAN. Please share this store with your audience, friends, and family.",
+        url: new URL(storeUrl, location.origin).href,
+      };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareData.url);
+          J.toast("Store link copied. Share it with your audience, friends, and family.");
+        } else {
+          window.prompt("Copy this store link to share:", shareData.url);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Could not share the JOVAN store:", error.message);
+          J.toast("The store could not be shared. Use Visit the store and copy its link.", true);
+        }
+      }
+    }, { once: true });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     J.whenReady().then(async function () {
       const reference = new URLSearchParams(location.search).get("reference") || "";
@@ -57,7 +98,16 @@
           const printButton = document.getElementById("payment-print");
           printButton.classList.remove("hidden");
           printButton.addEventListener("click", function () { window.print(); });
-          setStatus("Payment confirmed. Your order is saved securely. You can review it from My account.");
+          showStoreThankYou(result);
+          if (result.vendor_notification_status === "sent") {
+            setStatus("Payment confirmed. The store has received your order and delivery details by email.");
+          } else if (result.vendor_notification_status === "failed") {
+            setStatus("Payment confirmed and your order is saved. The store's email notice is delayed; your order remains available in My account. Keep your payment reference.");
+          } else if (result.vendor_notification_status === "processing") {
+            setStatus("Payment confirmed and your order is saved. The store is being notified by email.");
+          } else {
+            setStatus("Payment confirmed and your order is saved securely. You can review it from My account.");
+          }
         } else if (result.payment_status === "failed") {
           setStatus("Paystack did not confirm this payment. You have not been charged for this JOVAN order. You can try checkout again.", true);
         } else {

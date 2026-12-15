@@ -329,7 +329,7 @@
         const confirmationUrl = new URL("/auth.html?mode=login", location.origin);
         if (role === "vendor") {
           confirmationUrl.searchParams.set("role", "vendor");
-          confirmationUrl.searchParams.set("next", returnPath() || "dashboard.html");
+          confirmationUrl.searchParams.set("next", "dashboard.html?tutorial=vendor");
         }
         const result = await supabase.auth.signUp({
           email: email,
@@ -372,7 +372,10 @@
           message.textContent = role === "vendor"
             ? "Your vendor account is ready. Opening your dashboard..."
             : "Your JOVAN account is ready. Opening your account...";
-          window.setTimeout(function () { location.href = "dashboard.html"; }, 700);
+          window.setTimeout(function () {
+            const dashboardPath = role === "vendor" ? "dashboard.html?tutorial=vendor" : "dashboard.html";
+            location.href = dashboardPath;
+          }, 700);
           return;
         }
         if (result.data.user) {

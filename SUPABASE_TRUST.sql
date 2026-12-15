@@ -63,8 +63,9 @@ on conflict (vendor_id) do nothing;
 
 create table if not exists public.jovan_store_reviews (
   id uuid primary key default gen_random_uuid(),
-  order_id uuid not null unique references public.jovan_payment_orders(id) on delete cascade,
+  order_id uuid not null references public.jovan_payment_orders(id) on delete cascade,
   store_id text not null references public.jovan_public_stores(store_id) on delete cascade,
+  product_id text,
   customer_id uuid not null references auth.users(id) on delete cascade,
   vendor_id uuid not null references auth.users(id) on delete cascade,
   rating smallint not null check (rating between 1 and 5),
@@ -75,10 +76,19 @@ create table if not exists public.jovan_store_reviews (
   updated_at timestamptz not null default now()
 );
 alter table public.jovan_store_reviews
+  add column if not exists product_id text;
+alter table public.jovan_store_reviews
+  drop constraint if exists jovan_store_reviews_order_id_key;
+create unique index if not exists jovan_store_reviews_order_product_idx
+  on public.jovan_store_reviews (order_id, (coalesce(product_id, '')));
+alter table public.jovan_store_reviews
   add column if not exists status text not null default 'published'
   check (status in ('published', 'hidden'));
 create index if not exists jovan_store_reviews_public_idx
   on public.jovan_store_reviews (store_id, created_at desc);
+create index if not exists jovan_store_reviews_product_public_idx
+  on public.jovan_store_reviews (store_id, product_id, created_at desc)
+  where product_id is not null;
 create index if not exists jovan_store_reviews_vendor_idx
   on public.jovan_store_reviews (vendor_id, created_at desc);
 alter table public.jovan_store_reviews enable row level security;
@@ -86,7 +96,7 @@ drop policy if exists "Public can read store reviews" on public.jovan_store_revi
 create policy "Public can read store reviews"
   on public.jovan_store_reviews for select to anon, authenticated using (status = 'published');
 revoke all on public.jovan_store_reviews from public, anon, authenticated;
-grant select (id, store_id, rating, body, vendor_reply, created_at)
+grant select (id, store_id, product_id, rating, body, vendor_reply, created_at)
   on public.jovan_store_reviews to anon, authenticated;
 grant select, insert, update, delete on public.jovan_store_reviews to service_role;
 

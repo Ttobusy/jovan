@@ -3,6 +3,7 @@
 const { createAdminClient, paystack, send } = require("../../lib/payments");
 const { validPaystackSignature } = require("../../lib/payment-utils");
 const { verifyReference } = require("../../lib/api/payments/verify");
+const { sendVendorOrderNotification } = require("../../lib/api/payments/vendor-order-email");
 
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
@@ -63,7 +64,14 @@ module.exports = async function handler(req, res) {
     claimedEventKey = eventKey;
 
     if (event.event === "charge.success" && typeof data.reference === "string" && data.reference.startsWith("jv_")) {
-      await verifyReference(data.reference, admin);
+      const verified = await verifyReference(data.reference, admin);
+      if (verified.payment_status === "paid") {
+        try {
+          await sendVendorOrderNotification(verified.id, admin);
+        } catch (error) {
+          console.error("Could not email vendor about verified order:", error.message);
+        }
+      }
     } else if (event.event === "charge.failed" && typeof data.reference === "string" && data.reference.startsWith("jv_")) {
       await admin.rpc("jovan_fail_payment_order", { p_reference: data.reference });
     } else if (event.event === "transfer.success" || event.event === "transfer.failed" || event.event === "transfer.reversed") {

@@ -15,7 +15,7 @@ test("matches paraphrased vendor payout questions to the payout setup answer", a
   const answer = {
     question: "Where do I add or update my vendor payout bank details?",
     category: "Vendor fees & payouts",
-    text: "Open Dashboard, Payments & plan, Verified payout account. Choose your bank and enter the 10-digit account number.",
+    text: "Sign in, open the dashboard menu, and choose Payment Methods. Choose your bank and enter the 10-digit account number.",
   };
   const result = match("Where do I access my payment details and input them?", [answer], "vendor");
   assert.equal(result, answer);
@@ -44,7 +44,8 @@ test("support guide documents payout access and links answers to account actions
   const concierge = fs.readFileSync(path.join(__dirname, "..", "js", "ai.js"), "utf8");
 
   assert.match(supportPage, /<details data-faq-item id="vendor-payout-account">[\s\S]*?<summary>Where do I add or update my vendor payout bank details\?<\/summary>/);
-  assert.match(supportPage, /Payments &amp; plan[\s\S]*Verified payout account[\s\S]*Verify &amp; save payout account/);
+  assert.match(supportPage, /Payment Methods[\s\S]*Verified payout account[\s\S]*Verify &amp; save payout account/);
+  assert.match(supportPage, /Do I add payout details while signing up\?/);
   assert.match(supportPage, /customer-dashboard\.html/);
   assert.match(concierge, /fetch\(new URL\("\/support\.html", location\.origin\)\.href/);
   assert.match(concierge, /matchSupportAnswer\(text, results\[0\], user && user\.role\)/);

@@ -336,6 +336,15 @@
       });
     });
   }
+  function ensureSupportContact() {
+    if (document.querySelector(".jovan-support-shortcut")) return;
+    const link = document.createElement("a");
+    link.className = "jovan-support-shortcut";
+    link.href = "/support.html";
+    link.setAttribute("aria-label", "Contact JOVAN Support");
+    link.innerHTML = '<span aria-hidden="true">?</span> Contact Support';
+    document.body.appendChild(link);
+  }
   window.Jovan = {
     KEYS: KEYS, read: read, write: write, currentUser: currentUser, getStores: getStores, getOrders: getOrders,
     getCart: getCart, setCart: setCart,
@@ -345,6 +354,7 @@
   };
   document.addEventListener("DOMContentLoaded", function () {
     initMobileNav();
+    ensureSupportContact();
     initAccountSignOut();
     whenReady().then(function () {
       navigateAccount();

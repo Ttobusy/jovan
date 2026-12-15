@@ -42,6 +42,11 @@ function navigate(route) {
   renderModal();
   closeNotifications();
   document.body.classList.remove("sidebar-open");
+  const menuTrigger = document.querySelector('[data-action="toggle-sidebar"]');
+  if (menuTrigger) {
+    menuTrigger.setAttribute("aria-expanded", "false");
+    menuTrigger.setAttribute("aria-label", "Open dashboard navigation");
+  }
   if (getRoute() === validRoute) {
     render();
   } else {
@@ -55,6 +60,11 @@ function handleHashChange() {
   renderModal();
   closeNotifications();
   document.body.classList.remove("sidebar-open");
+  const menuTrigger = document.querySelector('[data-action="toggle-sidebar"]');
+  if (menuTrigger) {
+    menuTrigger.setAttribute("aria-expanded", "false");
+    menuTrigger.setAttribute("aria-label", "Open dashboard navigation");
+  }
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1452,12 +1462,27 @@ function handleAction(action, data, element, event) {
     case "logout":
       handleLogout();
       return;
-    case "toggle-sidebar":
-      document.body.classList.toggle("sidebar-open");
+    case "toggle-sidebar": {
+      const open = !document.body.classList.contains("sidebar-open");
+      document.body.classList.toggle("sidebar-open", open);
+      element.setAttribute("aria-expanded", String(open));
+      element.setAttribute("aria-label", open ? "Close dashboard navigation" : "Open dashboard navigation");
+      if (open) {
+        const firstItem = document.querySelector(".sidebar .nav-item");
+        if (firstItem) firstItem.focus();
+      }
       return;
-    case "close-sidebar":
+    }
+    case "close-sidebar": {
       document.body.classList.remove("sidebar-open");
+      const trigger = document.querySelector('[data-action="toggle-sidebar"]');
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.setAttribute("aria-label", "Open dashboard navigation");
+        trigger.focus();
+      }
       return;
+    }
     case "open-request":
       openModal("request");
       return;
@@ -1834,6 +1859,12 @@ document.addEventListener("keydown", (event) => {
     }
     if (document.body.classList.contains("sidebar-open")) {
       document.body.classList.remove("sidebar-open");
+      const trigger = document.querySelector('[data-action="toggle-sidebar"]');
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.setAttribute("aria-label", "Open dashboard navigation");
+        trigger.focus();
+      }
     }
     return;
   }
@@ -1854,7 +1885,10 @@ window.addEventListener("hashchange", handleHashChange);
 if (typeof window.JOVAN_VENDOR_BOOTSTRAP === "function") {
   appRoot.innerHTML = '<main class="login-shell" role="status"><section class="login-main"><div class="login-panel"><p class="login-kicker">JOVAN vendor workspace</p><h1>Loading your store.</h1><p class="login-subtitle">Connecting your secure account and current store data.</p></div></section></main>';
   Promise.resolve(window.JOVAN_VENDOR_BOOTSTRAP()).then(() => {
-    if (!window.JOVAN_VENDOR_AUTH_REDIRECTED) render();
+    if (!window.JOVAN_VENDOR_AUTH_REDIRECTED) {
+      render();
+      if (typeof window.JOVAN_VENDOR_START_TOUR === "function") window.JOVAN_VENDOR_START_TOUR();
+    }
   }).catch((error) => {
     console.error("Could not open the JOVAN vendor workspace:", error);
     appRoot.innerHTML = '<main class="login-shell" role="alert"><section class="login-main"><div class="login-panel"><p class="login-kicker">JOVAN vendor workspace</p><h1>We could not load your workspace.</h1><p class="login-subtitle">' + esc(error && error.message || "Check your connection and account, then open the dashboard again.") + '</p><a class="btn btn-primary" href="../../support.html">Contact support</a></div></section></main>';

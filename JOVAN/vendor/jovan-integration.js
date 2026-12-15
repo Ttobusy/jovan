@@ -9,8 +9,21 @@
       ? account.id.slice(0, -"-vendor".length)
       : account && account.id;
   const app = document.getElementById("app");
-  const data = { account: account, stores: [], orders: [], analytics: null, errors: {} };
+  const data = { account: account, stores: [], orders: [], analytics: null, payments: null, paymentsLoading: false, errors: {} };
   const editor = { storeFormOpen: false, storeId: "", productFormOpen: false, productId: "", promotionFormOpen: false };
+  const dashboardTour = {
+    index: 0,
+    open: false,
+    returnFocus: null,
+    steps: [
+      { title: "Your workspace, at a glance", body: "Overview brings together store status, confirmed orders, and the next actions for your business.", route: "overview", label: "Open Overview" },
+      { title: "Find your way around", body: "Use the sliding menu to move between your storefront, products, orders, promotions, analytics, and account settings.", route: "overview", label: "Show Overview" },
+      { title: "Build and manage your store", body: "My storefronts lets you create, edit, and publish store details. Products is where you manage your catalog and listings.", route: "stores", label: "Open My storefronts" },
+      { title: "Handle customer orders", body: "Orders shows JOVAN checkout activity and fulfillment details. Keep customer delivery information private and update an order when its status changes.", route: "commerce", label: "Open Orders" },
+      { title: "Set up vendor payouts", body: "Payment Methods is the only place in your dashboard to add or change a verified payout bank account. You do not need to enter bank details during signup.", route: "payments", label: "Open Payment Methods" },
+      { title: "Grow, review, and get help", body: "Use AI Studio to draft or edit your storefront, Promotions to share updates, and Analytics to review confirmed activity. Contact Support whenever you need a hand.", route: "aistudio", label: "Open AI Studio" }
+    ]
+  };
 
   window.JOVAN_VENDOR_DATA = data;
   window.JOVAN_VENDOR_AUTH_REDIRECTED = false;
@@ -57,13 +70,23 @@
       categoryBudgets: Object.assign({}, categories)
     };
 
-    const visibleRoutes = ["overview", "commerce", "stores", "products", "marketing", "analytics", "aistudio", "pricing", "account"];
+    const visibleRoutes = ["overview", "commerce", "stores", "products", "marketing", "analytics", "aistudio", "pricing", "payments", "account"];
     const routes = NAV_ITEMS.filter(function (item) { return visibleRoutes.indexOf(item.id) >= 0; });
+    if (!routes.some(function (item) { return item.id === "payments"; })) {
+      const pricingIndex = routes.findIndex(function (item) { return item.id === "pricing"; });
+      routes.splice(pricingIndex < 0 ? routes.length : pricingIndex + 1, 0, {
+        id: "payments",
+        label: "Payment Methods",
+        icon: "creditCard",
+        sub: "Add or update your verified payout bank account"
+      });
+    }
     routes.forEach(function (item) {
       const labels = {
         commerce: ["Orders", "creditCard", "Review paid orders and fulfillment"],
         stores: ["My storefronts", "storefront", "Create, edit and publish your stores"],
         pricing: ["Vendor pricing", "wallet", "Category fees and payout terms"],
+        payments: ["Payment Methods", "creditCard", "Add or update your verified payout bank account"],
         marketing: ["Promotions", "megaphone", "Manage your storefront presence"],
         analytics: ["Analytics", "chart", "Track confirmed sales and store activity"],
         aistudio: ["AI Studio", "sparkles", "Build and edit your storefront"],
@@ -375,6 +398,80 @@
       '<a class="btn btn-soft" href="../../pricing.html#ai-studio-plans">AI Studio plan details ' + icon("arrowUpRight") + '</a></div></div>';
   }
 
+  async function vendorPaymentRequest(method, body) {
+    const supabase = await site.getSupabaseClient();
+    if (!supabase) throw new Error("Secure payment settings are unavailable. Contact JOVAN Support.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const secureSession = sessionResult.data.session;
+    if (!secureSession || !secureSession.user || secureSession.user.id !== accountAuthId) {
+      throw new Error("Sign in to the vendor account that owns these payout details.");
+    }
+    const response = await fetch("../../api/payments/payouts", {
+      method: method,
+      headers: {
+        Authorization: "Bearer " + secureSession.access_token,
+        ...(body ? { "Content-Type": "application/json" } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    return window.JovanApi.readResponse(response, "Payment Methods");
+  }
+
+  function paymentMethodsPage() {
+    if (!data.payments && !data.paymentsLoading && !data.errors.payments) {
+      data.paymentsLoading = true;
+      vendorPaymentRequest("GET").then(function (result) {
+        data.payments = result;
+      }).catch(function (error) {
+        data.errors.payments = error.message || "Payment settings could not be loaded.";
+        console.error("Could not load vendor Payment Methods:", error);
+      }).finally(function () {
+        data.paymentsLoading = false;
+        if (window.location.hash.replace(/^#\/?/, "").split("?")[0] === "payments") render();
+      });
+    }
+
+    const paymentData = data.payments;
+    const savedAccount = paymentData && paymentData.account;
+    const bankOptions = paymentData && Array.isArray(paymentData.banks)
+      ? paymentData.banks.map(function (bank) {
+        return '<option value="' + esc(bank.code) + '">' + esc(bank.name) + '</option>';
+      }).join("")
+      : "";
+    const savedSummary = savedAccount
+      ? '<div class="jovan-payout-summary" role="status"><span class="jovan-payout-check" aria-hidden="true">' + icon("checkCircle") +
+        '</span><div><strong>' + esc(savedAccount.account_name) + '</strong><p>' + esc(savedAccount.bank_name) +
+        ' · Account ending ' + esc(savedAccount.last_four) + '</p><small>Verified payout account</small></div></div>'
+      : '<p class="panel-sub jovan-payout-empty">No payout account saved yet. Add one below so eligible vendor payouts can be sent to you.</p>';
+    const error = data.errors.payments
+      ? '<p class="jovan-payout-error" role="alert">' + esc(data.errors.payments) + ' <a href="../../support.html">Contact Support</a>.</p>'
+      : "";
+    const form = paymentData
+      ? '<form id="vendor-payment-method-form" class="jovan-payout-form"><label>Bank<select name="bank_code" required><option value="">Choose your bank</option>' +
+        bankOptions + '</select></label><label>10-digit account number<input name="account_number" type="text" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" required></label>' +
+        '<p class="jovan-payout-note">Paystack verifies the account name. Your full account number is not shown after saving; the dashboard displays only the bank, account name, and last four digits.</p>' +
+        '<p id="vendor-payment-method-status" role="status" aria-live="polite"></p><button class="btn btn-primary" type="submit">Verify &amp; save payout account ' +
+        icon("arrowRight") + '</button></form>'
+      : data.paymentsLoading
+        ? '<p class="panel-sub" role="status" aria-live="polite">Loading your secure payout settings…</p>'
+        : "";
+
+    return '<div class="page" id="page-payments">' +
+      pageHeaderMarkup({
+        eyebrow: "Private vendor payout settings",
+        title: "Payment <em>Methods.</em>",
+        subtitle: "Add or update the verified bank account used for eligible vendor payouts. These details belong in your dashboard—not during signup."
+      }) + error +
+      panel("Verified payout account", "Only your verified vendor account can manage this private payout destination.", savedSummary + form) +
+      panel("Keep your payment details safe", "A few important things to know",
+        '<ul class="jovan-payout-guidance"><li>Enter your payout bank details only on this Payment Methods page after signing in.</li>' +
+        '<li>JOVAN checkout uses Paystack’s hosted payment page; customers do not add card details here.</li>' +
+        '<li>Never share your full account number, password, one-time code, or bank login in Support messages.</li></ul>' +
+        '<a class="btn btn-secondary" href="../../support.html">Contact JOVAN Support ' + icon("arrowUpRight") + '</a>') +
+      '</div>';
+  }
+
   function promotionFormMarkup() {
     return '<section class="panel jovan-editor-panel"><div class="panel-head"><div><h2 class="panel-title">Create a storefront banner</h2>' +
       '<p class="panel-sub">Promote a new arrival, seasonal collection, or offer on your store page.</p></div></div>' +
@@ -468,11 +565,114 @@
       '<p class="panel-sub">This permanently removes your vendor login, retires your public storefronts, and removes payout details and uploaded files. Payment and order records may be retained for accounting, refunds, disputes, and legal obligations.</p></div></div>' +
       '<form id="delete-account-form" class="jovan-account-delete-form"><label>Current password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>' +
       '<label>Type DELETE to confirm<input name="confirmation" type="text" autocomplete="off" required maxlength="6" pattern="DELETE" aria-describedby="account-delete-help"></label>' +
-      '<small id="account-delete-help">Deletion cannot be undone. Pending payments, payouts, and disputes must be resolved first.</small>' +
+      '<small id="account-delete-help">Your account cannot be restored after deletion. Pending payments, payouts, and disputes must be resolved first.</small>' +
       '<p class="jovan-account-delete-status" id="account-delete-status" role="status" aria-live="polite"></p>' +
+      '<a class="jovan-account-delete-support" href="../../support.html">Contact Support before deleting</a>' +
       '<button class="btn btn-danger" type="submit">Permanently delete account</button></form></section>' +
       '</div>';
   }
+
+  function clearDashboardTourQuery() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("tutorial");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }
+
+  function renderDashboardTour() {
+    if (!dashboardTour.open) return;
+    let root = document.getElementById("jovan-dashboard-tour-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "jovan-dashboard-tour-root";
+      document.body.appendChild(root);
+    }
+    const step = dashboardTour.steps[dashboardTour.index];
+    const total = dashboardTour.steps.length;
+    const progress = Math.round((dashboardTour.index + 1) / total * 100);
+    root.innerHTML = '<div class="jovan-tour-scrim"><section class="jovan-tour-card" role="dialog" aria-modal="true" aria-labelledby="jovan-tour-title" tabindex="-1">' +
+      '<div class="jovan-tour-top"><span class="eyebrow">YOUR DASHBOARD TOUR</span><button type="button" class="jovan-tour-close" data-tour-action="skip" aria-label="Skip dashboard tour">×</button></div>' +
+      '<div class="jovan-tour-progress" role="progressbar" aria-label="Dashboard tour progress" aria-valuemin="1" aria-valuemax="' + total + '" aria-valuenow="' +
+      (dashboardTour.index + 1) + '"><span style="width:' + progress + '%"></span></div><p class="jovan-tour-step" aria-live="polite">STEP ' +
+      (dashboardTour.index + 1) + ' OF ' + total + '</p><h2 id="jovan-tour-title">' + esc(step.title) + '</h2><p class="jovan-tour-copy">' +
+      esc(step.body) + '</p><div class="jovan-tour-actions">' +
+      '<button class="btn btn-soft" type="button" data-tour-action="previous"' + (dashboardTour.index === 0 ? " disabled" : "") + '>Back</button>' +
+      '<div class="jovan-tour-actions-next">' +
+      '<button class="btn btn-secondary" type="button" data-tour-action="visit">' + esc(step.label) + '</button>' +
+      '<button class="btn btn-primary" type="button" data-tour-action="' + (dashboardTour.index === total - 1 ? "finish" : "next") + '">' +
+      (dashboardTour.index === total - 1 ? "Finish tour" : "Next") + ' ' + icon("arrowRight") + '</button></div></div>' +
+      '<button type="button" class="jovan-tour-skip" data-tour-action="skip">Skip tutorial</button></section></div>';
+    const dialog = root.querySelector(".jovan-tour-card");
+    if (dialog) dialog.focus({ preventScroll: true });
+  }
+
+  function finishDashboardTour() {
+    if (!dashboardTour.open) return;
+    dashboardTour.open = false;
+    try { localStorage.setItem("jovan.vendor-dashboard-tour.v1." + accountAuthId, "complete"); }
+    catch (error) { console.error("Could not save dashboard tour progress:", error); }
+    const root = document.getElementById("jovan-dashboard-tour-root");
+    if (root) root.remove();
+    clearDashboardTourQuery();
+    if (dashboardTour.returnFocus && dashboardTour.returnFocus.isConnected) dashboardTour.returnFocus.focus();
+  }
+
+  window.JOVAN_VENDOR_START_TOUR = function () {
+    if (!account || account.role !== "vendor" || new URLSearchParams(window.location.search).get("tutorial") !== "vendor") return;
+    let completed = false;
+    try {
+      completed = localStorage.getItem("jovan.vendor-dashboard-tour.v1." + accountAuthId) === "complete";
+    } catch (error) {
+      console.error("Could not read dashboard tour progress:", error);
+    }
+    if (completed) {
+      clearDashboardTourQuery();
+      return;
+    }
+    dashboardTour.index = 0;
+    dashboardTour.open = true;
+    dashboardTour.returnFocus = document.activeElement;
+    renderDashboardTour();
+  };
+
+  document.addEventListener("click", function (event) {
+    const action = event.target instanceof Element ? event.target.closest("[data-tour-action]") : null;
+    if (!action || !dashboardTour.open) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const intent = action.getAttribute("data-tour-action");
+    if (intent === "skip" || intent === "finish") {
+      finishDashboardTour();
+    } else if (intent === "next") {
+      dashboardTour.index = Math.min(dashboardTour.index + 1, dashboardTour.steps.length - 1);
+      renderDashboardTour();
+    } else if (intent === "previous") {
+      dashboardTour.index = Math.max(0, dashboardTour.index - 1);
+      renderDashboardTour();
+    } else if (intent === "visit") {
+      navigate(dashboardTour.steps[dashboardTour.index].route);
+      renderDashboardTour();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!dashboardTour.open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finishDashboardTour();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const dialog = document.querySelector(".jovan-tour-card");
+    const focusable = dialog ? Array.from(dialog.querySelectorAll("button:not(:disabled)")) : [];
+    if (!focusable.length) return;
+    if (event.shiftKey && (document.activeElement === focusable[0] || document.activeElement === dialog)) {
+      event.preventDefault();
+      focusable[focusable.length - 1].focus();
+    } else if (!event.shiftKey && (document.activeElement === focusable[focusable.length - 1] || document.activeElement === dialog)) {
+      event.preventDefault();
+      focusable[0].focus();
+    }
+  });
 
   function makeId(prefix) {
     const token = window.crypto && typeof window.crypto.randomUUID === "function"
@@ -899,6 +1099,7 @@
     if (route === "analytics") return analyticsPage();
     if (route === "aistudio") return aistudioPage();
     if (route === "pricing") return vendorPricingPage();
+    if (route === "payments") return paymentMethodsPage();
     if (route === "account") return accountPage();
     return overviewPage();
   };
@@ -910,13 +1111,13 @@
         '" aria-current="' + (active ? "page" : "false") + '">' + icon(item.icon) + '<span>' +
         esc(item.label) + '</span></button>';
     }).join("");
-    return '<aside class="sidebar" aria-label="Vendor workspace navigation"><div class="sidebar-brand">' +
+    return '<aside class="sidebar" id="dashboard-sidebar" aria-label="Vendor workspace navigation"><div class="sidebar-brand">' +
       brandMarkup("on-light") + '</div><div class="workspace-switch" aria-label="' + esc(currentCompany()) +
       ' vendor workspace"><span class="workspace-avatar" aria-hidden="true">' + esc(businessInitials(currentCompany())) +
       '</span><span class="workspace-copy"><strong>' + esc(currentCompany()) +
       '</strong><span>Vendor workspace</span></span></div><div class="side-label">Workspace</div>' +
       '<nav class="nav-list" aria-label="Main sections">' + nav + '</nav><div class="sidebar-spacer"></div>' +
-      '<div class="sidebar-lower"><a class="sidebar-util" href="../../support.html">' + icon("help") +
+      '<div class="sidebar-lower"><a class="sidebar-util" href="../../support.html" aria-label="Contact JOVAN Support">' + icon("help") +
       '<span>Help &amp; support</span></a><button class="sidebar-util" type="button" data-action="logout">' +
       icon("logout") + '<span>Sign out</span></button></div><button class="sidebar-profile" type="button" data-route="account">' +
       avatarMarkup(currentUserName(), "md") + '<span class="profile-copy"><span class="profile-name">' +
@@ -926,7 +1127,7 @@
   window.topbarView = function (route) {
     const active = NAV_ITEMS.find(function (item) { return item.id === route; }) || NAV_ITEMS[0];
     const dark = document.documentElement.getAttribute("data-theme") === "dark";
-    return '<header class="topbar"><div class="topbar-left"><button class="icon-btn menu-trigger" type="button" data-action="toggle-sidebar" aria-label="Open navigation">' +
+    return '<header class="topbar"><div class="topbar-left"><button class="icon-btn menu-trigger" type="button" data-action="toggle-sidebar" aria-label="Open dashboard navigation" aria-controls="dashboard-sidebar" aria-expanded="false">' +
       icon("menu") + '</button><div class="crumbs"><span class="cr-set"><span>' + esc(currentCompany()) +
       '</span>' + icon("chevronRight") + '</span><strong>' + esc(active.label) +
       '</strong></div></div><div class="topbar-actions"><a class="btn btn-secondary btn-sm" href="../../index.html">' +
@@ -1022,11 +1223,10 @@
     } catch (error) {
       console.error("Could not clear the deleted vendor's local Supabase session:", error);
     }
-    if (!localCleanupSucceeded) {
-      app.innerHTML = '<main class="login-shell" role="status"><section class="login-main"><div class="login-panel"><p class="login-kicker">Account deleted</p><h1>Your account is deleted.</h1><p class="login-subtitle">JOVAN could not clear all saved account data from this browser. Clear this site’s data in your browser settings before anyone else uses this device.</p><a class="btn btn-primary" href="../../index.html">Go to homepage ' + icon("arrowRight") + '</a></div></section></main>';
-      return;
-    }
-    window.location.replace("../../index.html?account=deleted");
+    app.innerHTML = '<main class="login-shell"><section class="login-main"><div class="login-panel"><p class="login-kicker">Account deletion complete</p>' +
+      '<h1>Your JOVAN account is permanently deleted and can’t be restored.</h1><p class="login-subtitle">Your vendor sign-in and storefront access have been removed. Payment and order records may be retained when required for accounting, refunds, disputes, or legal obligations.' +
+      (localCleanupSucceeded ? "" : ' Clear this browser’s JOVAN site data in your browser settings before anyone else uses this device.') +
+      '</p><a class="btn btn-primary" href="../../index.html">Go to homepage ' + icon("arrowRight") + '</a></div></section></main>';
   }
 
   window.JOVAN_VENDOR_BOOTSTRAP = async function () {
@@ -1147,6 +1347,37 @@
   document.addEventListener("submit", function (event) {
     const form = event.target instanceof HTMLFormElement ? event.target : null;
     if (!form) return;
+    if (form.id === "vendor-payment-method-form") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!form.reportValidity()) return;
+      const submit = form.querySelector('button[type="submit"]');
+      const status = form.querySelector("#vendor-payment-method-status");
+      if (submit) {
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+      }
+      if (status) status.textContent = "Verifying your bank account with Paystack…";
+      const formData = new FormData(form);
+      vendorPaymentRequest("POST", {
+        action: "save_account",
+        bank_code: String(formData.get("bank_code") || ""),
+        account_number: String(formData.get("account_number") || "").trim()
+      }).then(function (result) {
+        if (!result.account) throw new Error("Paystack verified the account, but JOVAN did not confirm the saved payout details.");
+        data.payments = Object.assign({}, data.payments || {}, { account: result.account });
+        showToast("Payment Method saved", result.account.bank_name + " account ending " + result.account.last_four + " is ready for eligible payouts.");
+        render();
+      }).catch(function (error) {
+        console.error("Could not save vendor payout details:", error);
+        if (status) status.textContent = error.message || "Your payout details could not be saved. Please try again.";
+        if (submit) {
+          submit.disabled = false;
+          submit.removeAttribute("aria-busy");
+        }
+      });
+      return;
+    }
     if (form.id === "delete-account-form") {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -1160,7 +1391,12 @@
       if (status) status.textContent = "Verifying your password and preparing account deletion…";
       submitAccountDeletion(form).catch(function (error) {
         console.error("Could not delete the vendor account:", error);
-        if (status) status.textContent = error.message || "Account deletion could not be completed. Please try again.";
+        if (status) {
+          const serverSetupMissing = /server-side Supabase admin access is not configured|SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY/i.test(error.message || "");
+          status.textContent = serverSetupMissing
+            ? "Your account has NOT been deleted. JOVAN’s secure deletion service is temporarily unavailable. Contact Support and ask the site administrator to finish server setup; never share a service-role key."
+            : error.message || "Account deletion could not be completed. Your account has NOT been deleted.";
+        }
       }).finally(function () {
         if (submit && submit.isConnected) {
           submit.disabled = false;

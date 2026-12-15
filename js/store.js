@@ -724,15 +724,15 @@
     const listingCount = Number.isFinite(store.listingCount)
       ? store.listingCount
       : (store.products || []).length + (store.portfolio || []).length;
-    const url = "marketplace.html?store=" + encodeURIComponent(store.id);
+    const url = "store.html?store=" + encodeURIComponent(store.id);
     if (compact) {
-      return '<a class="home-store-card" href="' + url + '"><span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><div><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p></div><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>Preview store ↗</strong></div></a>';
+      return '<a class="home-store-card" href="' + url + '"><span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><div><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p></div><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>Visit store ↗</strong></div></a>';
     }
     const initials = String(store.name || "J").trim().split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join("").toUpperCase();
     const banner = safeImageUrl(store.bannerImage);
     const logo = safeImageUrl(store.logoImage);
     const artwork = (banner ? '<img class="directory-card-image" src="' + J.escapeHtml(banner) + '" alt="" loading="lazy" decoding="async">' : "") + (logo ? '<img class="directory-card-logo" src="' + J.escapeHtml(logo) + '" alt="" loading="lazy" decoding="async">' : '<span class="store-monogram" aria-hidden="true">' + J.escapeHtml(initials) + '</span>');
-    return '<a class="directory-card" href="' + url + '" data-store-link="' + J.escapeHtml(store.id) + '"><div class="directory-card-art" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><span class="store-open-label">↗</span></div><div class="directory-card-copy"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>Preview store ↗</strong></div></div></a>';
+    return '<a class="directory-card" href="' + url + '"><div class="directory-card-art" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<span class="store-category-label">' + J.escapeHtml(store.category || "Independent store") + '</span><span class="store-open-label">↗</span></div><div class="directory-card-copy"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.description || "A new JOVAN store, made by its vendor.") + '</p><div class="directory-card-foot"><span>' + listingCount + (listingCount === 1 ? " listing" : " listings") + '</span><strong>Visit store ↗</strong></div></div></a>';
   }
   function renderStoreDirectory() {
     const stores = directoryStores;
@@ -794,17 +794,6 @@
         retryButton.disabled = !!sharedStoreLoadError;
       };
     }
-    directoryGrid.querySelectorAll("[data-store-link]").forEach(function (link) {
-      link.addEventListener("click", function (event) {
-        event.preventDefault();
-        const url = new URL(link.href);
-        history.pushState({ storeId: link.dataset.storeLink }, "", url);
-        openStoreDetail(link.dataset.storeLink).catch(function (error) {
-          console.error("Could not load store preview:", error.message);
-          J.toast("Could not load this store preview. Check your connection and try again.", true);
-        });
-      });
-    });
   }
   function safeContactLink(value) {
     return /^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(value || "") || /^https:\/\//i.test(value || "");
@@ -926,7 +915,7 @@
       return '<article class="store-preview-work">' + (image ? '<img src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(item.title) + '">' : "") + '<strong>' + J.escapeHtml(item.title) + '</strong></article>';
     }).join("");
     const artwork = (banner ? '<img class="store-detail-banner" src="' + J.escapeHtml(banner) + '" alt="">' : "") + (logo ? '<img class="store-detail-logo" src="' + J.escapeHtml(logo) + '" alt="' + J.escapeHtml(store.name) + ' logo">' : "");
-    return '<div class="store-preview"><div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<div class="store-detail-hero-copy"><span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · STORE PREVIEW</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><p class="store-preview-description">' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p>' + socialLinksMarkup(store) + promotionMarkup(store) + (listingPreview ? '<section class="store-detail-section"><h3>A few things you will find</h3><div class="store-preview-list">' + listingPreview + '</div></section>' : "") + (workPreview ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-preview-work-grid">' + workPreview + '</div></section>' : "") + '<a class="button button-primary store-enter-button" href="/stores/' + encodeURIComponent(store.id) + '">Step inside <span>↗</span></a></div></div>';
+    return '<div class="store-preview"><div class="store-detail-hero" style="--store-tone:' + safeThemeColor(store.theme) + '">' + artwork + '<div class="store-detail-hero-copy"><span class="eyebrow">' + J.escapeHtml(store.category || "Independent store") + ' · STORE PREVIEW</span><h2>' + J.escapeHtml(store.name) + '</h2></div></div><div class="store-detail-content"><p class="store-preview-description">' + J.escapeHtml(store.description || "A new independent business on JOVAN.") + '</p>' + socialLinksMarkup(store) + promotionMarkup(store) + (listingPreview ? '<section class="store-detail-section"><h3>A few things you will find</h3><div class="store-preview-list">' + listingPreview + '</div></section>' : "") + (workPreview ? '<section class="store-detail-section"><h3>Selected work</h3><div class="store-preview-work-grid">' + workPreview + '</div></section>' : "") + '<a class="button button-primary store-enter-button" href="store.html?store=' + encodeURIComponent(store.id) + '">Visit the store <span>↗</span></a></div></div>';
   }
   function bindStoreInteractions(root) {
     root.querySelectorAll("[data-action]").forEach(function (button) { button.addEventListener("click", function () { handleMarketAction(button); }); });
@@ -998,41 +987,43 @@
           }
         }
       }
-      const reviewRows = (payload.reviews || []).map(function (review) {
-        return '<article class="store-review"><div><strong>' + "★".repeat(review.rating) + '</strong><span>Verified purchase</span><time>' + J.escapeHtml(new Date(review.created_at).toLocaleDateString()) + '</time></div><p>' + J.escapeHtml(review.body || "No written comment.") + '</p>' + (review.vendor_reply ? '<blockquote>Vendor reply: ' + J.escapeHtml(review.vendor_reply) + '</blockquote>' : "") + '<button class="store-review-report" type="button" data-review-report="' + J.escapeHtml(review.id) + '">Report abuse</button></article>';
-      }).join("");
-      const reviewForm = eligibleOrders.length
-        ? '<form class="store-review-form" id="store-review-form"><h4>Share a verified review</h4><label>Delivered order<select name="order_id" required>' + eligibleOrders.map(function (order) { return '<option value="' + J.escapeHtml(order.id) + '">' + J.escapeHtml(order.reference || order.id) + '</option>'; }).join("") + '</select></label><label>Rating<select name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Your review<textarea name="body" maxlength="2000" rows="3" placeholder="What should other customers know?"></textarea></label><button class="button button-primary" type="submit">Post verified review</button></form>'
-        : "";
-      section.innerHTML = '<h3>Verified-purchase reviews</h3>' + (reviewRows || '<p class="store-detail-empty">No verified reviews yet.</p>') + reviewForm;
-      const form = section.querySelector("#store-review-form");
-      if (form) form.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        const submit = form.querySelector("button");
-        submit.disabled = true;
-        try {
-          const client = await J.getSupabaseClient();
-          const auth = client && await client.auth.getSession();
-          const token = auth && auth.data && auth.data.session && auth.data.session.access_token;
-          if (!token) throw new Error("Sign in to the customer account that placed this order.");
-          const result = await fetch("/api/trust/reviews", {
-            method: "POST",
-            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              order_id: form.elements.order_id.value,
-              rating: Number(form.elements.rating.value),
-              body: form.elements.body.value,
-            }),
-          });
-          const resultData = await result.json();
-          if (!result.ok) throw new Error(resultData.error || "Could not post this review.");
-          J.toast("Your verified review is live.");
-          loadStoreReviews(store, root);
-        } catch (error) {
-          J.toast(error.message, true);
-          submit.disabled = false;
-        }
+      const visibleReviews = (payload.reviews || []).filter(function (review) {
+        if (!review.product_id) return true;
+        const product = (store.products || []).find(function (item) { return item.id === review.product_id; });
+        return product && product.reviewsEnabled !== false;
       });
+      (store.products || []).forEach(function (product) {
+        if (product.reviewsEnabled === false) return;
+        const productReviews = visibleReviews.filter(function (review) { return review.product_id === product.id; });
+        const rating = productReviews.length
+          ? productReviews.reduce(function (sum, review) { return sum + Number(review.rating || 0); }, 0) / productReviews.length
+          : 0;
+        const ratingLink = Array.from(root.querySelectorAll("[data-product-rating]")).find(function (node) {
+          return node.dataset.productRating === String(product.id);
+        });
+        if (!ratingLink) return;
+        ratingLink.textContent = productReviews.length
+          ? rating.toFixed(1) + " ★ · " + productReviews.length + (productReviews.length === 1 ? " review" : " reviews")
+          : "No reviews yet";
+        ratingLink.setAttribute("aria-label", productReviews.length
+          ? rating.toFixed(1) + " out of 5 from " + productReviews.length + " verified product reviews"
+          : "No verified product reviews yet");
+      });
+      const reviewRows = visibleReviews.map(function (review) {
+        const product = (store.products || []).find(function (item) { return item.id === review.product_id; });
+        const subject = product ? " · " + J.escapeHtml(product.name) : " · Store review";
+        return '<article class="store-review"><div><strong>' + "★".repeat(review.rating) + '</strong><span>Verified purchase' + subject + '</span><time>' + J.escapeHtml(new Date(review.created_at).toLocaleDateString()) + '</time></div><p>' + J.escapeHtml(review.body || "No written comment.") + '</p>' + (review.vendor_reply ? '<blockquote>Vendor reply: ' + J.escapeHtml(review.vendor_reply) + '</blockquote>' : "") + '<button class="store-review-report" type="button" data-review-report="' + J.escapeHtml(review.id) + '">Report abuse</button></article>';
+      }).join("");
+      const hasReviewableOrder = eligibleOrders.some(function (order) {
+        const reviewed = Array.isArray(order.reviewed_product_ids) ? order.reviewed_product_ids : [];
+        return (order.items || []).some(function (item) {
+          return item.product_id && item.reviews_enabled !== false && reviewed.indexOf(item.product_id) < 0;
+        });
+      });
+      const reviewLink = hasReviewableOrder
+        ? '<a class="button button-outline" href="customer-dashboard.html?tab=orders">Review a purchased product in My account ↗</a>'
+        : "";
+      section.innerHTML = '<h3>Verified-purchase reviews</h3>' + (reviewRows || '<p class="store-detail-empty">No verified reviews yet.</p>') + reviewLink;
       section.querySelectorAll("[data-review-report]").forEach(function (button) {
         button.addEventListener("click", async function () {
           const reason = window.prompt("Why should JOVAN review this content? Include at least 10 characters.");
@@ -1054,6 +1045,10 @@
         });
       });
     } catch (error) {
+      root.querySelectorAll("[data-product-rating]").forEach(function (ratingLink) {
+        ratingLink.textContent = "Reviews unavailable";
+        ratingLink.setAttribute("aria-label", "Verified product reviews are temporarily unavailable");
+      });
       section.innerHTML = '<h3>Verified-purchase reviews</h3><p role="status">Reviews could not be loaded. Please try again later.</p>';
       console.error("Could not load store reviews:", error.message);
     }
@@ -1074,12 +1069,16 @@
       const saved = user && isWishlisted(user.id, store.id, product.id);
       const image = safeImageUrl(product.image);
       const id = J.escapeHtml(product.id);
+      const reviewLink = product.reviewsEnabled === false
+        ? ""
+        : '<a class="storefront-product-rating" href="#store-reviews" data-product-rating="' + id + '" aria-label="Loading verified product reviews">Loading reviews…</a>';
       return '<article class="storefront-product-card" id="store-product-' + id + '">' +
         (image
           ? '<img class="storefront-product-image" src="' + J.escapeHtml(image) + '" alt="' + J.escapeHtml(product.name) + '" loading="lazy">'
           : '<div class="storefront-product-placeholder" aria-hidden="true">' + J.escapeHtml(String(product.name || "").trim().charAt(0).toUpperCase()) + '</div>') +
         '<div class="storefront-product-copy"><p class="storefront-product-type">' + (service ? "Bespoke service" : "From the collection") + '</p>' +
         '<h3>' + J.escapeHtml(product.name) + '</h3>' +
+        reviewLink +
         (product.description ? '<p>' + J.escapeHtml(product.description) + '</p>' : "") +
         '<div class="storefront-product-footer"><span class="storefront-product-price">' + J.formatMoney(product.price, product.currency) + '</span>' +
         (product.stock == null || service ? "" : '<span class="storefront-product-stock">' + (soldOut ? "Currently unavailable" : String(product.stock) + " available") + '</span>') + '</div>' +
@@ -1319,7 +1318,7 @@
           ["orders", "Orders", "Review and update customer orders"],
           ["inquiries", "Inquiries", "Read bespoke quote requests"],
           ["broadcasts", "Broadcasts", "Share updates with followers"],
-          ["earnings", "Payments & plan", "Manage payout details and review your plan"],
+          ["earnings", "Payment Methods", "Add your payout account and review payment activity"],
           ["trust", "Verification & reviews", "Build confidence with verified buyers"]
         ]},
         { label: "Account", items: [
@@ -1448,7 +1447,7 @@
           }
           if (!J.write(K.session, profile)) throw new Error("Could not switch to your vendor account.");
           await J.flush();
-          location.href = "dashboard.html";
+          location.href = "dashboard.html?tutorial=vendor";
           return;
         }
         const data = new FormData(form);
@@ -1523,7 +1522,7 @@
           return;
         }
         J.toast("Your store draft is saved only in this browser; it is not live or backed up online yet. Keep this browser data and retry sync from your dashboard. " + error.message, true);
-        location.href = "dashboard.html";
+        location.href = "dashboard.html?tutorial=vendor";
         return;
       }
       finally {
@@ -1535,7 +1534,7 @@
       J.addNotification(user.id, "Your vendor account is ready", (createdStore && createdStore.name || "Your store") + " now appears in the JOVAN marketplace.", "welcome");
       await J.flush();
       J.toast("Your JOVAN store is published!");
-      location.href = "dashboard.html";
+      location.href = "dashboard.html?tutorial=vendor";
     });
   }
   function renderDashboardPanel(view) {
@@ -1663,7 +1662,7 @@
     });
   }
   function renderVendorEarnings(user, root) {
-    root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div><p role="status">Loading your secure payment details…</p>' + commissionTransferMarkup();
+    root.innerHTML = '<div class="panel-title-row"><div><h2>Payment Methods</h2><p>Add or update the payout destination for your vendor account and review payment activity.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div><p role="status">Loading your secure payment details…</p>' + commissionTransferMarkup();
     bindCommissionTransferCopy(root);
     paymentApiRequest("payouts").then(function (data) {
       if (!root.isConnected || !document.querySelector('[data-dash="earnings"].active')) return;
@@ -1686,7 +1685,7 @@
       const payoutRows = payouts.length ? payouts.map(function (payout) {
         return '<div class="payment-payout-row"><span><strong>' + J.escapeHtml(J.formatMoney(Number(payout.amount_kobo) / 100, "NGN")) + '</strong><small>' + new Date(payout.created_at).toLocaleDateString() + ' · ' + J.escapeHtml(String(payout.reference || "").slice(0, 18)) + '</small></span><span><strong>' + J.escapeHtml(String(payout.status || "processing")) + '</strong><small>Commission ' + J.escapeHtml(J.formatMoney(Number(payout.commission_kobo) / 100, "NGN")) + ' · Payment processing ' + J.escapeHtml(J.formatMoney(Number(payout.provider_fee_kobo) / 100, "NGN")) + '</small>' + (payout.failure_reason ? '<small>' + J.escapeHtml(payout.failure_reason) + '</small>' : '') + '</span></div>';
       }).join("") : '<p class="form-hint">Payouts appear after a paid order is delivered and released.</p>';
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Manage your payout account and review payment status.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div>' +
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Payment Methods</h2><p>Add or update the payout destination for your vendor account and review payment activity.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div>' +
         '<section class="dashboard-subpanel earnings-plan-card"><div><span class="eyebrow">VENDOR FEES</span><h3>No monthly subscription</h3><p>' + J.escapeHtml(commissionHint) + ' Paystack processing fees are separate. Signed agreements remain in effect until their recorded expiry.</p></div><a class="button button-primary" href="pricing.html#commission-rates">View category rates ↗</a></section>' +
         commissionTransferMarkup() +
         '<section class="dashboard-subpanel"><h3>Verified payout account</h3>' +
@@ -1719,7 +1718,7 @@
       });
     }).catch(function (error) {
       if (!root.isConnected || !document.querySelector('[data-dash="earnings"].active')) return;
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Payments &amp; fees</h2><p>Online payment details are private to your vendor account.</p></div></div><div class="empty-state" role="status"><strong>Payout information is not available.</strong>' + J.escapeHtml(error.message) + '<p>Verified Paystack orders and payouts remain unavailable until payment and Supabase setup is complete.</p></div>' + commissionTransferMarkup();
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Payment Methods</h2><p>Online payment details are private to your vendor account.</p></div></div><div class="empty-state" role="status"><strong>Payout information is not available.</strong>' + J.escapeHtml(error.message) + '<p>Verified Paystack orders and payouts remain unavailable until payment and Supabase setup is complete.</p></div>' + commissionTransferMarkup();
       bindCommissionTransferCopy(root);
     });
   }
@@ -1748,6 +1747,19 @@
         const amount = J.formatMoney(Number(order.amount_kobo) / 100, "NGN");
         const date = order.created_at ? new Date(order.created_at).toLocaleDateString() : "";
         const actions = [];
+        const reviewedProducts = new Set(Array.isArray(order.reviewed_product_ids) ? order.reviewed_product_ids : []);
+        const reviewableItems = (order.items || []).filter(function (item) {
+          return item.product_id && item.reviews_enabled !== false && !reviewedProducts.has(item.product_id);
+        });
+        const canReview = orderRole === "customer" && order.payment_status === "paid" &&
+          ["delivered", "released"].includes(order.fulfillment_status);
+        const reviewMarkup = canReview && reviewableItems.length
+          ? '<form class="customer-product-review-form" data-product-review-form data-order-id="' + J.escapeHtml(order.id) + '"><h4>Review a product from this order</h4><label>Product<select name="product_id" required>' + reviewableItems.map(function (item) {
+            return '<option value="' + J.escapeHtml(item.product_id) + '">' + J.escapeHtml(item.name || "Purchased product") + '</option>';
+          }).join("") + '</select></label><label>Rating<select name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label>Your review<textarea name="body" maxlength="2000" rows="3" placeholder="What should other customers know?"></textarea></label><button class="button button-outline" type="submit">Post verified product review</button></form>'
+          : canReview && (order.items || []).length
+            ? '<p class="form-hint">You have reviewed every eligible product in this order, or reviews were turned off for those listings.</p>'
+            : "";
         if (orderRole === "vendor" && order.payment_status === "paid" && order.fulfillment_status === "processing") {
           actions.push('<button type="button" class="button button-outline" data-online-order-action="ship" data-order-id="' + J.escapeHtml(order.id) + '">Mark shipped</button>');
         }
@@ -1770,7 +1782,7 @@
           vendorDetails +
           (order.dispute_status === "open" ? '<p><strong>Issue:</strong> ' + J.escapeHtml(order.dispute_reason || "Under review") + (order.vendor_response ? '<br><strong>Vendor response:</strong> ' + J.escapeHtml(order.vendor_response) : "") + '</p>' : "") +
           '<p class="form-hint">Reference: ' + J.escapeHtml(order.reference) + (order.auto_release_at ? ' · Automatic release review after ' + J.escapeHtml(new Date(order.auto_release_at).toLocaleDateString()) : "") + '</p>' +
-          (actions.length ? '<div class="payment-order-actions">' + actions.join("") + '</div>' : "") + '</article>';
+          (actions.length ? '<div class="payment-order-actions">' + actions.join("") + '</div>' : "") + reviewMarkup + '</article>';
       }).join("") + '</div>';
       section.querySelectorAll("[data-online-order-action]").forEach(function (button) {
         button.addEventListener("click", async function () {
@@ -1797,6 +1809,35 @@
           } catch (error) {
             J.toast(error.message, true);
             button.disabled = false;
+          }
+        });
+      });
+      section.querySelectorAll("[data-product-review-form]").forEach(function (form) {
+        form.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          const submit = form.querySelector('button[type="submit"]');
+          submit.disabled = true;
+          try {
+            const client = await J.getSupabaseClient();
+            const auth = client && await client.auth.getSession();
+            const token = auth && auth.data && auth.data.session && auth.data.session.access_token;
+            if (!token) throw new Error("Sign in to the customer account that placed this order.");
+            const response = await fetch("/api/trust/reviews", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                order_id: form.dataset.orderId,
+                product_id: form.elements.product_id.value,
+                rating: Number(form.elements.rating.value),
+                body: form.elements.body.value,
+              }),
+            });
+            await window.JovanApi.readResponse(response, "Reviews");
+            J.toast("Your verified product review is live.");
+            renderOnlinePaymentOrders(user, root, customerView);
+          } catch (error) {
+            J.toast(error.message, true);
+            submit.disabled = false;
           }
         });
       });
@@ -2057,17 +2098,17 @@
         return '<option value="' + category.id + '"' + (category.id === "others" ? " selected" : "") + '>' +
           J.escapeHtml(category.name) + " · " + (category.basisPoints / 100) + "%</option>";
       }).join("");
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Commission category<select name="commissionCategory" required>' + commissionCategoryOptions + '</select><small>Applies to each eligible, verified online product sale. Older listings default to Others until edited.</small></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label><label>Product image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"></label></div><label>Upload a product image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="product-image-preview" class="image-upload-preview hidden" alt="Product image preview"></label><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { const category = COMMISSION_RATES.resolve(product.commissionCategory) || COMMISSION_RATES.fallback; return '<div class="broadcast-row"><span>' + (safeImageUrl(product.image) ? '<img class="catalog-product-thumb" src="' + J.escapeHtml(safeImageUrl(product.image)) + '" alt="' + J.escapeHtml(product.name) + '">' : "") + '<span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + ' · ' + J.escapeHtml(category.name) + ' fee ' + (category.basisPoints / 100) + '%' + (product.stock != null ? " · Stock " + product.stock : "") + '</small></span></span><span><button class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Products &amp; bespoke services</h2><p>Add an item customers can buy or a service they can inquire about.</p></div></div><form id="product-form" class="dashboard-form"><div class="form-grid"><label>Listing name<input name="name" required placeholder="e.g. Signature celebration cake"></label><label>Listing type<select name="kind"><option value="product">Product</option><option value="service">Bespoke service</option></select></label><label>Price<input name="price" type="number" min="0" required placeholder="25000"></label><label>Currency<select name="currency"><option value="NGN">NGN ₦</option><option value="USD">USD $</option></select></label><label>Commission category<select name="commissionCategory" required>' + commissionCategoryOptions + '</select><small>Applies to each eligible, verified online product sale. Older listings default to Others until edited.</small></label><label>Stock quantity (optional)<input name="stock" type="number" min="0" placeholder="Unlimited / made to order"></label><label>Product image URL (optional)<input name="imageUrl" type="url" placeholder="https://…"></label></div><label>Upload a product image<input name="imageFile" type="file" accept="image/*"><small>Choose a photo from your phone or computer; images are resized before upload.</small><img id="product-image-preview" class="image-upload-preview hidden" alt="Product image preview"></label><label class="product-review-setting"><input type="checkbox" name="reviewsEnabled" checked><span><strong>Allow verified-purchase reviews</strong><small>Customers can review this listing after a paid order is delivered.</small></span></label><button class="button button-primary">Add listing <span>＋</span></button></form><div class="dashboard-subpanel"><h3>Your listings</h3>' + ((store.products || []).length ? store.products.map(function (product) { const category = COMMISSION_RATES.resolve(product.commissionCategory) || COMMISSION_RATES.fallback; const reviewsEnabled = product.reviewsEnabled !== false; return '<div class="broadcast-row"><span>' + (safeImageUrl(product.image) ? '<img class="catalog-product-thumb" src="' + J.escapeHtml(safeImageUrl(product.image)) + '" alt="' + J.escapeHtml(product.name) + '">' : "") + '<span><strong>' + J.escapeHtml(product.name) + '</strong><small>' + (product.kind === "service" ? "Bespoke service" : "Product") + ' · ' + J.formatMoney(product.price, product.currency) + ' · ' + J.escapeHtml(category.name) + ' fee ' + (category.basisPoints / 100) + '%' + (product.stock != null ? " · Stock " + product.stock : "") + ' · Reviews ' + (reviewsEnabled ? "on" : "off") + '</small></span></span><span><button type="button" class="card-action" data-toggle-product-reviews="' + J.escapeHtml(product.id) + '" aria-pressed="' + String(reviewsEnabled) + '">' + (reviewsEnabled ? "Turn reviews off" : "Turn reviews on") + '</button> <button type="button" class="card-action" data-edit-product="' + J.escapeHtml(product.id) + '">Edit / restock</button> <button type="button" class="card-action" data-remove-product="' + J.escapeHtml(product.id) + '">Remove</button></span></div>'; }).join("") : '<p class="form-hint">Your listings will appear here.</p>') + '</div>';
       const productForm = document.getElementById("product-form");
       const catalogTools = document.createElement("section");
       catalogTools.className = "dashboard-subpanel catalog-transfer-actions";
-      catalogTools.innerHTML = '<h3>Bulk catalog tools</h3><p class="form-hint">Import or export up to 500 product rows using a CSV file. The expected columns are name, kind, price, currency, stock, image, description, and commissionCategory. Older CSV files default to Others.</p><div class="form-actions"><button class="button button-outline" id="export-products-csv" type="button">Export products CSV</button><label class="button button-outline" for="import-products-csv">Choose product CSV</label><input id="import-products-csv" type="file" accept=".csv,text/csv" class="visually-hidden"><button class="button button-primary" id="import-products-button" type="button" disabled>Import products</button></div>';
+      catalogTools.innerHTML = '<h3>Bulk catalog tools</h3><p class="form-hint">Import or export up to 500 product rows using a CSV file. The expected columns are name, kind, price, currency, stock, image, description, commissionCategory, and optional reviewsEnabled. Older CSV files default to Others and allow verified reviews.</p><div class="form-actions"><button class="button button-outline" id="export-products-csv" type="button">Export products CSV</button><label class="button button-outline" for="import-products-csv">Choose product CSV</label><input id="import-products-csv" type="file" accept=".csv,text/csv" class="visually-hidden"><button class="button button-primary" id="import-products-button" type="button" disabled>Import products</button></div>';
       productForm.insertAdjacentElement("beforebegin", catalogTools);
       const importFile = catalogTools.querySelector("#import-products-csv");
       const importButton = catalogTools.querySelector("#import-products-button");
       importFile.addEventListener("change", function () { importButton.disabled = !importFile.files.length; });
       catalogTools.querySelector("#export-products-csv").addEventListener("click", function () {
-        const columns = ["name", "kind", "price", "currency", "stock", "image", "description", "commissionCategory"];
+        const columns = ["name", "kind", "price", "currency", "stock", "image", "description", "commissionCategory", "reviewsEnabled"];
         const lines = [columns.map(csvCell).join(",")].concat((store.products || []).map(function (product) {
           return columns.map(function (column) { return csvCell(product[column]); }).join(",");
         }));
@@ -2119,6 +2160,7 @@
               image: image,
               description: field(row, "description").slice(0, 1000),
               commissionCategory: category.id,
+              reviewsEnabled: !["false", "0", "no", "off"].includes(field(row, "reviewsEnabled").toLowerCase()),
             };
           });
           await saveStore(store, { products: (store.products || []).concat(imported) }, imported.length + " products imported.");
@@ -2147,7 +2189,7 @@
           J.toast(error.message, true);
           return;
         }
-        const product = { id: productId, name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null, image: image, commissionCategory: String(data.get("commissionCategory") || "others") };
+        const product = { id: productId, name: String(data.get("name")).trim(), kind: String(data.get("kind")), price: Number(data.get("price")), currency: String(data.get("currency")), stock: data.get("stock") ? Number(data.get("stock")) : null, image: image, commissionCategory: String(data.get("commissionCategory") || "others"), reviewsEnabled: data.get("reviewsEnabled") !== null };
         try { await saveStore(store, { products: (store.products || []).concat([product]) }, "Listing added to your store."); }
         catch (error) { J.toast("Could not save your listing: " + error.message, true); }
       });
@@ -2177,6 +2219,19 @@
             return item.id === product.id ? Object.assign({}, item, {
               name: name.trim(), price: price, stock: stock, commissionCategory: category.id
             }) : item;
+          });
+          root.querySelectorAll("[data-toggle-product-reviews]").forEach(function (button) {
+            button.addEventListener("click", function () {
+              const productId = button.dataset.toggleProductReviews;
+              const products = (store.products || []).map(function (product) {
+                return product.id === productId
+                  ? Object.assign({}, product, { reviewsEnabled: product.reviewsEnabled === false })
+                  : product;
+              });
+              saveStore(store, { products: products }, "Product review setting updated.", "catalog").catch(function (error) {
+                J.toast("Could not update the product review setting: " + error.message, true);
+              });
+            });
           });
           saveStore(store, { products: products }, "Listing updated.").catch(function (error) {
             J.toast("Could not save your listing: " + error.message, true);
@@ -2550,7 +2605,7 @@
     } else if (view === "following") {
       const follows = J.read(K.follows, {})[user.id] || [];
       const stores = publicStores().filter(function (store) { return follows.indexOf(store.id) >= 0; });
-      root.innerHTML = '<div class="panel-title-row"><div><h2>Stores you follow</h2><p>Get notified when your favorite vendors share an update.</p></div></div>' + (stores.length ? '<div class="dashboard-card-grid">' + stores.map(function (store) { return '<article class="mini-card"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.category) + '</p><a class="store-link" href="marketplace.html?store=' + encodeURIComponent(store.id) + '">Explore store ↗</a></article>'; }).join("") + '</div>' : '<div class="empty-state"><strong>Your list is ready to grow.</strong>Follow a vendor from the marketplace to see them here.</div>');
+      root.innerHTML = '<div class="panel-title-row"><div><h2>Stores you follow</h2><p>Get notified when your favorite vendors share an update.</p></div></div>' + (stores.length ? '<div class="dashboard-card-grid">' + stores.map(function (store) { return '<article class="mini-card"><h3>' + J.escapeHtml(store.name) + '</h3><p>' + J.escapeHtml(store.category) + '</p><a class="store-link" href="store.html?store=' + encodeURIComponent(store.id) + '">Explore store ↗</a></article>'; }).join("") + '</div>' : '<div class="empty-state"><strong>Your list is ready to grow.</strong>Follow a vendor from the marketplace to see them here.</div>');
     }
   }
   function renderWishlistPanel(user, root) {
@@ -2563,7 +2618,7 @@
       const portfolioItem = (store.portfolio || []).find(function (item) { return item.id === entry.itemId; });
       const title = product ? product.name : portfolioItem ? portfolioItem.title : "Listing no longer available";
       const price = product ? J.formatMoney(product.price, product.currency) : portfolioItem ? "Bespoke service" : "No longer listed";
-      return '<div class="wishlist-row"><span><strong>' + J.escapeHtml(title) + '</strong><p>' + J.escapeHtml(store.name) + ' · ' + J.escapeHtml(price) + '</p></span><span class="wishlist-row-actions"><a class="store-link" href="marketplace.html?store=' + encodeURIComponent(store.id) + '">View store ↗</a><button class="wishlist-item" type="button" data-wishlist-remove="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(entry.itemId) + '">Remove</button></span></div>';
+      return '<div class="wishlist-row"><span><strong>' + J.escapeHtml(title) + '</strong><p>' + J.escapeHtml(store.name) + ' · ' + J.escapeHtml(price) + '</p></span><span class="wishlist-row-actions"><a class="store-link" href="store.html?store=' + encodeURIComponent(store.id) + '">View store ↗</a><button class="wishlist-item" type="button" data-wishlist-remove="' + J.escapeHtml(store.id) + '" data-item="' + J.escapeHtml(entry.itemId) + '">Remove</button></span></div>';
     }).join("");
     root.innerHTML = '<div class="panel-title-row"><div><h2>Your wishlist</h2><p>Keep a shortlist of products and bespoke work you want to revisit.</p></div><a class="store-link" href="marketplace.html">Explore marketplace ↗</a></div>' + (saved.length ? '<div class="dashboard-subpanel">' + rows + '</div>' : '<div class="empty-state"><strong>Save something for later.</strong>Use the heart buttons inside a JOVAN store to build your wishlist. <a class="store-link" href="marketplace.html">Browse stores ↗</a></div>');
     root.querySelectorAll("[data-wishlist-remove]").forEach(function (button) { button.addEventListener("click", function () { toggleWishlist(button.dataset.wishlistRemove, button.dataset.item); }); });

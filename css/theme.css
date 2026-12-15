@@ -23,7 +23,7 @@
 }
 
 .payment-return-card h1 {
-  max-width: 12ch;
+  max-width: 24ch;
   margin: 16px 0;
   font: 700 clamp(2.2rem, 7vw, 4rem)/1.04 "Manrope", sans-serif;
 }
@@ -36,6 +36,21 @@
 
 .payment-return-card > p.is-error {
   color: #963b28;
+}
+
+#payment-return-share-copy {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.payment-return-motto {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-family: var(--brand-font, Georgia, serif);
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
 .payment-return-receipt {
@@ -661,6 +676,71 @@ body,
   }
 }
 
+.product-review-setting {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.product-review-setting input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.product-review-setting span {
+  display: grid;
+  gap: 4px;
+}
+
+.product-review-setting small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.customer-product-review-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.customer-product-review-form h4 {
+  margin: 0;
+}
+
+.customer-product-review-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.customer-product-review-form select,
+.customer-product-review-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.customer-product-review-form textarea {
+  resize: vertical;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .button:hover,
   .market-card:hover {
@@ -686,6 +766,47 @@ body,
   margin: 6px 0;
   color: #332219;
   font: 700 18px/1.3 var(--display);
+}
+
+.jovan-support-shortcut {
+  position: fixed;
+  z-index: 38;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px 0 10px;
+  border: 1px solid #6b4028;
+  border-radius: 999px;
+  background: #fffdf8;
+  box-shadow: 0 8px 26px rgba(39, 27, 22, .18);
+  color: #3b281d;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.jovan-support-shortcut span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: #6b4028;
+  color: #fff;
+  font-size: 16px;
+}
+
+.jovan-support-shortcut:hover {
+  background: #f7ead7;
+  transform: translateY(-2px);
+}
+
+.jovan-support-shortcut:focus-visible {
+  outline: 3px solid #b66a3d;
+  outline-offset: 3px;
 }
 
 .vendor-signup-pricing p,

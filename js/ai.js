@@ -84,7 +84,7 @@
     }
     if (has("bank", "account number", "payment detail", "checkout", "pay for", "payment")) {
       return user && user.role === "vendor"
-        ? "For a vendor payout account, sign in and open Dashboard → Payments & plan → Verified payout account. Choose your bank, enter the 10-digit account number, then select Verify & save payout account. Paystack checks the account name; the dashboard shows the bank, account name, and last four digits after saving. JOVAN's OPay account is only for a commission JOVAN separately confirms is due, not vendor payouts."
+        ? "For a vendor payout account, sign in and open your dashboard menu → Payment Methods → Verified payout account. Choose your bank, enter the 10-digit account number, then select Verify & save payout account. Paystack checks the account name; the dashboard shows the bank, account name, and last four digits after saving. JOVAN's OPay account is only for a commission JOVAN separately confirms is due, not vendor payouts."
         : "For a JOVAN order, choose Paystack and enter payment details only on Paystack's secure hosted checkout page. JOVAN does not store your card details. A direct transfer is arranged with the vendor outside JOVAN and is not verified or recorded as a paid order.";
     }
     if (has("customer", "buyer") && has("sign up", "signup", "register", "create account")) {
@@ -100,13 +100,16 @@
       return "Use the same email or phone number and password you registered with, and make sure you select the correct account. If sign-in still fails, contact the JOVAN site administrator for help. Never share your password with a vendor or in a chat.";
     }
     if (has("search", "filter", "category", "find a store", "browse", "marketplace")) {
-      return "In Marketplace, search by store, maker, or idea and use the category filter to narrow results. Select a store card for a preview, then choose Step inside to open the full store. You can follow stores and save products or portfolio pieces when signed in.";
+      return "In Marketplace, search by store, maker, or idea and use the category filter to narrow results. Select a store card to open the vendor's storefront directly, where each product shows its name, price, and verified review summary when available. You can follow stores and save products or portfolio pieces when signed in.";
     }
     if (has("wishlist", "favorite", "favourite", "save for later", "saved item")) {
       return "Sign in and open My account → Wishlist to review saved products and maker work. Your saved items are stored in this browser.";
     }
     if (has("track", "my order", "order status", "delivery", "shipping", "order")) {
       return "Sign in and open My account → My orders to review eligible JOVAN Paystack orders. Keep your payment reference and contact Support or the vendor's public contact link if you need help. Do not pay again while a payment is still processing. Payments made directly to a vendor outside JOVAN are not recorded as JOVAN orders.";
+    }
+    if (has("write a review", "leave a review", "review a product", "rate a product", "product review")) {
+      return "After a Paystack order is marked delivered or released, sign in and open My account → My orders. Choose a purchased product, select a 1–5 star rating, and submit one verified review for that product. Reviews are available only when that vendor has enabled reviews for the listing.";
     }
     if (has("product", "service", "listing", "restock", "catalog", "stock")) {
       return "Vendors can create and edit product or service listings from the Products & services section of the vendor dashboard. AI Studio can also help draft product descriptions; review all generated details before publishing.";
@@ -333,7 +336,7 @@
         details.textContent = [store.category, store.description, store.contact ? "Public contact link is included" : ""].filter(Boolean).join(" · ");
         payment.textContent = store.bankName && store.accountName && store.accountNumber
           ? "Your bank, account name, and account number stay linked to this store and are shown only during checkout."
-          : "Manage your verified payout account and payout preferences from the Payments & plan section of your vendor workspace.";
+          : "Manage your verified payout account in the Payment Methods section of your vendor workspace.";
       } else {
         heading.textContent = "Your AI storefront will use your vendor account";
         details.textContent = "Publishing creates a storefront owned by this account.";
