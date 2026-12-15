@@ -24,6 +24,9 @@ test("vendor customer payment details and dashboard PIN are collected securely",
   assert.match(dashboard, /set_dashboard_pin/);
   assert.match(dashboard, /verify_dashboard_pin/);
   assert.match(dashboard, /JOVAN_VENDOR_RENDER_GATE/);
+  assert.match(read("api/account/delete.js"), /updateUserById\(user\.id/);
+  assert.match(read("api/account/delete.js"), /jovan_dashboard_pin_hash/);
+  assert.doesNotMatch(read("SUPABASE_PAYMENTS.sql"), /jovan_vendor_dashboard_pins/);
   assert.match(dashboard, /function chartMarkup\(metrics\)/);
   assert.match(dashboard, /metrics\.sales_by_day/);
   assert.match(dashboard, /statsMarkup\(metrics\)/);

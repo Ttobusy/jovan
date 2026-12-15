@@ -184,16 +184,6 @@ alter table public.jovan_vendor_checkout_methods enable row level security;
 revoke all on public.jovan_vendor_checkout_methods from public, anon, authenticated;
 grant select, insert, update, delete on public.jovan_vendor_checkout_methods to service_role;
 
-create table if not exists public.jovan_vendor_dashboard_pins (
-  vendor_id uuid primary key references auth.users(id) on delete cascade,
-  pin_salt text not null check (length(pin_salt) = 32),
-  pin_hash text not null check (length(pin_hash) = 128),
-  updated_at timestamptz not null default now()
-);
-alter table public.jovan_vendor_dashboard_pins enable row level security;
-revoke all on public.jovan_vendor_dashboard_pins from public, anon, authenticated;
-grant select, insert, update, delete on public.jovan_vendor_dashboard_pins to service_role;
-
 create table if not exists public.jovan_customer_payment_methods (
   customer_id uuid primary key references auth.users(id) on delete cascade,
   method text not null check (method in ('paystack', 'direct_transfer')),

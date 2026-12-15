@@ -32,28 +32,35 @@ function pinMatches(pin, record) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
-async function vendorPinStatus(admin, vendorId) {
-  const result = await admin.from("jovan_vendor_dashboard_pins")
-    .select("vendor_id").eq("vendor_id", vendorId).maybeSingle();
-  if (result.error) throw Object.assign(new Error("Could not check your dashboard PIN."), { status: 503 });
-  return Boolean(result.data);
+function dashboardPinMetadata(user) {
+  return user && user.app_metadata && user.app_metadata.jovan_dashboard_pin_salt &&
+    user.app_metadata.jovan_dashboard_pin_hash
+    ? {
+      pin_salt: user.app_metadata.jovan_dashboard_pin_salt,
+      pin_hash: user.app_metadata.jovan_dashboard_pin_hash,
+    }
+    : null;
 }
 
-async function setVendorPin(admin, vendorId, pin) {
+async function vendorPinStatus(user) {
+  return Boolean(dashboardPinMetadata(user));
+}
+
+async function setVendorPin(admin, user, pin) {
   const record = createPinRecord(pin);
-  const result = await admin.from("jovan_vendor_dashboard_pins")
-    .upsert(Object.assign({ vendor_id: vendorId, updated_at: new Date().toISOString() }, record), {
-      onConflict: "vendor_id",
-    }).select("vendor_id").single();
+  const result = await admin.auth.admin.updateUserById(user.id, {
+    app_metadata: Object.assign({}, user.app_metadata || {}, {
+      jovan_dashboard_pin_salt: record.pin_salt,
+      jovan_dashboard_pin_hash: record.pin_hash,
+      jovan_dashboard_pin_updated_at: new Date().toISOString(),
+    }),
+  });
   if (result.error) throw Object.assign(new Error("Could not save your dashboard PIN."), { status: 503 });
   return true;
 }
 
-async function verifyVendorPin(admin, vendorId, pin) {
-  const result = await admin.from("jovan_vendor_dashboard_pins")
-    .select("pin_salt,pin_hash").eq("vendor_id", vendorId).maybeSingle();
-  if (result.error) throw Object.assign(new Error("Could not verify your dashboard PIN."), { status: 503 });
-  return pinMatches(pin, result.data);
+async function verifyVendorPin(user, pin) {
+  return pinMatches(pin, dashboardPinMetadata(user));
 }
 
 function customerPaymentMethodView(row) {
@@ -355,16 +362,20 @@ module.exports = async function handler(req, res) {
 
     const vendorPinActions = ["get_dashboard_pin_status", "set_dashboard_pin", "verify_dashboard_pin"];
     if (vendorPinActions.includes(input.action)) {
-      const authenticated = await authenticatedVendorForDeletion(req);
+      const authenticated = await authenticatedUser(req, null);
+      const metadataRole = authenticated.user.user_metadata && authenticated.user.user_metadata.role;
+      if (authenticated.role !== "vendor" && metadataRole !== "vendor") {
+        throw Object.assign(new Error("Only a vendor can manage dashboard security."), { status: 403 });
+      }
       const admin = createAdminClient();
       if (input.action === "get_dashboard_pin_status") {
-        return send(res, 200, { configured: await vendorPinStatus(admin, authenticated.user.id) });
+        return send(res, 200, { configured: await vendorPinStatus(authenticated.user) });
       }
       if (input.action === "set_dashboard_pin") {
-        await setVendorPin(admin, authenticated.user.id, input.pin);
+        await setVendorPin(admin, authenticated.user, input.pin);
         return send(res, 200, { configured: true });
       }
-      const verified = await verifyVendorPin(admin, authenticated.user.id, input.pin);
+      const verified = await verifyVendorPin(authenticated.user, input.pin);
       if (!verified) throw Object.assign(new Error("That dashboard PIN is incorrect."), { status: 401 });
       return send(res, 200, { verified: true });
     }
@@ -452,6 +463,7 @@ module.exports.findOutstandingVendorOrders = findOutstandingVendorOrders;
 module.exports.retireVendorStore = retireVendorStore;
 module.exports.createPinRecord = createPinRecord;
 module.exports.pinMatches = pinMatches;
+module.exports.dashboardPinMetadata = dashboardPinMetadata;
 module.exports.customerPaymentMethodView = customerPaymentMethodView;
 module.exports.setCustomerPaymentMethod = setCustomerPaymentMethod;
 module.exports.listStorageObjects = listStorageObjects;

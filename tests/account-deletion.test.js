@@ -6,6 +6,7 @@ const {
   createPinRecord,
   findOutstandingVendorOrders,
   pinMatches,
+  dashboardPinMetadata,
   customerPaymentMethodView,
   setCustomerPaymentMethod,
 } = require("../api/account/delete");
@@ -52,6 +53,12 @@ test("dashboard PIN is salted and never matches plaintext input", function () {
   assert.equal(pinMatches("4821", record), true);
   assert.equal(pinMatches("4822", record), false);
   assert.throws(function () { createPinRecord("123"); }, { status: 400 });
+  assert.deepEqual(dashboardPinMetadata({
+    app_metadata: {
+      jovan_dashboard_pin_salt: record.pin_salt,
+      jovan_dashboard_pin_hash: record.pin_hash,
+    },
+  }), { pin_salt: record.pin_salt, pin_hash: record.pin_hash });
 });
 
 test("customer payment account details are validated and returned without extra fields", async function () {
