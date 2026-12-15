@@ -292,15 +292,24 @@ async function listStorageObjects(admin, bucket, root) {
 }
 
 async function removeAccountFiles(admin, userId) {
+  const failures = [];
   for (const bucket of STORAGE_BUCKETS) {
-    const paths = await listStorageObjects(admin, bucket, userId);
+    let paths;
+    try {
+      paths = await listStorageObjects(admin, bucket, userId);
+    } catch (error) {
+      failures.push(error.message);
+      continue;
+    }
     for (let offset = 0; offset < paths.length; offset += 100) {
       const result = await admin.storage.from(bucket).remove(paths.slice(offset, offset + 100));
       if (result.error) {
-        throw Object.assign(new Error("Could not securely remove account files. Your account was not deleted."), { status: 503 });
+        failures.push("Could not remove files from " + bucket + ".");
+        break;
       }
     }
   }
+  return failures;
 }
 
 function tokenAssuranceLevel(req) {
@@ -418,22 +427,17 @@ module.exports = async function handler(req, res) {
       retiredStoreIds.push(retired.store_id);
     }
 
+    const cleanupWarnings = [];
     const paymentDetails = await admin.from("jovan_store_payment_details").delete().eq("owner_id", user.id);
-    if (paymentDetails.error) {
-      throw Object.assign(new Error("Could not remove your private payout details. Your account was not deleted."), { status: 503 });
-    }
+    if (paymentDetails.error) cleanupWarnings.push("Private payment details could not be removed.");
 
     const payoutAccount = await admin.from("jovan_vendor_payout_accounts").delete().eq("vendor_id", user.id);
-    if (payoutAccount.error) {
-      throw Object.assign(new Error("Could not remove your saved payout destination. Your account was not deleted."), { status: 503 });
-    }
+    if (payoutAccount.error) cleanupWarnings.push("Saved payout details could not be removed.");
 
     const paymentPlan = await admin.from("jovan_vendor_payment_plans").delete().eq("vendor_id", user.id);
-    if (paymentPlan.error) {
-      throw Object.assign(new Error("Could not remove your vendor plan. Your account was not deleted."), { status: 503 });
-    }
+    if (paymentPlan.error) cleanupWarnings.push("Vendor plan details could not be removed.");
 
-    await removeAccountFiles(admin, user.id);
+    cleanupWarnings.push.apply(cleanupWarnings, await removeAccountFiles(admin, user.id));
 
     const remainingStores = await admin.from("jovan_public_stores").select("store_id")
       .eq("owner_id", user.id).is("deleted_at", null).limit(1);
@@ -449,8 +453,10 @@ module.exports = async function handler(req, res) {
 
     return send(res, 200, {
       success: true,
+      account_deleted: true,
       message: "Your vendor account has been deleted.",
       retired_store_ids: retiredStoreIds,
+      cleanup_warnings: cleanupWarnings,
     });
   } catch (error) {
     const status = Number(error && error.status) || 500;

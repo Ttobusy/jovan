@@ -1379,6 +1379,9 @@
       })
     });
     const result = await window.JovanApi.readResponse(response, "Account deletion");
+    if (!result.success || result.account_deleted !== true) {
+      throw new Error("The server did not confirm that your account was deleted.");
+    }
     const deletedStoreIds = new Set(Array.isArray(result.retired_store_ids) ? result.retired_store_ids : []);
     const accountIds = new Set([account.id, accountAuthId].filter(Boolean));
     const matchesAccount = function (record, fields) {
@@ -1425,10 +1428,12 @@
     } catch (error) {
       console.error("Could not clear the deleted vendor's local Supabase session:", error);
     }
-    app.innerHTML = '<main class="login-shell"><section class="login-main"><div class="login-panel"><p class="login-kicker">Account deletion complete</p>' +
-      '<h1>Your JOVAN account is permanently deleted and can’t be restored.</h1><p class="login-subtitle">Your vendor sign-in and storefront access have been removed. Payment and order records may be retained when required for accounting, refunds, disputes, or legal obligations.' +
-      (localCleanupSucceeded ? "" : ' Clear this browser’s JOVAN site data in your browser settings before anyone else uses this device.') +
-      '</p><a class="btn btn-primary" href="../../index.html">Go to homepage ' + icon("arrowRight") + '</a></div></section></main>';
+    try {
+      sessionStorage.setItem("jovan.accountDeleted", "true");
+    } catch (error) {
+      console.error("Could not save the account-deletion confirmation for this tab:", error);
+    }
+    window.location.replace("../../index.html?account_deleted=1");
   }
 
   window.JOVAN_VENDOR_BOOTSTRAP = async function () {

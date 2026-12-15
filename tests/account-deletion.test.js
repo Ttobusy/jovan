@@ -110,6 +110,16 @@ test("store retirement uses the service-role client without an RPC dependency", 
   assert.equal(calls.includes("jovan_store_payment_details"), true);
 });
 
+test("account deletion reports a confirmed deletion and best-effort cleanup warnings", function () {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const api = fs.readFileSync(path.join(__dirname, "..", "api", "account", "delete.js"), "utf8");
+
+  assert.match(api, /account_deleted:\s*true/);
+  assert.match(api, /cleanup_warnings:\s*cleanupWarnings/);
+  assert.match(api, /removeAccountFiles\(admin, user\.id\)/);
+});
+
 test("customer payment account details are validated and returned without extra fields", async function () {
   let saved;
   const admin = {

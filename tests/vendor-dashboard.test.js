@@ -66,12 +66,14 @@ test("mobile dashboard navigation uses the sliding sidebar instead of its three 
 
 test("account deletion shows its permanent-success message only after API confirmation", function () {
   const integration = read("JOVAN/vendor/jovan-integration.js");
-  const successPosition = integration.indexOf("Your JOVAN account is permanently deleted");
+  const successPosition = integration.indexOf('window.location.replace("../../index.html?account_deleted=1")');
   const responsePosition = integration.indexOf('readResponse(response, "Account deletion")');
 
   assert.ok(responsePosition >= 0);
   assert.ok(successPosition > responsePosition);
   assert.match(integration, /Your account has NOT been deleted/);
+  assert.match(integration, /result\.account_deleted !== true/);
+  assert.match(integration, /window\.location\.replace\("\.\.\/\.\.\/index\.html\?account_deleted=1"\)/);
 });
 
 test("store deletion is available from the active vendor storefronts page", function () {
