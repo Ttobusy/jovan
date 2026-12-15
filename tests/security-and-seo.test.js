@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const { vendorMfaSatisfied } = require("../lib/payments");
+const { originAllowed } = require("../lib/payments");
 const renderStorePage = require("../api/store-page");
 const renderCategoryPage = require("../api/category-page");
 
@@ -21,6 +22,13 @@ test("vendor API MFA guard requires AAL2 only when a verified TOTP exists", func
   assert.equal(vendorMfaSatisfied(pending, "aal1"), true);
   assert.equal(vendorMfaSatisfied(verified, "aal1"), false);
   assert.equal(vendorMfaSatisfied(verified, "aal2"), true);
+});
+
+test("account APIs allow canonical and JOVAN Vercel origins only", function () {
+  assert.equal(originAllowed({ headers: { origin: "https://jovanon.vercel.app" } }), true);
+  assert.equal(originAllowed({ headers: { origin: "https://jovanon-abc123.vercel.app" } }), true);
+  assert.equal(originAllowed({ headers: { origin: "https://example.test" } }), false);
+  assert.equal(originAllowed({ headers: { origin: "http://jovanon.vercel.app" } }), false);
 });
 
 test("server-rendered store pages escape vendor text and omit payment secrets", async function () {
