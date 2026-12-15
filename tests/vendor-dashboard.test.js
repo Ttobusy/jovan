@@ -24,6 +24,7 @@ test("vendor payout details are collected in the authenticated Payment Methods d
   assert.match(dashboard, /data-external-payment-action="confirm_payment"/);
   assert.match(dashboard, /data-tour-action="visit"/);
   assert.doesNotMatch(dashboard, /Online payments are not enabled/);
+  assert.match(read("JOVAN/vendor/index.html"), /jovan-integration\.js\?v=28251b0/);
   assert.doesNotMatch(authPage, /name="(?:bank_code|account_number)"/);
   assert.match(supportPage, /Do I add payment details while signing up\?[\s\S]*?No\./);
 });
