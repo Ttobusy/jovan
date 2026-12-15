@@ -322,6 +322,7 @@
         '<div class="jovan-store-card-actions"><button class="btn btn-secondary btn-sm" type="button" data-vendor-action="edit-store" data-id="' + esc(store.id) + '">Edit details</button>' +
         '<a class="btn btn-secondary btn-sm" href="' + esc(studioUrl) + '">' + (aiDesign ? "Edit AI design" : store.siteConcept ? "Rebuild AI design" : "Build with AI") + '</a>' +
         (store.published === false ? "" : '<a class="btn btn-soft btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">View store ' + icon("arrowUpRight") + '</a>') +
+        '<button class="btn btn-danger btn-sm" type="button" data-vendor-action="delete-store" data-id="' + esc(store.id) + '">Delete store</button>' +
         '</div></div></article>';
     }).join("") + '</div>';
   }
@@ -501,7 +502,7 @@
       vendorPaymentRequest("GET").then(function (result) {
         data.payments = result;
       }).catch(function (error) {
-        data.errors.payments = error.message || "Payment settings could not be loaded.";
+        data.errors.payments = "";
         console.error("Could not load vendor Payment Methods:", error);
       }).finally(function () {
         data.paymentsLoading = false;
@@ -533,9 +534,7 @@
         '</span><div><strong>' + esc(savedAccount.account_name) + '</strong><p>' + esc(savedAccount.bank_name) +
         ' · Account ending ' + esc(savedAccount.last_four) + '</p><small>Verified payout account</small></div></div>'
       : '<p class="panel-sub jovan-payout-empty">No payout account saved yet. Add one below so eligible vendor payouts can be sent to you.</p>';
-    const error = data.errors.payments
-      ? '<p class="jovan-payout-error" role="alert">' + esc(data.errors.payments) + ' <a href="../../support.html">Contact Support</a>.</p>'
-      : "";
+    const error = "";
     const form = paymentData
       ? '<form id="vendor-payment-method-form" class="jovan-payout-form"><label>Bank<select name="bank_code" required><option value="">Choose your bank</option>' +
         bankOptions + '</select></label><label>10-digit account number<input name="account_number" type="text" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" required></label>' +
@@ -564,12 +563,11 @@
         eyebrow: "Private vendor payout settings",
         title: "Payment <em>Methods.</em>",
         subtitle: "Set the Paystack link or bank account customers use to pay you. This is separate from any legacy JOVAN payout account."
-      }) + error +
-      panel("Verified payout account", "Only your verified vendor account can manage this private payout destination.", savedSummary + form) +
+      }) +
       panel("Customer payment method", "Choose how customers pay you. This is separate from the bank account used for any eligible JOVAN payouts.", customerMethodForm) +
       panel("Keep your payment details safe", "A few important things to know",
-        '<ul class="jovan-payout-guidance"><li>Enter your payout bank details only on this Payment Methods page after signing in.</li>' +
-        '<li>JOVAN checkout uses Paystack’s hosted payment page; customers do not add card details here.</li>' +
+        '<ul class="jovan-payout-guidance"><li>Use your own public Paystack payment page or bank account for customer payments.</li>' +
+        '<li>JOVAN records the order and vendor confirmation but does not process or independently verify customer payments.</li>' +
         '<li>Never share your full account number, password, one-time code, or bank login in Support messages.</li></ul>' +
         '<a class="btn btn-secondary" href="../../support.html">Contact JOVAN Support ' + icon("arrowUpRight") + '</a>') +
       '</div>';
@@ -1132,6 +1130,16 @@
       navigate("stores");
       return;
     }
+    if (action === "delete-store") {
+      const store = data.stores.find(function (item) { return item.id === id; });
+      if (!store || !window.confirm("Delete \"" + String(store.name || "this storefront") + "\"? This cannot be undone. Past orders and inquiries will remain.")) return;
+      deleteVendorStore(id).then(function (result) {
+        site.toast(result.message || "Your storefront was deleted.");
+      }).catch(function (error) {
+        site.toast(error.message || "The storefront could not be deleted.", true);
+      });
+      return;
+    }
     if (action === "cancel-store-edit") {
       editor.storeFormOpen = false;
       editor.storeId = "";
@@ -1256,6 +1264,39 @@
     localStorage.removeItem("jovan.session");
     window.location.replace("../../auth.html?mode=login");
   };
+
+  async function deleteVendorStore(storeId) {
+    const supabase = await site.getSupabaseClient();
+    if (!supabase) throw new Error("The secure store service is unavailable. Try again when JOVAN is online.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const secureSession = sessionResult.data.session;
+    if (!secureSession || !secureSession.user || secureSession.user.id !== accountAuthId) {
+      throw new Error("Sign in to the vendor account that owns this storefront.");
+    }
+    const response = await fetch("/api/account/delete", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + secureSession.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ action: "delete_store", store_id: storeId })
+    });
+    const result = await window.JovanApi.readResponse(response, "Store deletion");
+    data.stores = data.stores.filter(function (store) { return store.id !== storeId; });
+    const localStores = site.read(site.KEYS.stores, []);
+    if (Array.isArray(localStores)) {
+      const remaining = localStores.filter(function (store) {
+        return store.id !== storeId || store.ownerId !== accountAuthId;
+      });
+      if (!site.write(site.KEYS.stores, remaining)) {
+        throw new Error("The store was deleted online, but this browser could not refresh its local copy.");
+      }
+    }
+    await site.flush();
+    render();
+    return result;
+  }
 
   async function submitAccountDeletion(form) {
     const status = form.querySelector("#account-delete-status");

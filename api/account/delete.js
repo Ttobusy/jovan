@@ -48,8 +48,10 @@ async function verifyPassword(user, password) {
 
 async function findOutstandingVendorOrders(admin, vendorId) {
   const [unsettled, disputes, unpaidPayouts] = await Promise.all([
-    admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
-      .in("payment_status", ["pending", "refund_pending"]).limit(1),
+    admin.from("jovan_payment_orders")
+      .select("id,payment_method,vendor_payment_status")
+      .eq("vendor_id", vendorId)
+      .in("payment_status", ["pending", "refund_pending"]).limit(100),
     admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
       .eq("dispute_status", "open").limit(1),
     admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
@@ -59,9 +61,72 @@ async function findOutstandingVendorOrders(admin, vendorId) {
   if (failed) {
     throw Object.assign(new Error("Could not check your outstanding orders. Your account was not deleted."), { status: 503 });
   }
-  return [unsettled, disputes, unpaidPayouts].some(function (result) {
-    return Array.isArray(result.data) && result.data.length > 0;
+  const unresolvedExternal = (unsettled.data || []).some(function (order) {
+    return order.payment_method === "jovan_paystack" ||
+      !["vendor_confirmed", "vendor_rejected"].includes(order.vendor_payment_status);
   });
+  return unresolvedExternal ||
+    (Array.isArray(disputes.data) && disputes.data.length > 0) ||
+    (Array.isArray(unpaidPayouts.data) && unpaidPayouts.data.length > 0);
+}
+
+async function retireVendorStore(admin, vendorId, storeId) {
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(String(storeId || ""))) {
+    throw Object.assign(new Error("Choose a valid storefront to delete."), { status: 400 });
+  }
+  const storeResult = await admin.from("jovan_public_stores")
+    .select("store_id,owner_id,deleted_at")
+    .eq("store_id", storeId).eq("owner_id", vendorId).maybeSingle();
+  if (storeResult.error) {
+    throw Object.assign(new Error("Could not verify this storefront. It was not deleted."), { status: 503 });
+  }
+  if (!storeResult.data) {
+    throw Object.assign(new Error("This storefront is unavailable to your account."), { status: 404 });
+  }
+  if (storeResult.data.deleted_at) return { store_id: storeId, already_retired: true };
+
+  const outstanding = await admin.from("jovan_payment_orders")
+    .select("id,payment_method,vendor_payment_status")
+    .eq("store_id", storeId).eq("vendor_id", vendorId)
+    .or("payment_status.eq.pending,payment_status.eq.refund_pending,dispute_status.eq.open,payout_status.eq.processing,payout_status.eq.failed")
+    .limit(100);
+  if (outstanding.error) {
+    throw Object.assign(new Error("Could not check this storefront's outstanding orders. It was not deleted."), { status: 503 });
+  }
+  const unresolved = (outstanding.data || []).some(function (order) {
+    return order.payment_method === "jovan_paystack" ||
+      !["vendor_confirmed", "vendor_rejected"].includes(order.vendor_payment_status);
+  });
+  if (unresolved) {
+    throw Object.assign(new Error("Resolve this storefront's pending payments, payouts, or disputes before deleting it."), { status: 409 });
+  }
+
+  const retired = await admin.from("jovan_public_stores")
+    .update({ deleted_at: new Date().toISOString(), store_data: {} })
+    .eq("store_id", storeId).eq("owner_id", vendorId).is("deleted_at", null)
+    .select("store_id");
+  if (retired.error || !(retired.data || []).some(function (row) { return row.store_id === storeId; })) {
+    throw Object.assign(new Error("Could not retire this storefront. It was not deleted."), { status: 503 });
+  }
+
+  const paymentDetails = await admin.from("jovan_store_payment_details")
+    .delete().eq("store_id", storeId).eq("owner_id", vendorId);
+  if (paymentDetails.error) {
+    console.error("Could not remove retired storefront payment details:", paymentDetails.error.message);
+  }
+
+  for (const bucket of STORAGE_BUCKETS) {
+    try {
+      const paths = await listStorageObjects(admin, bucket, vendorId + "/" + storeId);
+      for (let offset = 0; offset < paths.length; offset += 100) {
+        const removed = await admin.storage.from(bucket).remove(paths.slice(offset, offset + 100));
+        if (removed.error) throw removed.error;
+      }
+    } catch (error) {
+      console.error("Could not remove retired storefront files:", error.message);
+    }
+  }
+  return { store_id: storeId, already_retired: false };
 }
 
 async function listStorageObjects(admin, bucket, root) {
@@ -156,13 +221,21 @@ module.exports = async function handler(req, res) {
     const authenticated = await authenticatedVendorForDeletion(req);
     const user = authenticated.user;
     const input = readBody(req, 4000);
+    const admin = authenticated.admin || createAdminClient();
+    if (input.action === "delete_store") {
+      const result = await retireVendorStore(admin, user.id, input.store_id);
+      return send(res, 200, {
+        success: true,
+        message: result.already_retired ? "This storefront was already deleted." : "Your storefront was deleted.",
+        store_id: result.store_id,
+      });
+    }
     if (input.confirmation !== "DELETE" || typeof input.password !== "string" ||
         input.password.length < 1 || input.password.length > 256) {
       return send(res, 400, { error: "Enter your current password and type DELETE to confirm." });
     }
 
     await verifyPassword(user, input.password);
-    const admin = authenticated.admin || createAdminClient();
     if (await findOutstandingVendorOrders(admin, user.id)) {
       return send(res, 409, {
         error: "Your account has a pending payment, payout, or dispute. Contact support to resolve it before deleting your account.",
@@ -226,6 +299,7 @@ module.exports = async function handler(req, res) {
 
 module.exports.verifyPassword = verifyPassword;
 module.exports.findOutstandingVendorOrders = findOutstandingVendorOrders;
+module.exports.retireVendorStore = retireVendorStore;
 module.exports.listStorageObjects = listStorageObjects;
 module.exports.authenticatedVendorForDeletion = authenticatedVendorForDeletion;
 module.exports.tokenAssuranceLevel = tokenAssuranceLevel;

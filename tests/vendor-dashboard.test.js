@@ -23,6 +23,7 @@ test("vendor payout details are collected in the authenticated Payment Methods d
   assert.match(dashboard, /vendor-external-orders/);
   assert.match(dashboard, /data-external-payment-action="confirm_payment"/);
   assert.match(dashboard, /data-tour-action="visit"/);
+  assert.doesNotMatch(dashboard, /Online payments are not enabled/);
   assert.doesNotMatch(authPage, /name="(?:bank_code|account_number)"/);
   assert.match(supportPage, /Do I add payment details while signing up\?[\s\S]*?No\./);
 });
@@ -61,6 +62,17 @@ test("account deletion shows its permanent-success message only after API confir
   assert.ok(responsePosition >= 0);
   assert.ok(successPosition > responsePosition);
   assert.match(integration, /Your account has NOT been deleted/);
+});
+
+test("store deletion is available from the active vendor storefronts page", function () {
+  const integration = read("JOVAN/vendor/jovan-integration.js");
+  const accountApi = read("api/account/delete.js");
+
+  assert.match(integration, /data-vendor-action="delete-store"/);
+  assert.match(integration, /action: "delete_store"/);
+  assert.match(integration, /deleteVendorStore\(id\)/);
+  assert.match(accountApi, /retireVendorStore\(admin, user\.id, input\.store_id\)/);
+  assert.match(accountApi, /jovan_public_stores[\s\S]*?deleted_at/);
   assert.match(integration, /Contact Support and ask the site administrator to finish server setup/);
 });
 

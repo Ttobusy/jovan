@@ -316,10 +316,11 @@
         const role = String(form.querySelector('input[name="role"]:checked').value);
         const termsAcceptedAt = role === "vendor" ? new Date().toISOString() : "";
         const confirmationUrl = new URL("/auth.html?mode=login", location.origin);
-        if (role === "vendor") {
-          confirmationUrl.searchParams.set("role", "vendor");
-          confirmationUrl.searchParams.set("next", "dashboard.html?tutorial=vendor");
-        }
+        confirmationUrl.searchParams.set("role", role);
+        confirmationUrl.searchParams.set(
+          "next",
+          role === "vendor" ? "dashboard.html?tutorial=vendor" : "customer-dashboard.html"
+        );
         const result = await supabase.auth.signUp({
           email: email,
           password: password,
@@ -378,8 +379,8 @@
         }
         loginEmailInput.value = email;
         message.textContent = role === "vendor"
-          ? "Your vendor account was created. Confirm your email, then sign in to open your dashboard and finish setting up your store."
-          : "Your account was created. Check your email and confirm the address before logging in.";
+          ? "Your vendor account was created. Confirm your email and you will be signed in automatically to finish setting up your store."
+          : "Your account was created. Confirm your email and you will be signed in automatically.";
         resendConfirmationButton.classList.remove("hidden");
       } catch (error) {
         console.error("Supabase signup failed.", error);
@@ -488,17 +489,22 @@
       else await handleLogin();
     });
 
-    const hasVendorConfirmationCallback = params.get("role") === "vendor" &&
-      (params.has("code") || /(?:^|[#&])access_token=/.test(location.hash));
-    if (hasVendorConfirmationCallback) {
+    const hasEmailConfirmationCallback = params.has("code") ||
+      /(?:^|[#&])access_token=/.test(location.hash);
+    if (hasEmailConfirmationCallback) {
       message.textContent = "Finishing your email confirmation…";
       getSupabaseClient().then(async function (supabase) {
-        const sessionResult = await supabase.auth.getSession();
+        let sessionResult = await supabase.auth.getSession();
         if (sessionResult.error) throw sessionResult.error;
-        const session = sessionResult.data.session;
+        let session = sessionResult.data.session;
+        if (!session && params.has("code")) {
+          const exchanged = await supabase.auth.exchangeCodeForSession(params.get("code"));
+          if (exchanged.error) throw exchanged.error;
+          session = exchanged.data.session;
+        }
         if (!session || !session.user) {
           setMode("login");
-          message.textContent = "Your email link was opened. Log in to continue to your vendor dashboard.";
+          message.textContent = "Your email link was opened, but its session could not be created. Log in to continue.";
           return;
         }
         if (!session.user.email_confirmed_at) {
@@ -508,12 +514,16 @@
           resendConfirmationButton.classList.remove("hidden");
           return;
         }
-        persistSupabaseAccount(session.user, true, "vendor");
+        const metadataRole = session.user.app_metadata && session.user.app_metadata.role ||
+          session.user.user_metadata && session.user.user_metadata.role;
+        const role = metadataRole === "vendor" ? "vendor" : "customer";
+        persistSupabaseAccount(session.user, true, role);
         await J.flush();
-        location.replace(returnPath() || "dashboard.html");
+        message.textContent = "Email confirmed. Signing you in…";
+        location.replace(returnPath() || (role === "vendor" ? "dashboard.html" : "customer-dashboard.html"));
       }).catch(function (error) {
-        console.error("Could not finish vendor email confirmation:", error);
-        message.textContent = "Email confirmation could not finish automatically. Log in with your confirmed vendor account to continue to the dashboard.";
+        console.error("Could not finish email confirmation:", error);
+        message.textContent = "Email confirmation could not finish automatically. Log in with your confirmed account to continue.";
       });
     }
   });
