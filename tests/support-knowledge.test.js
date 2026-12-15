@@ -42,10 +42,13 @@ test("distinguishes customer checkout payment details from vendor payout details
 test("support guide documents payout access and links answers to account actions", function () {
   const supportPage = fs.readFileSync(path.join(__dirname, "..", "support.html"), "utf8");
   const concierge = fs.readFileSync(path.join(__dirname, "..", "js", "ai.js"), "utf8");
+  const vendorDashboard = fs.readFileSync(path.join(__dirname, "..", "JOVAN", "vendor", "jovan-integration.js"), "utf8");
 
   assert.match(supportPage, /<details data-faq-item id="vendor-payout-account">[\s\S]*?<summary>Where do I add or update my vendor payout bank details\?<\/summary>/);
-  assert.match(supportPage, /Payment Methods[\s\S]*Verified payout account[\s\S]*Verify &amp; save payout account/);
-  assert.match(supportPage, /Do I add payout details while signing up\?/);
+  assert.match(supportPage, /How do I let customers pay me using my own account\?[\s\S]*?Customer payment method/);
+  assert.match(vendorDashboard, /Payment Methods[\s\S]*Verified payout account[\s\S]*Verify &amp; save payout account/);
+  assert.match(vendorDashboard, /vendor-checkout-method-form/);
+  assert.match(supportPage, /Do I add payment details while signing up\?/);
   assert.match(supportPage, /customer-dashboard\.html/);
   assert.match(concierge, /fetch\(new URL\("\/support\.html", location\.origin\)\.href/);
   assert.match(concierge, /matchSupportAnswer\(text, results\[0\], user && user\.role\)/);

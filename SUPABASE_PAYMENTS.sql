@@ -133,13 +133,56 @@ create table if not exists public.jovan_payment_orders (
   updated_at timestamptz not null default now()
 );
 
+alter table public.jovan_payment_orders
+  add column if not exists payment_method text not null default 'jovan_paystack'
+    check (payment_method in ('jovan_paystack', 'vendor_paystack_link', 'bank_transfer')),
+  add column if not exists vendor_payment_status text not null default 'not_applicable'
+    check (vendor_payment_status in ('not_applicable', 'awaiting_payment', 'payment_reported', 'vendor_confirmed', 'vendor_rejected')),
+  add column if not exists vendor_payment_details_snapshot jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(vendor_payment_details_snapshot) = 'object'),
+  add column if not exists customer_payment_reference text
+    check (customer_payment_reference is null or length(customer_payment_reference) <= 120),
+  add column if not exists vendor_payment_confirmed_at timestamptz,
+  add column if not exists vendor_payment_rejection_reason text
+    check (vendor_payment_rejection_reason is null or length(vendor_payment_rejection_reason) <= 500);
+
 create index if not exists jovan_payment_orders_customer_idx
   on public.jovan_payment_orders (customer_id, created_at desc);
 create index if not exists jovan_payment_orders_vendor_idx
   on public.jovan_payment_orders (vendor_id, created_at desc);
+create index if not exists jovan_payment_orders_vendor_external_idx
+  on public.jovan_payment_orders (vendor_id, created_at desc)
+  where payment_method <> 'jovan_paystack';
+create index if not exists jovan_payment_orders_customer_external_idx
+  on public.jovan_payment_orders (customer_id, created_at desc)
+  where payment_method <> 'jovan_paystack';
 create index if not exists jovan_payment_orders_release_idx
   on public.jovan_payment_orders (auto_release_at)
   where payment_status = 'paid' and payout_status in ('pending', 'failed');
+
+create table if not exists public.jovan_vendor_checkout_methods (
+  vendor_id uuid primary key references auth.users(id) on delete cascade,
+  method text not null check (method in ('vendor_paystack_link', 'bank_transfer')),
+  paystack_url text,
+  bank_name text,
+  account_name text,
+  account_number text,
+  updated_at timestamptz not null default now(),
+  check (
+    (method = 'vendor_paystack_link' and paystack_url is not null
+      and bank_name is null and account_name is null and account_number is null)
+    or
+    (method = 'bank_transfer' and paystack_url is null
+      and bank_name is not null and account_name is not null and account_number is not null)
+  ),
+  check (paystack_url is null or length(paystack_url) <= 500),
+  check (bank_name is null or length(bank_name) between 2 and 120),
+  check (account_name is null or length(account_name) between 2 and 160),
+  check (account_number is null or account_number ~ '^[0-9]{10}$')
+);
+alter table public.jovan_vendor_checkout_methods enable row level security;
+revoke all on public.jovan_vendor_checkout_methods from public, anon, authenticated;
+grant select, insert, update, delete on public.jovan_vendor_checkout_methods to service_role;
 
 create table if not exists public.jovan_vendor_order_email_notifications (
   order_id uuid primary key references public.jovan_payment_orders(id) on delete cascade,
@@ -167,7 +210,9 @@ begin
   insert into public.jovan_vendor_order_email_notifications (order_id, status, attempts)
   select p_order_id, 'processing', 1
     from public.jovan_payment_orders
-   where id = p_order_id and payment_status = 'paid'
+   where id = p_order_id
+     and (payment_status = 'paid'
+       or (payment_method <> 'jovan_paystack' and vendor_payment_status = 'vendor_confirmed'))
   on conflict (order_id) do update
      set status = 'processing',
          attempts = public.jovan_vendor_order_email_notifications.attempts + 1,
@@ -510,6 +555,7 @@ begin
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
   select * into v_order from public.jovan_payment_orders where reference = p_reference for update;
   if not found then return false; end if;
+  if v_order.payment_method <> 'jovan_paystack' then return false; end if;
   if p_amount_kobo <> v_order.amount_kobo or coalesce(p_provider_fee_kobo, 0) < 0 then
     raise exception 'Verified payment amount does not match order';
   end if;
@@ -548,6 +594,143 @@ begin
     from public.jovan_payment_orders o
    where o.reference = p_reference and r.order_id = o.id and r.status = 'reserved';
   return found;
+end;
+$$;
+
+create or replace function public.jovan_report_vendor_external_payment(
+  p_order_id uuid,
+  p_customer_id uuid,
+  p_customer_reference text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_updated integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  if length(trim(coalesce(p_customer_reference, ''))) < 3 or length(p_customer_reference) > 120 then
+    raise exception 'Payment reference must be 3 to 120 characters';
+  end if;
+  update public.jovan_payment_orders
+     set vendor_payment_status = 'payment_reported',
+         customer_payment_reference = trim(p_customer_reference),
+         vendor_payment_rejection_reason = null,
+         updated_at = now()
+   where id = p_order_id
+     and customer_id = p_customer_id
+     and payment_status = 'pending'
+     and payment_method <> 'jovan_paystack'
+     and vendor_payment_status = 'awaiting_payment';
+  get diagnostics v_updated = row_count;
+  if v_updated = 0 then return false; end if;
+  update public.jovan_payment_stock_reservations
+     set expires_at = now() + interval '2 hours'
+   where order_id = p_order_id and status = 'reserved';
+  return true;
+end;
+$$;
+
+create or replace function public.jovan_confirm_vendor_external_payment(
+  p_order_id uuid,
+  p_vendor_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.jovan_payment_orders%rowtype;
+  v_store public.jovan_public_stores%rowtype;
+  v_reservation public.jovan_payment_stock_reservations%rowtype;
+  v_product jsonb;
+  v_stock integer;
+  v_reserved integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  select * into v_order from public.jovan_payment_orders where id = p_order_id for update;
+  if not found or v_order.vendor_id <> p_vendor_id
+    or v_order.payment_status <> 'pending'
+    or v_order.payment_method = 'jovan_paystack' then
+    return false;
+  end if;
+  if v_order.vendor_payment_status = 'vendor_confirmed' then return true; end if;
+  if v_order.vendor_payment_status <> 'payment_reported' then return false; end if;
+
+  select * into v_store from public.jovan_public_stores
+   where store_id = v_order.store_id and owner_id = p_vendor_id and deleted_at is null
+   for update;
+  if not found then return false; end if;
+
+  for v_reservation in
+    select * from public.jovan_payment_stock_reservations
+     where order_id = p_order_id and status = 'reserved'
+  loop
+    select product.value into v_product
+      from jsonb_array_elements(coalesce(v_store.store_data -> 'products', '[]'::jsonb)) as product(value)
+     where product.value ->> 'id' = v_reservation.product_id
+       and coalesce(product.value ->> 'kind', 'product') <> 'service'
+     limit 1;
+    if v_product is not null and coalesce(v_product ->> 'stock', '') ~ '^[0-9]+$' then
+      v_stock := (v_product ->> 'stock')::integer;
+      select coalesce(sum(quantity), 0)::integer into v_reserved
+        from public.jovan_payment_stock_reservations
+       where store_id = v_order.store_id
+         and product_id = v_reservation.product_id
+         and order_id <> p_order_id
+         and (status = 'committed' or (status = 'reserved' and expires_at > now()));
+      if v_stock < v_reserved + v_reservation.quantity then return false; end if;
+    end if;
+  end loop;
+
+  update public.jovan_payment_stock_reservations
+     set status = 'committed'
+   where order_id = p_order_id and status = 'reserved';
+  update public.jovan_payment_orders
+     set vendor_payment_status = 'vendor_confirmed',
+         vendor_payment_confirmed_at = now(),
+         vendor_payment_rejection_reason = null,
+         updated_at = now()
+   where id = p_order_id;
+  return true;
+end;
+$$;
+
+create or replace function public.jovan_reject_vendor_external_payment(
+  p_order_id uuid,
+  p_vendor_id uuid,
+  p_reason text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_updated integer;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Service role required'; end if;
+  if length(trim(coalesce(p_reason, ''))) < 5 or length(p_reason) > 500 then
+    raise exception 'Explain the payment issue in 5 to 500 characters';
+  end if;
+  update public.jovan_payment_orders
+     set vendor_payment_status = 'vendor_rejected',
+         vendor_payment_rejection_reason = trim(p_reason),
+         updated_at = now()
+   where id = p_order_id
+     and vendor_id = p_vendor_id
+     and payment_status = 'pending'
+     and payment_method <> 'jovan_paystack'
+     and vendor_payment_status = 'payment_reported';
+  get diagnostics v_updated = row_count;
+  if v_updated = 0 then return false; end if;
+  update public.jovan_payment_stock_reservations
+     set status = 'released'
+   where order_id = p_order_id and status = 'reserved';
+  return true;
 end;
 $$;
 
@@ -697,6 +880,9 @@ $$;
 revoke all on function public.jovan_create_payment_order(uuid, text, uuid, text, text, text, text, text, jsonb) from public, anon, authenticated;
 revoke all on function public.jovan_mark_payment_order_paid(text, text, bigint, bigint) from public, anon, authenticated;
 revoke all on function public.jovan_fail_payment_order(text) from public, anon, authenticated;
+revoke all on function public.jovan_report_vendor_external_payment(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public.jovan_confirm_vendor_external_payment(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.jovan_reject_vendor_external_payment(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function public.jovan_prepare_vendor_payout(uuid) from public, anon, authenticated;
 revoke all on function public.jovan_update_payment_fulfillment(uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public.jovan_begin_payment_refund(uuid) from public, anon, authenticated;
@@ -704,6 +890,9 @@ revoke all on function public.jovan_vendor_payment_summary(uuid) from public, an
 grant execute on function public.jovan_create_payment_order(uuid, text, uuid, text, text, text, text, text, jsonb) to service_role;
 grant execute on function public.jovan_mark_payment_order_paid(text, text, bigint, bigint) to service_role;
 grant execute on function public.jovan_fail_payment_order(text) to service_role;
+grant execute on function public.jovan_report_vendor_external_payment(uuid, uuid, text) to service_role;
+grant execute on function public.jovan_confirm_vendor_external_payment(uuid, uuid) to service_role;
+grant execute on function public.jovan_reject_vendor_external_payment(uuid, uuid, text) to service_role;
 grant execute on function public.jovan_prepare_vendor_payout(uuid) to service_role;
 grant execute on function public.jovan_update_payment_fulfillment(uuid, uuid, text, text) to service_role;
 grant execute on function public.jovan_begin_payment_refund(uuid) to service_role;

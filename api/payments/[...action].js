@@ -6,6 +6,8 @@ const handlers = {
   initiate: require("../../lib/api/payments/initiate"),
   orders: require("../../lib/api/payments/orders"),
   payouts: require("../../lib/api/payments/payouts"),
+  "vendor-checkout-methods": require("../../lib/api/payments/vendor-checkout-methods"),
+  "vendor-external-orders": require("../../lib/api/payments/vendor-external-orders"),
   "release-due": require("../../lib/api/payments/release-due"),
   verify: require("../../lib/api/payments/verify"),
 };

@@ -1335,14 +1335,14 @@
         ]},
         { label: "Account", items: [
           ["profile", "My profile", "Contact and delivery preferences"],
-          ["payments", "Payment preferences", "Choose how to pay at checkout"]
+          ["payments", "Payment information", "How vendor payments work"]
         ]}
       ];
     if (vendor && user.hasCustomerAccess) {
       groups[groups.length - 1].items.push(
         ["my-orders", "My purchases", "Orders you placed as a customer"],
         ["profile", "My profile", "Contact and delivery preferences"],
-        ["payments", "Payment preferences", "Choose how to pay at checkout"],
+        ["payments", "Payment information", "How vendor payments work"],
         ["following", "Following", "Stores you want to hear from"]
       );
     }
@@ -1643,6 +1643,68 @@
     });
     return window.JovanApi.readResponse(response, "Payment");
   }
+  function renderVendorCheckoutMethod(root, saved) {
+    const section = root.querySelector("#vendor-checkout-methods");
+    if (!section) return;
+    const method = saved && saved.method || "vendor_paystack_link";
+    const paystackUrl = saved && saved.paystack_url || "";
+    const bankName = saved && saved.bank_name || "";
+    const accountName = saved && saved.account_name || "";
+    const accountNumber = saved && saved.account_number || "";
+    section.innerHTML = '<h3>Customer payment method</h3><p class="form-hint">Choose how customers pay you directly. JOVAN records order status but never processes or independently verifies vendor payments. Customers see these details only in their private order flow after starting checkout.</p>' +
+      '<form id="vendor-checkout-method-form" class="payment-bank-form"><label>Payment method<select name="method"><option value="vendor_paystack_link"' + (method === "vendor_paystack_link" ? " selected" : "") + '>My Paystack payment link</option><option value="bank_transfer"' + (method === "bank_transfer" ? " selected" : "") + '>Direct bank transfer</option></select></label>' +
+      '<div data-vendor-checkout-fields="vendor_paystack_link"><label>Paystack payment-page URL<input name="paystack_url" type="url" maxlength="500" placeholder="https://paystack.com/pay/…" value="' + J.escapeHtml(paystackUrl) + '"></label></div>' +
+      '<div data-vendor-checkout-fields="bank_transfer"><label>Bank name<input name="bank_name" maxlength="120" value="' + J.escapeHtml(bankName) + '"></label><label>Account name<input name="account_name" maxlength="160" value="' + J.escapeHtml(accountName) + '"></label><label>10-digit account number<input name="account_number" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" value="' + J.escapeHtml(accountNumber) + '"></label></div>' +
+      '<button class="button button-primary" type="submit">Save customer payment method</button><p data-vendor-checkout-method-status role="status" aria-live="polite"></p></form>';
+    const form = section.querySelector("#vendor-checkout-method-form");
+    const select = form.elements.method;
+    const updateFields = function () {
+      section.querySelectorAll("[data-vendor-checkout-fields]").forEach(function (group) {
+        const selected = group.dataset.vendorCheckoutFields === select.value;
+        group.hidden = !selected;
+        group.querySelectorAll("input").forEach(function (input) { input.required = selected; });
+      });
+    };
+    select.addEventListener("change", updateFields);
+    updateFields();
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const submit = form.querySelector('button[type="submit"]');
+      const status = form.querySelector("[data-vendor-checkout-method-status]");
+      const formData = new FormData(form);
+      submit.disabled = true;
+      status.textContent = "Saving your customer payment method…";
+      try {
+        const body = { method: String(formData.get("method") || "") };
+        if (body.method === "vendor_paystack_link") {
+          body.paystack_url = String(formData.get("paystack_url") || "").trim();
+        } else {
+          body.bank_name = String(formData.get("bank_name") || "").trim();
+          body.account_name = String(formData.get("account_name") || "").trim();
+          body.account_number = String(formData.get("account_number") || "").replace(/\s/g, "");
+        }
+        const result = await paymentApiRequest("vendor-checkout-methods", body);
+        renderVendorCheckoutMethod(root, result.method);
+        const newStatus = root.querySelector("[data-vendor-checkout-method-status]");
+        if (newStatus) newStatus.textContent = "Saved. The selected payment instructions will be shown to customers in their private order flow.";
+      } catch (error) {
+        status.textContent = error.message || "The customer payment method could not be saved.";
+        status.setAttribute("aria-live", "assertive");
+        submit.disabled = false;
+      }
+    });
+  }
+  function loadVendorCheckoutMethod(user, root) {
+    paymentApiRequest("vendor-checkout-methods").then(function (result) {
+      if (root.isConnected) renderVendorCheckoutMethod(root, result.method);
+    }).catch(function (error) {
+      if (!root.isConnected) return;
+      const section = root.querySelector("#vendor-checkout-methods");
+      if (section) section.innerHTML = '<h3>Customer payment method</h3><p class="form-hint" role="alert">' +
+        J.escapeHtml(error.message || "Customer payment settings could not be loaded.") + ' The verified vendor payout account above is a separate setting.</p>';
+    });
+  }
   function commissionTransferMarkup() {
     return '<section class="dashboard-subpanel commission-remittance-card"><div><span class="eyebrow">JOVAN COMMISSION REMITTANCE</span><h3>Manual commission payments</h3><p>When JOVAN confirms a commission is due outside verified Paystack checkout, send it to this OPay account. Add your business name and the confirmed reference to the transfer details, then email the receipt to <a href="mailto:support@jovan.app?subject=Vendor%20commission%20payment">JOVAN Support</a>.</p></div><div class="commission-remittance-account"><span><small>BANK</small><strong>OPay</strong></span><span><small>ACCOUNT NUMBER</small><strong>8144438584</strong></span><button class="button button-outline" type="button" data-copy-commission-account>Copy account number</button></div><p class="form-hint">Commission on verified Paystack sales is already deducted from your payout. Do not transfer that commission again. JOVAN does not automatically track sales or calculate commissions for direct payments arranged outside the platform.</p><p class="commission-remittance-copy-status form-hint" data-commission-copy-status role="status"></p></section>';
   }
@@ -1688,12 +1750,14 @@
       root.innerHTML = '<div class="panel-title-row"><div><h2>Payment Methods</h2><p>Add or update the payout destination for your vendor account and review payment activity.</p></div><a class="button button-outline" href="pricing.html">View pricing ↗</a></div>' +
         '<section class="dashboard-subpanel earnings-plan-card"><div><span class="eyebrow">VENDOR FEES</span><h3>No monthly subscription</h3><p>' + J.escapeHtml(commissionHint) + ' Paystack processing fees are separate. Signed agreements remain in effect until their recorded expiry.</p></div><a class="button button-primary" href="pricing.html#commission-rates">View category rates ↗</a></section>' +
         commissionTransferMarkup() +
+        '<section class="dashboard-subpanel" id="vendor-checkout-methods"><h3>Customer payment method</h3><p role="status">Loading your customer payment settings…</p></section>' +
         '<section class="dashboard-subpanel"><h3>Verified payout account</h3>' +
         (account ? '<p>' + J.escapeHtml(account.account_name) + ' · ' + J.escapeHtml(account.bank_name) + ' · •••• ' + J.escapeHtml(account.last_four) + '</p>' : '<p class="form-hint">Add a Nigerian account. Paystack will verify the name before JOVAN can send payouts.</p>') +
         '<form id="payment-bank-form" class="payment-bank-form"><label>Bank<select name="bank_code" required><option value="">Choose a bank</option>' + bankOptions + '</select></label><label>10-digit account number<input name="account_number" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" required></label><button class="button button-primary" type="submit">Verify &amp; save payout account</button></form><p id="payment-bank-notice" role="status"></p></section>' +
         '<section class="dashboard-subpanel"><h3>Payout history</h3><div class="payment-payout-table">' + payoutRows + '</div></section>' +
         '<section class="dashboard-subpanel"><h3>About online payments</h3><p class="form-hint">JOVAN orders use verified Paystack checkout. Commission is calculated for each paid order and deducted from the vendor payout. JOVAN is not a licensed escrow service; payout timing depends on Paystack account approval, bank settlement, and applicable law.</p></section>';
       bindCommissionTransferCopy(root);
+      loadVendorCheckoutMethod(user, root);
       const form = root.querySelector("#payment-bank-form");
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -1730,6 +1794,7 @@
   function renderOnlinePaymentOrders(user, root, customerView) {
     const previous = root.querySelector("[data-online-payment-orders]");
     if (previous) previous.remove();
+    renderVendorManagedOrders(user, root, customerView);
     const section = document.createElement("section");
     section.className = "dashboard-subpanel";
     section.setAttribute("data-online-payment-orders", "");
@@ -1844,6 +1909,99 @@
     }).catch(function (error) {
       if (!section.isConnected) return;
       section.innerHTML = '<h3>Secure online-payment orders</h3><p class="form-hint" role="status">' + J.escapeHtml(error.message) + '</p>';
+    });
+  }
+  function renderVendorManagedOrders(user, root, customerView) {
+    const previous = root.querySelector("[data-vendor-managed-orders]");
+    if (previous) previous.remove();
+    const section = document.createElement("section");
+    section.className = "dashboard-subpanel";
+    section.setAttribute("data-vendor-managed-orders", "");
+    section.innerHTML = '<h3>Vendor-managed payment orders</h3><p role="status">Loading private order activity…</p>';
+    root.appendChild(section);
+    paymentApiRequest("vendor-external-orders").then(function (result) {
+      if (!section.isConnected) return;
+      const orders = Array.isArray(result.orders) ? result.orders : [];
+      if (!orders.length) {
+        section.innerHTML = '<h3>Vendor-managed payment orders</h3><p class="form-hint">Vendor Paystack-link and direct-transfer orders will appear here. JOVAN does not process or independently verify those payments.</p>';
+        return;
+      }
+      section.innerHTML = '<h3>Vendor-managed payment orders</h3><div class="payment-order-list">' + orders.map(function (order) {
+        const status = String(order.vendor_payment_status || "awaiting_payment").replace(/_/g, " ");
+        const amount = J.formatMoney(Number(order.amount_kobo) / 100, order.currency || "NGN");
+        const itemSummary = (order.items || []).map(function (item) {
+          return String(item.name || "Product") + " × " + Number(item.quantity || 0);
+        }).join(", ");
+        const actions = [];
+        if (customerView) {
+          const actionLabel = order.vendor_payment_status === "awaiting_payment" ? "Open payment instructions" : "View payment status";
+          actions.push('<a class="button button-outline" href="vendor-payment.html?order_id=' + encodeURIComponent(order.id) + '">' + actionLabel + '</a>');
+        }
+        if (!customerView && order.vendor_payment_status === "payment_reported") {
+          actions.push('<button type="button" class="button button-primary" data-external-payment-action="confirm_payment" data-order-id="' + J.escapeHtml(order.id) + '">Confirm payment received</button>');
+          actions.push('<button type="button" class="button button-outline" data-external-payment-action="reject_payment" data-order-id="' + J.escapeHtml(order.id) + '">Could not confirm</button>');
+        }
+        if (!customerView && order.vendor_payment_status === "vendor_confirmed") {
+          actions.push('<button type="button" class="button button-outline" data-external-payment-action="retry_vendor_email" data-order-id="' + J.escapeHtml(order.id) + '">Retry order email</button>');
+        }
+        const statusText = order.vendor_payment_status === "vendor_confirmed"
+          ? "Vendor marked payment received; JOVAN did not process or independently verify it."
+          : order.vendor_payment_status === "payment_reported"
+            ? "Customer submitted a payment reference for vendor review."
+            : order.vendor_payment_status === "vendor_rejected"
+              ? "Vendor could not confirm the reported payment."
+              : "Waiting for customer payment.";
+        const vendorDetails = !customerView
+          ? '<p><strong>Customer:</strong> ' + J.escapeHtml(order.customer_name || "Customer") + ' · ' +
+            J.escapeHtml(order.customer_email || "") + ' · ' + J.escapeHtml(order.customer_phone || "No phone") +
+            '<br><strong>Delivery:</strong> ' + J.escapeHtml(order.delivery_address || "Not provided") + '</p>' +
+            (order.customer_payment_reference ? '<p><strong>Customer payment reference:</strong> ' + J.escapeHtml(order.customer_payment_reference) + '</p>' : "")
+          : "";
+        const rejection = customerView && order.vendor_payment_rejection_reason
+          ? '<p><strong>Vendor note:</strong> ' + J.escapeHtml(order.vendor_payment_rejection_reason) + '</p>'
+          : "";
+        return '<article class="payment-order-card"><div><h4>' + J.escapeHtml(itemSummary || order.reference) + '</h4><p>' +
+          J.escapeHtml(amount) + ' · ' + J.escapeHtml(new Date(order.created_at || Date.now()).toLocaleDateString()) +
+          '</p></div><div class="payment-order-meta"><span>Method: ' +
+          J.escapeHtml(order.payment_method === "vendor_paystack_link" ? "Vendor Paystack link" : "Direct bank transfer") +
+          '</span><span>Status: ' + J.escapeHtml(status) + '</span></div><p>' + J.escapeHtml(statusText) + '</p>' +
+          '<p class="form-hint">Order reference: ' + J.escapeHtml(order.reference) + '</p>' + vendorDetails + rejection +
+          (actions.length ? '<div class="payment-order-actions">' + actions.join("") + '</div>' : "") + '</article>';
+      }).join("") + '</div>';
+      section.querySelectorAll("[data-external-payment-action]").forEach(function (button) {
+        button.addEventListener("click", async function () {
+          const action = button.dataset.externalPaymentAction;
+          let reason = "";
+          if (action === "reject_payment") {
+            reason = String(window.prompt("Explain what did not match (at least 5 characters).") || "").trim();
+            if (reason.length < 5) return;
+          }
+          button.disabled = true;
+          try {
+            const result = await paymentApiRequest("vendor-external-orders", {
+              action: action,
+              order_id: button.dataset.orderId,
+              reason: reason
+            });
+            if (result.notification_status === "failed") {
+              J.toast("Payment confirmation was saved, but the vendor order email failed: " +
+                (result.notification_error || "Retry the email from this order."), true);
+            } else if (result.notification_status === "sent") {
+              J.toast(action === "retry_vendor_email" ? "Order email sent." : "Payment confirmation saved and order email sent.");
+            } else {
+              J.toast(action === "confirm_payment" ? "Your confirmation was saved. JOVAN does not independently verify vendor payments." : "Order payment status updated.");
+            }
+            renderVendorManagedOrders(user, root, customerView);
+          } catch (error) {
+            J.toast(error.message || "The payment order could not be updated.", true);
+            button.disabled = false;
+          }
+        });
+      });
+    }).catch(function (error) {
+      if (!section.isConnected) return;
+      section.innerHTML = '<h3>Vendor-managed payment orders</h3><p class="form-hint" role="alert">' +
+        J.escapeHtml(error.message || "Vendor-managed payment orders could not be loaded.") + '</p>';
     });
   }
   function renderVendorPanel(user, view, root) {
@@ -2525,66 +2683,8 @@
       }
       renderOnlinePaymentOrders(user, root, true);
     } else if (view === "payments") {
-      const selectedMethod = user.preferredPaymentMethod === "direct_transfer" ? "direct_transfer" : "paystack";
-      root.innerHTML = '<div class="panel-title-row"><div><span class="eyebrow">PAYMENT SETUP</span><h2>Choose how you pay</h2><p>Set a preference now. Payment options and any vendor instructions are only shown when you reach checkout.</p></div></div>' +
-        '<form id="customer-payment-preference-form" class="dashboard-form payment-preference-form">' +
-        '<fieldset class="payment-preference-options"><legend>Preferred payment method</legend>' +
-        '<label class="payment-preference-option' + (selectedMethod === "paystack" ? " is-selected" : "") + '"><input type="radio" name="preferredPaymentMethod" value="paystack"' + (selectedMethod === "paystack" ? " checked" : "") + '><span><strong>Paystack checkout <span class="status-chip completed">Recommended</span></strong><small>When you choose to pay, Paystack securely presents the available card, bank transfer, or USSD options. You do not need to link a Paystack account here. JOVAN never stores your card details.</small></span></label>' +
-        '<label class="payment-preference-option' + (selectedMethod === "direct_transfer" ? " is-selected" : "") + '"><input type="radio" name="preferredPaymentMethod" value="direct_transfer"' + (selectedMethod === "direct_transfer" ? " checked" : "") + '><span><strong>Arrange a direct transfer</strong><small>When you are ready to pay, contact the vendor to arrange a transfer. Do not enter bank details here. Direct transfers are handled outside JOVAN and are not verified, recorded as paid orders, or covered by JOVAN order support.</small></span></label>' +
-        '</fieldset><p class="form-hint">Your preference only sets the default choice in your cart; it does not start a payment or share your financial details.</p>' +
-        '<button class="button button-primary" type="submit">Save payment preference <span aria-hidden="true">↗</span></button><p id="customer-payment-preference-status" role="status" aria-live="polite"></p></form>';
-      root.querySelector("#customer-payment-preference-form").addEventListener("submit", async function (event) {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const submit = form.querySelector('button[type="submit"]');
-        const status = root.querySelector("#customer-payment-preference-status");
-        const method = String(new FormData(form).get("preferredPaymentMethod") || "");
-        if (method !== "paystack" && method !== "direct_transfer") {
-          status.textContent = "Choose a payment method before saving.";
-          status.setAttribute("aria-live", "assertive");
-          return;
-        }
-        submit.disabled = true;
-        status.textContent = "Saving your preference securely…";
-        try {
-          const supabase = await J.getSupabaseClient();
-          if (!supabase) throw new Error("Secure account settings are unavailable. Try again when JOVAN is online.");
-          const sessionResult = await supabase.auth.getSession();
-          if (sessionResult.error) throw sessionResult.error;
-          const authUser = sessionResult.data.session && sessionResult.data.session.user;
-          if (!authUser || authUser.id !== (user.authId || user.id)) {
-            throw new Error("Sign in to the account that owns this customer profile, then try again.");
-          }
-          const updateResult = await supabase.auth.updateUser({
-            data: { jovan_preferred_payment_method: method }
-          });
-          if (updateResult.error) throw updateResult.error;
-          const updatedProfile = Object.assign({}, user, { preferredPaymentMethod: method });
-          const profiles = J.read(K.users, []);
-          const updatedProfiles = Array.isArray(profiles)
-            ? profiles.map(function (profile) { return profile.id === user.id ? updatedProfile : profile; })
-            : [];
-          if (!updatedProfiles.some(function (profile) { return profile.id === user.id; })) updatedProfiles.push(updatedProfile);
-          if (!J.write(K.users, updatedProfiles) || !J.write(K.session, updatedProfile)) {
-            throw new Error("The preference was updated with your account, but this browser could not refresh its saved profile. Sign out and back in to sync it.");
-          }
-          await J.flush();
-          status.textContent = "Saved. Your cart will use " + (method === "paystack" ? "Paystack checkout." : "direct transfer as the default.");
-        } catch (error) {
-          console.error("Could not save customer payment preference:", error);
-          status.textContent = error.message || "Your payment preference could not be saved. Try again.";
-          status.setAttribute("aria-live", "assertive");
-        } finally {
-          submit.disabled = false;
-        }
-      });
-      root.querySelectorAll('input[name="preferredPaymentMethod"]').forEach(function (input) {
-        input.addEventListener("change", function () {
-          root.querySelectorAll(".payment-preference-option").forEach(function (option) {
-            option.classList.toggle("is-selected", option.contains(input) && input.checked);
-          });
-        });
-      });
+      root.innerHTML = '<div class="panel-title-row"><div><span class="eyebrow">PAYMENT INFORMATION</span><h2>How vendor payments work</h2><p>Each store chooses its own customer payment method. You do not need to add bank or Paystack details to your customer profile.</p></div></div>' +
+        '<section class="dashboard-subpanel"><h3>Payment options appear at checkout</h3><p>When you start an order, JOVAN creates a private order record and shows that vendor’s own Paystack payment link or bank transfer details. Payment instructions are not shown on public storefronts.</p><p class="form-hint">JOVAN does not process, hold, or independently verify vendor payments. Submit your payment reference so the vendor can review it. Check your own bank or Paystack account and contact the store if you need help.</p></section>';
     } else if (view === "profile") {
       root.innerHTML = '<div class="panel-title-row"><div><h2>Your profile</h2><p>Keep your contact and delivery preferences up to date.</p></div></div><form class="dashboard-form" id="profile-form"><div class="form-grid"><label>Full name<input name="name" required value="' + J.escapeHtml(user.name) + '"></label><label>Email<input name="email" type="email" required value="' + J.escapeHtml(user.email) + '"></label><label>Phone<input name="phone" required value="' + J.escapeHtml(user.phone) + '"></label><label>Delivery location / preferences<input name="delivery" value="' + J.escapeHtml(user.delivery || "") + '"></label></div><button class="button button-primary">Save profile <span>↗</span></button></form>';
       document.getElementById("profile-form").addEventListener("submit", async function (event) {

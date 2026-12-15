@@ -33,7 +33,7 @@
     <section class="cart-heading">
       <span class="eyebrow">YOUR JOVAN CART</span>
       <h1>Everything you found,<br><em>ready in one place.</em></h1>
-      <p>Review quantities and delivery details, then pay the vendor securely in Naira. Your listed product prices are the amount charged by JOVAN.</p>
+      <p>Review quantities and delivery details, then pay the vendor directly using the payment method they have chosen. JOVAN records your order but does not process or independently verify the payment.</p>
     </section>
     <section class="cart-top-checkout" aria-label="Checkout action">
       <div>
@@ -41,7 +41,7 @@
         <strong id="cart-top-total">₦0</strong>
         <small id="cart-top-vendor">Add a product to start checkout.</small>
       </div>
-      <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout" disabled>Pay securely with Paystack <span>↗</span></button>
+      <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout" disabled>Continue to vendor payment <span>↗</span></button>
     </section>
     <p id="paystack-availability" class="cart-payment-limit" role="status">Checking online payment availability…</p>
     <section id="cart-payment-result" class="cart-payment-result hidden" role="status"></section>
@@ -55,19 +55,16 @@
         <h2 id="cart-summary-title">Order summary</h2>
         <dl id="cart-summary" class="cart-summary"></dl>
         <label class="cart-field">Delivery address<textarea id="cart-delivery" rows="3" placeholder="Enter the address for this order"></textarea></label>
-        <fieldset class="cart-payment-methods" aria-describedby="cart-payment-choice-note">
-          <legend>Choose how you want to pay</legend>
-          <label><input type="radio" name="cart-payment-method" value="paystack" checked><span><strong>Paystack (recommended)</strong><small>Verified checkout with card, bank transfer, or USSD. JOVAN confirms payment before recording your order.</small></span></label>
-          <label><input type="radio" name="cart-payment-method" value="direct_transfer"><span><strong>Direct transfer with the vendor</strong><small>Arranged outside JOVAN. It is not recorded as a paid order or covered by JOVAN order support.</small></span></label>
-        </fieldset>
-        <p id="cart-payment-choice-note" class="cart-payment-limit" role="status">Paystack is safer for JOVAN orders because its payment status is verified before an order is recorded.</p>
-        <section class="cart-payment-guide" aria-labelledby="cart-payment-guide-title">
-          <h3 id="cart-payment-guide-title">Secure checkout, clear totals</h3>
-          <p>Paystack hosts the payment form for card, bank transfer, or USSD. JOVAN verifies payment on the server before creating a paid order and calculating the vendor commission. Buyers are not charged a JOVAN checkout surcharge. Delivery arrangements are confirmed with the vendor.</p>
-          <p class="cart-payment-limit">JOVAN is not a licensed escrow service. If online payments are enabled, funds may remain in JOVAN’s Paystack settlement balance until delivery confirmation or the stated release window; this is subject to provider approval and applicable law.</p>
+        <section class="cart-payment-methods" aria-labelledby="cart-payment-method-title">
+          <h3 id="cart-payment-method-title">Vendor payment method</h3>
+          <p id="cart-payment-choice-note" class="cart-payment-limit" role="status">Checking this vendor's customer payment setup…</p>
         </section>
-        <p class="cart-security-note">Your cart is saved to your account. Paystack handles payment credentials; JOVAN does not store card details. After Paystack verifies payment, we email the vendor your name, email, phone, order items, and delivery address so they can fulfill the order. Never share card details or one-time security codes.</p>
-        <p class="cart-payment-limit">JOVAN orders can only be placed through verified Paystack checkout. Direct payments to vendors outside JOVAN are not recorded or covered by JOVAN order and payout processes.</p>
+        <section class="cart-payment-guide" aria-labelledby="cart-payment-guide-title">
+          <h3 id="cart-payment-guide-title">Your order, directly with the vendor</h3>
+          <p>JOVAN creates a private order record and shows the vendor's own Paystack payment link or bank transfer details after you continue. Submit your payment reference so the vendor can review it.</p>
+          <p class="cart-payment-limit">JOVAN does not process, hold, or independently verify vendor payments. Only the vendor can confirm receipt; check your own bank or Paystack account and contact the store if you need help.</p>
+        </section>
+        <p class="cart-security-note">Your cart is saved to your account. Payment information is shown only in your private order flow and is not public on the storefront. JOVAN shares your order and delivery details with the store to help it fulfill your purchase. Never share passwords or one-time security codes.</p>
       </aside>
     </div>
   </main>

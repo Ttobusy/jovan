@@ -160,12 +160,16 @@
         </details>
         <details data-faq-item id="vendor-payout-account">
           <summary>Where do I add or update my vendor payout bank details?</summary>
-          <p>Sign in with your vendor account, open the dashboard menu, and choose <strong>Payment Methods</strong>. Under Verified payout account, choose your bank, enter the 10-digit account number, then select <strong>Verify &amp; save payout account</strong>. Paystack verifies the account name. After saving, the dashboard shows the bank, account name, and last four digits; your full account number is kept private. Do not enter JOVAN's OPay commission account here; it is not a vendor payout destination.</p>
+          <p>Sign in with your vendor account, open the dashboard menu, and choose <strong>Payment Methods</strong>. The verified payout account is a legacy JOVAN payout destination and is separate from the account you give customers for direct payment. Do not enter JOVAN's OPay commission account here.</p>
           <a href="dashboard.html">Open the vendor dashboard ↗</a>
         </details>
         <details data-faq-item>
-          <summary>Do I add payout details while signing up?</summary>
-          <p>No. Finish creating and confirming your vendor account first. Then sign in, open your dashboard, and use <strong>Payment Methods</strong> to add or update your verified payout bank account. JOVAN does not ask for your bank account number during vendor signup.</p>
+          <summary>How do I let customers pay me using my own account?</summary>
+          <p>Sign in, open <a href="dashboard.html">Dashboard → Payment Methods</a>, then under <strong>Customer payment method</strong> choose your own Paystack payment-page link or direct bank transfer and save it. Never enter or share your Paystack secret key. Your payment details are shown only to the customer who places an order, inside that customer's private payment page; they are not published on your storefront. JOVAN records order progress but does not process or independently verify payment.</p>
+        </details>
+        <details data-faq-item>
+          <summary>Do I add payment details while signing up?</summary>
+          <p>No. Create and confirm your vendor account first. Then open the vendor dashboard and choose <strong>Payment Methods</strong>. Save your customer Paystack link or bank transfer details there; any separate legacy verified payout destination is managed in its own section. JOVAN does not ask for customer payment details during signup.</p>
         </details>
         <details data-faq-item>
           <summary>Why does JOVAN ask Paystack to verify my payout account?</summary>
@@ -173,11 +177,11 @@
         </details>
         <details data-faq-item>
           <summary>How do vendor payouts work?</summary>
-          <p>Eligible vendor payouts follow the connected Paystack provider flow after order and fulfillment checks, and require a verified payout account. JOVAN does not act as a bank or wallet. Do not share full account credentials in support requests; contact support with an order reference if a verified payout needs review.</p>
+          <p>Legacy JOVAN-hosted Paystack orders may have a separate vendor payout flow after order and fulfillment checks. New vendor-managed payments go directly to the vendor's own Paystack or bank account and do not create a JOVAN payout. Check the receiving account directly and contact the store if you need help with a customer payment.</p>
         </details>
         <details data-faq-item>
-          <summary>Are direct payments to vendors verified by JOVAN?</summary>
-          <p>JOVAN checkout only supports verified Paystack payments, which may include a bank-transfer option hosted by Paystack. A separate payment sent directly to a vendor is outside JOVAN: it is not recorded, commission-calculated, or covered by JOVAN order and payout processes.</p>
+          <summary>Does JOVAN verify customer payments made to vendors?</summary>
+          <p>No. Vendors can accept payment through their own public Paystack payment-page link or direct bank transfer. Customers submit a payment reference and the vendor checks their own account before marking it received. JOVAN records that vendor confirmation but does not process, hold, or independently verify the payment. Do not send customer payments to JOVAN's commission account.</p>
         </details>
       </section>
 
@@ -185,11 +189,11 @@
         <h2>Orders &amp; payments</h2>
         <details data-faq-item>
           <summary>Where do I enter my own payment details as a customer?</summary>
-          <p>For a JOVAN order, choose Paystack at checkout and enter payment details only on Paystack's secure hosted payment page; JOVAN does not store your card details. Customer card details do not belong in the vendor dashboard. If you choose a direct transfer, arrange it with the vendor outside JOVAN; it is not verified or recorded as a paid JOVAN order.</p>
+          <p>You do not enter your bank, card, or Paystack details in your JOVAN profile. After you start checkout, JOVAN shows the vendor's own Paystack payment-page link or bank transfer details inside your private order page. Customer instructions are not shown on public storefronts.</p>
         </details>
         <details data-faq-item>
-          <summary>How do I choose my customer payment preference?</summary>
-          <p>Sign in to your customer account, open <a href="customer-dashboard.html">My account</a>, then choose <strong>Payment preferences</strong>. Select Paystack or direct transfer and save. This only sets your cart's default; you choose what to use at checkout. Paystack presents payment details on its hosted page. Direct transfers are arranged with the vendor and are not tracked or protected by JOVAN.</p>
+          <summary>How do I pay a vendor using my own account?</summary>
+          <p>Sign in, add products from one store to your cart, and continue to vendor payment. Follow that vendor's Paystack-link or bank-transfer instructions, then submit the payment reference on the order page. The vendor checks their own account and confirms or rejects the report. JOVAN records order progress but does not process or independently verify the payment.</p>
           <a href="customer-dashboard.html">Open My account ↗</a>
         </details>
         <details data-faq-item>
@@ -197,12 +201,12 @@
           <p>Customers can sign in and open <a href="customer-dashboard.html">My account → My orders</a> to review eligible JOVAN Paystack orders. Vendors can review eligible online orders in Dashboard → <strong>Orders</strong>. Keep your payment reference and contact the vendor using their storefront contact link for fulfillment or delivery updates.</p>
         </details>
         <details data-faq-item>
-          <summary>How can I tell whether my payment was successful?</summary>
-          <p>Wait for Paystack to return you to JOVAN and look for the order confirmation. You can also check My account → My orders after signing in. If the payment is still processing, do not pay again; keep your reference and contact Support.</p>
+          <summary>How can I tell whether my payment was received?</summary>
+          <p>Open the order page or sign in and check My account → My orders. A status of “payment reported” means the vendor has not reviewed your reference yet. “Vendor confirmed” means the vendor marked the funds received; JOVAN did not independently verify them. Keep your bank or Paystack receipt and contact the vendor if the status does not update.</p>
         </details>
         <details data-faq-item>
           <summary>How do I request help with a payment or refund?</summary>
-          <p>Keep your Paystack payment reference and email <a href="mailto:support@jovan.app?subject=JOVAN%20payment%20help">JOVAN Support</a>. Eligible refund requests need review and are not guaranteed. For a payment sent directly to a vendor outside JOVAN, contact the vendor; JOVAN cannot verify or manage it.</p>
+          <p>For a vendor payment, contact the store using its public contact details and keep your bank or Paystack reference. JOVAN does not process or verify these transfers and cannot issue a refund from the vendor's account. For historical JOVAN-hosted Paystack orders, keep the payment reference and email <a href="mailto:support@jovan.app?subject=JOVAN%20payment%20help">JOVAN Support</a>; refund requests require review.</p>
         </details>
         <details data-faq-item>
           <summary>Can vendors see a customer’s delivery address?</summary>

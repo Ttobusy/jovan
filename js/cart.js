@@ -6,13 +6,9 @@
   let storeMap = new Map();
   let unavailable = new Set();
   let checkoutBlocked = false;
-  let paystackAvailable = false;
+  let vendorCheckoutMethod = null;
+  let vendorCheckoutLookupError = "";
   let currentUser = null;
-
-  function selectedPaymentMethod() {
-    const selected = document.querySelector('input[name="cart-payment-method"]:checked');
-    return selected && selected.value === "direct_transfer" ? "direct_transfer" : "paystack";
-  }
 
   function totalFor(items) {
     return items.reduce(function (total, item) {
@@ -23,16 +19,17 @@
   function updateCheckoutButton() {
     const button = document.getElementById("cart-checkout");
     if (!button) return;
-    const directTransfer = selectedPaymentMethod() === "direct_transfer";
     const hasUsd = cart.some(function (item) { return String(item.currency || "NGN").toUpperCase() !== "NGN"; });
     const unavailableItems = cart.some(function (item) { return unavailable.has(item.storeId + ":" + item.productId); });
-    button.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked || (!directTransfer && !paystackAvailable);
-    button.textContent = directTransfer ? "Contact vendor about transfer ↗" : "Pay securely with Paystack ↗";
+    button.disabled = !cart.length || unavailableItems || hasUsd || checkoutBlocked || !vendorCheckoutMethod;
+    button.textContent = "Continue to vendor payment ↗";
     const paymentNote = document.getElementById("cart-payment-choice-note");
     if (paymentNote) {
-      paymentNote.textContent = directTransfer
-        ? "Direct transfer is arranged with the vendor outside JOVAN. JOVAN cannot verify it, create a paid order, or provide order support for it. Never send customer payments to JOVAN’s commission account."
-        : "Paystack is safer for JOVAN orders because its payment status is verified before an order is recorded. Paystack may offer card, bank transfer, or USSD.";
+      paymentNote.textContent = vendorCheckoutMethod
+        ? (vendorCheckoutMethod.method === "vendor_paystack_link"
+          ? "This vendor accepts payment through their own Paystack checkout. JOVAN records your order and the vendor confirms receipt; JOVAN does not process or independently verify this payment."
+          : "This vendor accepts direct bank transfer. Account details are shown only after you place the order. The vendor confirms receipt; JOVAN does not process or independently verify this payment.")
+        : vendorCheckoutLookupError || "This store has not set up customer payments yet. Contact the vendor before checkout.";
     }
     const topTotal = document.getElementById("cart-top-total");
     const topVendor = document.getElementById("cart-top-vendor");
@@ -124,6 +121,8 @@
   }
 
   async function loadCurrentStoreData() {
+    vendorCheckoutMethod = null;
+    vendorCheckoutLookupError = "";
     if (!cart.length) return;
     const supabase = await J.getSupabaseClient();
     if (!supabase) return;
@@ -168,21 +167,30 @@
       const stock = product.stock == null ? null : Number(product.stock);
       if (stock !== null && stock < item.quantity) unavailable.add(item.storeId + ":" + item.productId);
     });
+    const checkoutStoreId = cart[0] && cart[0].storeId;
+    if (checkoutStoreId) {
+      try {
+        const methodResponse = await fetch("/api/payments/vendor-checkout-methods?store_id=" + encodeURIComponent(checkoutStoreId), {
+          headers: { "Accept": "application/json" }
+        });
+        const methodResult = await methodResponse.json();
+        if (!methodResponse.ok) throw new Error(methodResult.error || "Vendor payment options could not be loaded.");
+        if (methodResult.configured && ["vendor_paystack_link", "bank_transfer"].includes(methodResult.method)) {
+          vendorCheckoutMethod = { method: methodResult.method };
+        } else {
+          vendorCheckoutLookupError = "This store has not set up customer payments yet. Contact the vendor before checkout.";
+        }
+      } catch (error) {
+        vendorCheckoutLookupError = "The vendor's payment option could not be confirmed. Refresh the cart and try again.";
+        console.error("Could not load vendor checkout method:", error.message);
+      }
+    }
     checkoutBlocked = false;
     J.setCart(cart, currentUser);
   }
 
   async function checkout() {
     const button = document.getElementById("cart-checkout");
-    if (selectedPaymentMethod() === "direct_transfer") {
-      const storeIds = Array.from(new Set(cart.map(function (item) { return item.storeId; })));
-      if (storeIds.length !== 1 || !storeIds[0]) {
-        J.toast("Keep direct-transfer inquiries to products from one store at a time.", true);
-        return;
-      }
-      location.assign("/stores/" + encodeURIComponent(storeIds[0]));
-      return;
-    }
     button.disabled = true;
     try {
       const address = String(document.getElementById("cart-delivery").value || "").trim();
@@ -196,13 +204,14 @@
       const storeIds = Array.from(new Set(cart.map(function (item) { return item.storeId; })));
       if (storeIds.length !== 1) throw new Error("Keep checkout to products from one store at a time.");
       if (window.JovanAnalytics) window.JovanAnalytics.track("checkout_started", { store_id: storeIds[0] });
-      const response = await fetch("/api/payments/initiate", {
+      const response = await fetch("/api/payments/vendor-external-orders", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": "Bearer " + session.access_token
         },
         body: JSON.stringify({
+          action: "create",
           store_id: storeIds[0],
           items: cart.map(function (item) {
             return { product_id: item.productId, quantity: Number(item.quantity) || 1 };
@@ -213,12 +222,10 @@
         })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Paystack checkout could not start.");
-      const checkoutUrl = new URL(result.authorization_url);
-      if (checkoutUrl.protocol !== "https:" || !/(^|\.)paystack\.com$/i.test(checkoutUrl.hostname)) {
-        throw new Error("The payment provider returned an unsafe checkout address.");
-      }
-      location.assign(checkoutUrl.href);
+      if (!response.ok) throw new Error(result.error || "The vendor payment order could not be created.");
+      if (!result.order || !result.order.id) throw new Error("The order was created but the payment page could not be opened. Check your customer dashboard.");
+      J.setCart([], currentUser);
+      location.assign("/vendor-payment.html?order_id=" + encodeURIComponent(result.order.id));
     } catch (error) {
       console.error("Could not complete JOVAN checkout:", error.message);
       J.toast(error.message || "Checkout could not be completed.", true);
@@ -227,22 +234,13 @@
     }
   }
 
-  async function checkPaystackAvailability() {
+  function showVendorCheckoutAvailability() {
     const status = document.getElementById("paystack-availability");
-    try {
-      const response = await fetch("/api/payments/availability", { headers: { "Accept": "application/json" } });
-      const result = await response.json();
-      paystackAvailable = response.ok && result.available === true;
-      if (status) {
-        status.textContent = paystackAvailable
-          ? "Paystack checkout is ready. Choose card, bank transfer, or USSD on the secure payment page."
-          : "JOVAN orders require verified Paystack checkout. Orders are paused until online payments are available.";
-      }
-    } catch (error) {
-      paystackAvailable = false;
-      if (status) status.textContent = "JOVAN orders require verified Paystack checkout. Online payment availability could not be confirmed; try again later.";
-      console.error("Could not check Paystack availability:", error.message);
-    }
+    if (status) status.textContent = vendorCheckoutMethod
+      ? (vendorCheckoutMethod.method === "vendor_paystack_link"
+        ? "This vendor's Paystack payment link will open after your order is created."
+        : "The vendor's bank account details will appear after your order is created.")
+      : vendorCheckoutLookupError || "Checking this vendor's customer payment setup…";
     updateCheckoutButton();
   }
 
@@ -254,12 +252,6 @@
         return;
       }
       cart = J.getCart(currentUser);
-      const savedPaymentMethod = currentUser.preferredPaymentMethod === "direct_transfer" ? "direct_transfer" : "paystack";
-      const savedPaymentOption = document.querySelector('input[name="cart-payment-method"][value="' + savedPaymentMethod + '"]');
-      if (savedPaymentOption) savedPaymentOption.checked = true;
-      document.querySelectorAll('input[name="cart-payment-method"]').forEach(function (input) {
-        input.addEventListener("change", updateCheckoutButton);
-      });
       const delivery = document.getElementById("cart-delivery");
       delivery.value = currentUser.delivery || "";
       try {
@@ -271,7 +263,7 @@
       }
       renderCart();
       document.getElementById("cart-checkout").addEventListener("click", checkout);
-      checkPaystackAvailability();
+      showVendorCheckoutAvailability();
     });
   });
 }());

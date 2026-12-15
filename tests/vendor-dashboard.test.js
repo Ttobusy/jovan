@@ -19,9 +19,12 @@ test("vendor payout details are collected in the authenticated Payment Methods d
   assert.match(dashboard, /id="vendor-payment-method-form"/);
   assert.match(dashboard, /fetch\("\.\.\/\.\.\/api\/payments\/payouts"/);
   assert.match(dashboard, /action: "save_account"/);
+  assert.match(dashboard, /vendor-checkout-method-form/);
+  assert.match(dashboard, /vendor-external-orders/);
+  assert.match(dashboard, /data-external-payment-action="confirm_payment"/);
   assert.match(dashboard, /data-tour-action="visit"/);
   assert.doesNotMatch(authPage, /name="(?:bank_code|account_number)"/);
-  assert.match(supportPage, /Do I add payout details while signing up\?[\s\S]*?No\./);
+  assert.match(supportPage, /Do I add payment details while signing up\?[\s\S]*?No\./);
 });
 
 test("new vendor signup directs to an interactive dashboard tutorial", function () {

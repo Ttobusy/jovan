@@ -9,7 +9,7 @@
       ? account.id.slice(0, -"-vendor".length)
       : account && account.id;
   const app = document.getElementById("app");
-  const data = { account: account, stores: [], orders: [], analytics: null, payments: null, paymentsLoading: false, errors: {} };
+  const data = { account: account, stores: [], orders: [], externalOrders: [], analytics: null, payments: null, paymentsLoading: false, checkoutMethod: null, checkoutMethodLoading: false, errors: {} };
   const editor = { storeFormOpen: false, storeId: "", productFormOpen: false, productId: "", promotionFormOpen: false };
   const dashboardTour = {
     index: 0,
@@ -19,8 +19,8 @@
       { title: "Your workspace, at a glance", body: "Overview brings together store status, confirmed orders, and the next actions for your business.", route: "overview", label: "Open Overview" },
       { title: "Find your way around", body: "Use the sliding menu to move between your storefront, products, orders, promotions, analytics, and account settings.", route: "overview", label: "Show Overview" },
       { title: "Build and manage your store", body: "My storefronts lets you create, edit, and publish store details. Products is where you manage your catalog and listings.", route: "stores", label: "Open My storefronts" },
-      { title: "Handle customer orders", body: "Orders shows JOVAN checkout activity and fulfillment details. Keep customer delivery information private and update an order when its status changes.", route: "commerce", label: "Open Orders" },
-      { title: "Set up vendor payouts", body: "Payment Methods is the only place in your dashboard to add or change a verified payout bank account. You do not need to enter bank details during signup.", route: "payments", label: "Open Payment Methods" },
+      { title: "Handle customer orders", body: "Orders shows vendor-managed payment reports and customer delivery details. Check your own Paystack or bank account before confirming a reported payment.", route: "commerce", label: "Open Orders" },
+            { title: "Set up customer payments", body: "Payment Methods lets you save your own Paystack payment link or bank account for customers. This is separate from any legacy vendor payout account.", route: "payments", label: "Open Payment Methods" },
       { title: "Grow, review, and get help", body: "Use AI Studio to draft or edit your storefront, Promotions to share updates, and Analytics to review confirmed activity. Contact Support whenever you need a hand.", route: "aistudio", label: "Open AI Studio" }
     ]
   };
@@ -86,7 +86,7 @@
         commerce: ["Orders", "creditCard", "Review paid orders and fulfillment"],
         stores: ["My storefronts", "storefront", "Create, edit and publish your stores"],
         pricing: ["Vendor pricing", "wallet", "Category fees and payout terms"],
-        payments: ["Payment Methods", "creditCard", "Add or update your verified payout bank account"],
+        payments: ["Payment Methods", "creditCard", "Set your customer payment option and payout account"],
         marketing: ["Promotions", "megaphone", "Manage your storefront presence"],
         analytics: ["Analytics", "chart", "Track confirmed sales and store activity"],
         aistudio: ["AI Studio", "sparkles", "Build and edit your storefront"],
@@ -221,14 +221,52 @@
       }).join("") + '</tbody></table></div>';
   }
 
+  function externalPaymentOrdersMarkup() {
+    if (data.errors.externalOrders) {
+      return '<p class="jovan-payout-error" role="alert">' + esc(data.errors.externalOrders) + ' <a href="../../support.html">Contact Support</a>.</p>';
+    }
+    if (!data.externalOrders.length) {
+      return emptyState("No vendor-managed payments yet", "Customer Paystack-link and direct-transfer orders will appear here. JOVAN does not process or independently verify those payments.");
+    }
+    return '<div class="jovan-external-order-list">' + data.externalOrders.map(function (order) {
+      const status = String(order.vendor_payment_status || "awaiting_payment").replace(/_/g, " ");
+      const itemNames = (order.items || []).map(function (item) {
+        return String(item.name || "Product") + " × " + Number(item.quantity || 0);
+      }).join(", ");
+      const actions = order.vendor_payment_status === "payment_reported"
+        ? '<button class="btn btn-primary btn-sm" type="button" data-external-payment-action="confirm_payment" data-order-id="' + esc(order.id) + '">Confirm payment received</button>' +
+          '<button class="btn btn-secondary btn-sm" type="button" data-external-payment-action="reject_payment" data-order-id="' + esc(order.id) + '">Could not confirm</button>'
+        : order.vendor_payment_status === "vendor_confirmed"
+          ? '<button class="btn btn-secondary btn-sm" type="button" data-external-payment-action="retry_vendor_email" data-order-id="' + esc(order.id) + '">Retry order email</button>'
+          : "";
+      const state = order.vendor_payment_status === "vendor_confirmed"
+        ? "You marked this customer-reported payment as received. JOVAN did not process or independently verify it."
+        : order.vendor_payment_status === "payment_reported"
+          ? "The customer submitted a payment reference. Check your own Paystack or bank account before confirming."
+          : order.vendor_payment_status === "vendor_rejected"
+            ? "You could not confirm the reported payment. The customer needs to contact your store."
+            : "Waiting for the customer to report payment.";
+      return '<article class="payment-order-card"><div><h3>' + esc(itemNames || order.reference) + '</h3><p>' +
+        esc(money(order.amount_kobo)) + ' · ' + esc(new Date(order.created_at || Date.now()).toLocaleDateString("en-NG")) + '</p></div>' +
+        '<div class="payment-order-meta"><span>' + esc(order.payment_method === "vendor_paystack_link" ? "Your Paystack link" : "Bank transfer") +
+        '</span><span>Status: ' + esc(status) + '</span></div><p>' + esc(state) + '</p>' +
+        '<p><strong>Customer:</strong> ' + esc(order.customer_name || "Customer") + ' · ' + esc(order.customer_email || "") +
+        (order.customer_phone ? ' · ' + esc(order.customer_phone) : "") + '<br><strong>Delivery:</strong> ' + esc(order.delivery_address || "Not provided") + '</p>' +
+        (order.customer_payment_reference ? '<p><strong>Customer payment reference:</strong> ' + esc(order.customer_payment_reference) + '</p>' : "") +
+        '<p class="panel-sub">Order ' + esc(order.reference) + '</p>' + (actions ? '<div class="jovan-order-actions">' + actions + '</div>' : "") +
+        '</article>';
+    }).join("") + '</div>';
+  }
+
   function commercePage() {
     return '<div class="page" id="page-commerce">' +
       pageHeaderMarkup({
         eyebrow: "Orders & payments",
         title: "Commerce, <em>clearly.</em>",
-        subtitle: "Review orders submitted through JOVAN. Payment status comes from the order service.",
+        subtitle: "Review customer order details and vendor-confirmed payments. Check your own account before marking a reported transfer as received.",
         actions: currentStoreLink()
-      }) + connectionNotice("orders") + panel("Online orders", "Latest orders for your vendor account", orderRows()) +
+      }) + connectionNotice("orders") + panel("Vendor-managed payments", "Customer payments go to your own Paystack account or bank account. JOVAN does not process or independently verify them.", externalPaymentOrdersMarkup()) +
+      panel("Historical JOVAN orders", "Legacy JOVAN-hosted Paystack orders", orderRows()) +
       '</div>';
   }
 
@@ -417,6 +455,45 @@
     });
     return window.JovanApi.readResponse(response, "Payment Methods");
   }
+  async function vendorCheckoutMethodRequest(method, body) {
+    const supabase = await site.getSupabaseClient();
+    if (!supabase) throw new Error("Secure customer payment settings are unavailable. Contact JOVAN Support.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const secureSession = sessionResult.data.session;
+    if (!secureSession || !secureSession.user || secureSession.user.id !== accountAuthId) {
+      throw new Error("Sign in to the vendor account that owns these customer payment settings.");
+    }
+    const response = await fetch("../../api/payments/vendor-checkout-methods", {
+      method: method,
+      headers: {
+        Authorization: "Bearer " + secureSession.access_token,
+        ...(body ? { "Content-Type": "application/json" } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    return window.JovanApi.readResponse(response, "Customer payment method");
+  }
+
+  async function vendorExternalOrderRequest(body) {
+    const supabase = await site.getSupabaseClient();
+    if (!supabase) throw new Error("Secure vendor order access is unavailable.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const secureSession = sessionResult.data.session;
+    if (!secureSession || !secureSession.user || secureSession.user.id !== accountAuthId) {
+      throw new Error("Sign in to the vendor account that owns these orders.");
+    }
+    const response = await fetch("../../api/payments/vendor-external-orders", {
+      method: body ? "POST" : "GET",
+      headers: {
+        Authorization: "Bearer " + secureSession.access_token,
+        ...(body ? { "Content-Type": "application/json" } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    return window.JovanApi.readResponse(response, "Vendor-managed orders");
+  }
 
   function paymentMethodsPage() {
     if (!data.payments && !data.paymentsLoading && !data.errors.payments) {
@@ -431,8 +508,20 @@
         if (window.location.hash.replace(/^#\/?/, "").split("?")[0] === "payments") render();
       });
     }
+    if (!data.checkoutMethod && !data.checkoutMethodLoading && !data.errors.checkoutMethod) {
+      data.checkoutMethodLoading = true;
+      vendorCheckoutMethodRequest("GET").then(function (result) {
+        data.checkoutMethod = result.method || {};
+      }).catch(function (error) {
+        data.errors.checkoutMethod = error.message || "Customer payment settings could not be loaded.";
+      }).finally(function () {
+        data.checkoutMethodLoading = false;
+        if (window.location.hash.replace(/^#\/?/, "").split("?")[0] === "payments") render();
+      });
+    }
 
     const paymentData = data.payments;
+    const checkoutMethod = data.checkoutMethod || {};
     const savedAccount = paymentData && paymentData.account;
     const bankOptions = paymentData && Array.isArray(paymentData.banks)
       ? paymentData.banks.map(function (bank) {
@@ -456,14 +545,28 @@
       : data.paymentsLoading
         ? '<p class="panel-sub" role="status" aria-live="polite">Loading your secure payout settings…</p>'
         : "";
+    const customerMethodForm = data.checkoutMethod
+      ? '<form id="vendor-checkout-method-form" class="jovan-payout-form"><label>How customers pay<select name="method"><option value="vendor_paystack_link"' +
+        (checkoutMethod.method === "vendor_paystack_link" || !checkoutMethod.method ? " selected" : "") + '>My Paystack payment link</option><option value="bank_transfer"' +
+        (checkoutMethod.method === "bank_transfer" ? " selected" : "") + '>Direct bank transfer</option></select></label>' +
+        '<div data-customer-method-fields="vendor_paystack_link"' + (checkoutMethod.method === "bank_transfer" ? ' hidden' : '') + '><label>Paystack payment-page URL<input name="paystack_url" type="url" maxlength="500"' + (checkoutMethod.method === "bank_transfer" ? '' : ' required') + ' value="' + esc(checkoutMethod.paystack_url || "") + '" placeholder="https://paystack.com/pay/…"></label></div>' +
+        '<div data-customer-method-fields="bank_transfer"' + (checkoutMethod.method === "bank_transfer" ? '' : ' hidden') + '><label>Bank name<input name="bank_name" maxlength="120"' + (checkoutMethod.method === "bank_transfer" ? ' required' : '') + ' value="' + esc(checkoutMethod.bank_name || "") + '"></label>' +
+        '<label>Account name<input name="account_name" maxlength="160"' + (checkoutMethod.method === "bank_transfer" ? ' required' : '') + ' value="' + esc(checkoutMethod.account_name || "") + '"></label>' +
+        '<label>10-digit account number<input name="account_number" inputmode="numeric" maxlength="10" pattern="[0-9]{10}"' + (checkoutMethod.method === "bank_transfer" ? ' required' : '') + ' value="' + esc(checkoutMethod.account_number || "") + '"></label></div>' +
+        '<p class="panel-sub">This is how customers pay you directly. JOVAN shows your details only inside a customer’s private order flow and does not process or independently verify payment.</p>' +
+        '<p id="vendor-checkout-method-status" role="status" aria-live="polite"></p><button class="btn btn-primary" type="submit">Save customer payment method ' + icon("arrowRight") + '</button></form>'
+      : data.checkoutMethodLoading
+        ? '<p class="panel-sub" role="status" aria-live="polite">Loading customer payment settings…</p>'
+        : '<p class="jovan-payout-error" role="alert">' + esc(data.errors.checkoutMethod || "Customer payment settings are unavailable.") + '</p>';
 
     return '<div class="page" id="page-payments">' +
       pageHeaderMarkup({
         eyebrow: "Private vendor payout settings",
         title: "Payment <em>Methods.</em>",
-        subtitle: "Add or update the verified bank account used for eligible vendor payouts. These details belong in your dashboard—not during signup."
+        subtitle: "Set the Paystack link or bank account customers use to pay you. This is separate from any legacy JOVAN payout account."
       }) + error +
       panel("Verified payout account", "Only your verified vendor account can manage this private payout destination.", savedSummary + form) +
+      panel("Customer payment method", "Choose how customers pay you. This is separate from the bank account used for any eligible JOVAN payouts.", customerMethodForm) +
       panel("Keep your payment details safe", "A few important things to know",
         '<ul class="jovan-payout-guidance"><li>Enter your payout bank details only on this Payment Methods page after signing in.</li>' +
         '<li>JOVAN checkout uses Paystack’s hosted payment page; customers do not add card details here.</li>' +
@@ -1290,6 +1393,9 @@
       }),
       fetch("../../api/payments/orders", { headers: headers }).then(function (response) {
         return window.JovanApi.readResponse(response, "Vendor orders");
+      }),
+      fetch("../../api/payments/vendor-external-orders", { headers: headers }).then(function (response) {
+        return window.JovanApi.readResponse(response, "Vendor-managed orders");
       })
     ]);
     if (requests[0].status === "fulfilled") data.analytics = requests[0].value;
@@ -1299,8 +1405,13 @@
     }
     if (requests[1].status === "fulfilled") data.orders = Array.isArray(requests[1].value.orders) ? requests[1].value.orders : [];
     else {
-      data.errors.orders = requests[1].reason.message || "Orders are not available right now.";
+      data.errors.orders = requests[1].reason.message || "Historical JOVAN orders are not available right now.";
       console.error("Could not load vendor orders:", requests[1].reason);
+    }
+    if (requests[2].status === "fulfilled") data.externalOrders = Array.isArray(requests[2].value.orders) ? requests[2].value.orders : [];
+    else {
+      data.errors.externalOrders = requests[2].reason.message || "Vendor-managed orders are not available right now.";
+      console.error("Could not load vendor-managed orders:", requests[2].reason);
     }
 
     appState.catalog = data.stores.reduce(function (all, store) {
@@ -1311,6 +1422,47 @@
   };
 
   document.addEventListener("click", function (event) {
+    const externalPaymentAction = event.target instanceof Element ? event.target.closest("[data-external-payment-action]") : null;
+    if (externalPaymentAction) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const action = externalPaymentAction.dataset.externalPaymentAction;
+      if (action === "confirm_payment" && !window.confirm("Confirm only after checking that the full amount is in your own Paystack or bank account. JOVAN does not verify external payments. Continue?")) return;
+      let reason = "";
+      if (action === "reject_payment") {
+        reason = String(window.prompt("Explain what did not match (at least 5 characters).") || "").trim();
+        if (reason.length < 5) return;
+      }
+      externalPaymentAction.disabled = true;
+      vendorExternalOrderRequest({
+        action: action,
+        order_id: externalPaymentAction.dataset.orderId,
+        reason: reason
+      }).then(function (result) {
+        if (result.notification_status === "failed") {
+          site.toast("Payment confirmation was saved, but the vendor order email failed. Retry it from this order.", true);
+        } else if (result.notification_status === "sent") {
+          site.toast(action === "retry_vendor_email" ? "Order email sent." : "Payment confirmation saved and order email sent.");
+        } else {
+          site.toast(action === "confirm_payment" ? "Vendor confirmation saved. JOVAN did not independently verify the payment." : "Payment order updated.");
+        }
+        if (Array.isArray(data.externalOrders)) {
+          const order = data.externalOrders.find(function (item) { return item.id === externalPaymentAction.dataset.orderId; });
+          if (order) {
+            if (action === "confirm_payment") order.vendor_payment_status = "vendor_confirmed";
+            if (action === "reject_payment") {
+              order.vendor_payment_status = "vendor_rejected";
+              order.vendor_payment_rejection_reason = reason;
+            }
+          }
+        }
+        render();
+      }).catch(function (error) {
+        site.toast(error.message || "The order payment could not be updated.", true);
+        externalPaymentAction.disabled = false;
+      });
+      return;
+    }
     const vendorAction = event.target instanceof Element ? event.target.closest("[data-vendor-action]") : null;
     if (vendorAction) {
       event.preventDefault();
@@ -1344,9 +1496,57 @@
     navigate("account");
   }, true);
 
+  document.addEventListener("change", function (event) {
+    const select = event.target instanceof HTMLSelectElement && event.target.closest("#vendor-checkout-method-form")
+      ? event.target
+      : null;
+    if (!select || select.name !== "method") return;
+    const form = select.form;
+    form.querySelectorAll("[data-customer-method-fields]").forEach(function (group) {
+      const active = group.dataset.customerMethodFields === select.value;
+      group.hidden = !active;
+      group.querySelectorAll("input").forEach(function (input) { input.required = active; });
+    });
+  });
+
   document.addEventListener("submit", function (event) {
     const form = event.target instanceof HTMLFormElement ? event.target : null;
     if (!form) return;
+    if (form.id === "vendor-checkout-method-form") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!form.reportValidity()) return;
+      const submit = form.querySelector('button[type="submit"]');
+      const status = form.querySelector("#vendor-checkout-method-status");
+      if (submit) {
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+      }
+      if (status) status.textContent = "Saving your customer payment method…";
+      const formData = new FormData(form);
+      const method = String(formData.get("method") || "");
+      const body = method === "vendor_paystack_link"
+        ? { method: method, paystack_url: String(formData.get("paystack_url") || "").trim() }
+        : {
+          method: method,
+          bank_name: String(formData.get("bank_name") || "").trim(),
+          account_name: String(formData.get("account_name") || "").trim(),
+          account_number: String(formData.get("account_number") || "").replace(/\s/g, "")
+        };
+      vendorCheckoutMethodRequest("POST", body).then(function (result) {
+        data.checkoutMethod = result.method;
+        showToast("Customer payment method saved", "Customers will see these instructions in their private order flow.");
+        render();
+      }).catch(function (error) {
+        console.error("Could not save vendor customer payment settings:", error);
+        if (status) status.textContent = error.message || "Customer payment settings could not be saved.";
+        if (submit) {
+          submit.disabled = false;
+          submit.removeAttribute("aria-busy");
+        }
+      });
+      return;
+    }
     if (form.id === "vendor-payment-method-form") {
       event.preventDefault();
       event.stopImmediatePropagation();

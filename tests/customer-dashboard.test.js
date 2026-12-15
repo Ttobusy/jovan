@@ -9,7 +9,7 @@ function read(file) {
   return fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 }
 
-test("customer dashboard exposes and securely saves payment preferences", function () {
+test("customer dashboard explains vendor-managed payment information", function () {
   const page = read("customer-dashboard.html");
   const store = read("js/store.js");
   const app = read("js/app.js");
@@ -17,10 +17,10 @@ test("customer dashboard exposes and securely saves payment preferences", functi
 
   assert.match(page, /id="dashboard-tabs"/);
   assert.match(page, /id="dashboard-content"/);
-  assert.match(store, /\["payments", "Payment preferences", "Choose how to pay at checkout"\]/);
-  assert.match(store, /auth\.updateUser\(\{\s*data:\s*\{\s*jovan_preferred_payment_method:\s*method/);
-  assert.match(store, /Do not enter bank details here/);
-  assert.match(store, /not verified, recorded as paid orders, or covered by JOVAN order support/);
+  assert.match(store, /\["payments", "Payment information", "How vendor payments work"\]/);
+  assert.doesNotMatch(store, /jovan_preferred_payment_method/);
+  assert.match(store, /Payment instructions are not shown on public storefronts/);
+  assert.match(store, /JOVAN does not process, hold, or independently verify/);
   assert.match(app, /user\.role === "customer" \? "customer-dashboard\.html"/);
   assert.match(auth, /"customer-dashboard\.html"\]/);
 });

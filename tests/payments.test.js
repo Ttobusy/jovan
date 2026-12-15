@@ -13,6 +13,7 @@ const {
 const { claimEvent } = require("../api/payments/webhook");
 const { createAdminClient } = require("../lib/payments");
 const { buildVendorOrderEmail } = require("../lib/api/payments/vendor-order-email");
+const { externalOrderView } = require("../lib/api/payments/vendor-external-orders");
 
 test("explains which server settings are missing for Supabase admin operations", function () {
   const previousUrl = process.env.SUPABASE_URL;
@@ -62,7 +63,7 @@ test("allows only HTTPS checkout URLs on Paystack domains", function () {
   assert.equal(safePaystackCheckoutUrl("javascript:alert(1)"), false);
 });
 
-test("retires unverified direct-transfer checkout and confirmation paths", function () {
+test("routes customer payments through private vendor-managed orders", function () {
   function read(relativePath) {
     return fs.readFileSync(path.join(__dirname, "..", relativePath), "utf8");
   }
@@ -73,17 +74,30 @@ test("retires unverified direct-transfer checkout and confirmation paths", funct
   const transferJs = read("js/transfer.js");
   const verificationJs = read("js/verification.js");
   const legacyCheckoutFunction = read("supabase/functions/jovan-checkout-payment/index.ts");
+  const vendorPaymentPage = read("vendor-payment.html");
+  const vendorPaymentScript = read("js/vendor-payment.js");
+  const externalOrders = read("lib/api/payments/vendor-external-orders.js");
+  const sql = read("SUPABASE_PAYMENTS.sql");
 
-  assert.doesNotMatch(cartHtml, /cart-manual-transfer/);
-  assert.doesNotMatch(cartJs, /createBankTransferOrders|checkoutByManualTransfer|insertSupabaseOrders/);
-  assert.doesNotMatch(storeJs, /storePaymentDetails|Awaiting bank transfer/);
+  assert.doesNotMatch(cartHtml, /cart-manual-transfer|name="cart-payment-method"/);
+  assert.match(cartJs, /api\/payments\/vendor-external-orders/);
+  assert.match(cartJs, /vendor-payment\.html\?order_id=/);
+  assert.doesNotMatch(cartJs, /api\/payments\/initiate/);
+  assert.match(vendorPaymentPage, /PRIVATE ORDER PAYMENT/);
+  assert.match(vendorPaymentScript, /report_payment/);
+  assert.match(vendorPaymentScript, /Thank you for shopping at/);
+  assert.match(vendorPaymentScript, /vendor-payment-share/);
+  assert.match(externalOrders, /authenticatedUser\(req, \["customer", "vendor"\]\)/);
+  assert.match(externalOrders, /p_vendor_id: user\.id/);
+  assert.match(sql, /jovan_confirm_vendor_external_payment/);
+  assert.match(sql, /jovan_vendor_checkout_methods/);
   assert.doesNotMatch(transferJs, /vendorAccountNumber|copy-all-transfer/);
   assert.doesNotMatch(verificationJs, /verificationDetails|transferReference/);
   assert.match(legacyCheckoutFunction, /status:\s*410/);
   assert.doesNotMatch(legacyCheckoutFunction, /jovan_store_payment_details/);
 });
 
-test("saves customer payment preferences and keeps vendor transfers outside verified checkout", function () {
+test("separates vendor customer-payment details from verified payout accounts", function () {
   function read(relativePath) {
     return fs.readFileSync(path.join(__dirname, "..", relativePath), "utf8");
   }
@@ -93,17 +107,19 @@ test("saves customer payment preferences and keeps vendor transfers outside veri
   const cartHtml = read("cart.html");
   const cartJs = read("js/cart.js");
   const vendorDashboard = read("js/store.js");
+  const vendorWorkspace = read("JOVAN/vendor/jovan-integration.js");
+  const authRedirects = read("js/auth.js");
 
-  assert.match(authHtml, /name="preferredPaymentMethod" value="paystack" checked/);
-  assert.match(authHtml, /name="preferredPaymentMethod" value="direct_transfer"/);
-  assert.match(authJs, /jovan_preferred_payment_method:\s*role === "customer"\s*\?\s*preferredPaymentMethod/);
-  assert.match(authJs, /preferredPaymentMethod:\s*role === "customer"/);
+  assert.doesNotMatch(authHtml, /preferredPaymentMethod/);
+  assert.doesNotMatch(authJs, /jovan_preferred_payment_method/);
   assert.match(authJs, /over_email_send_rate_limit/);
   assert.match(authJs, /Please stop retrying and try again after the quota resets/);
-  assert.match(cartHtml, /name="cart-payment-method"/);
-  assert.match(cartJs, /currentUser\.preferredPaymentMethod/);
-  assert.match(cartJs, /location\.assign\("\/stores\/" \+ encodeURIComponent\(storeIds\[0\]\)\)/);
-  assert.doesNotMatch(cartJs, /api\/payments\/direct-transfer/);
+  assert.doesNotMatch(cartHtml, /name="cart-payment-method"/);
+  assert.match(cartJs, /vendorCheckoutMethod\.method/);
+  assert.match(vendorWorkspace, /vendor-checkout-method-form/);
+  assert.match(vendorDashboard, /vendor-checkout-method-form/);
+  assert.match(vendorDashboard, /data-vendor-managed-orders/);
+  assert.match(authRedirects, /"vendor-payment\.html"/);
   assert.match(vendorDashboard, /OPay[\s\S]*8144438584/);
   assert.match(vendorDashboard, /Do not transfer that commission again/);
 });
@@ -153,4 +169,19 @@ test("renders vendor order notifications with escaped customer and product detai
   assert.match(message.html, /Customer &lt;One&gt;/);
   assert.match(message.text, /buyer@example\.test/);
   assert.match(message.html, /Payment has been confirmed by Paystack/);
+
+  const vendorConfirmed = buildVendorOrderEmail({
+    payment_method: "bank_transfer",
+    vendor_payment_status: "vendor_confirmed",
+    items: [{ name: "Product", quantity: 1, line_total_kobo: 250000 }],
+    customer_name: "Customer",
+    customer_email: "buyer@example.test",
+    amount_kobo: 250000,
+    currency: "NGN",
+    reference: "jve_example",
+  }, "JOVAN store", "https://jovan.app/stores/example");
+  assert.match(vendorConfirmed.subject, /^New vendor-confirmed order/);
+  assert.match(vendorConfirmed.text, /vendor marked this customer-reported payment as received/i);
+  assert.match(vendorConfirmed.text, /JOVAN did not process or independently verify it/i);
+  assert.doesNotMatch(vendorConfirmed.text, /Payment confirmed by Paystack/);
 });
