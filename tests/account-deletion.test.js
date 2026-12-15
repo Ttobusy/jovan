@@ -9,6 +9,7 @@ const {
   dashboardPinMetadata,
   customerPaymentMethodView,
   setCustomerPaymentMethod,
+  retireVendorStore,
 } = require("../api/account/delete");
 
 function queryResult(data) {
@@ -61,6 +62,54 @@ test("dashboard PIN is salted and never matches plaintext input", function () {
   }), { pin_salt: record.pin_salt, pin_hash: record.pin_hash });
 });
 
+test("store retirement uses the service-role client without an RPC dependency", async function () {
+  const calls = [];
+  const admin = {
+    from: function (table) {
+      calls.push(table);
+      return {
+        select: function () { return this; },
+        eq: function () { return this; },
+        neq: function () { return this; },
+        is: function () { return this; },
+        or: function () { return this; },
+        not: function () { return this; },
+        in: function () { return this; },
+        limit: async function () { return { data: [], error: null }; },
+        maybeSingle: async function () {
+          return { data: { store_id: "store-1", owner_id: "vendor-1", deleted_at: null }, error: null };
+        },
+        update: function () {
+          return {
+            eq: function () { return this; },
+            is: function () { return this; },
+            select: function () { return this; },
+            then: function (resolve) { return Promise.resolve(resolve({ data: [{ store_id: "store-1" }], error: null })); },
+          };
+        },
+        delete: function () {
+          return {
+            eq: function () { return this; },
+            then: function (resolve) { return Promise.resolve(resolve({ data: null, error: null })); },
+          };
+        },
+      };
+    },
+    storage: {
+      from: function () {
+        return {
+          list: async function () { return { data: [], error: null }; },
+        };
+      },
+    },
+  };
+
+  const result = await retireVendorStore(admin, "vendor-1", "store-1");
+  assert.deepEqual(result, { store_id: "store-1", already_retired: false });
+  assert.equal(calls.includes("jovan_public_stores"), true);
+  assert.equal(calls.includes("jovan_store_payment_details"), true);
+});
+
 test("customer payment account details are validated and returned without extra fields", async function () {
   let saved;
   const admin = {
@@ -83,16 +132,6 @@ test("customer payment account details are validated and returned without extra 
     account_number: "1234567890",
   });
 
-  test("store retirement uses the service-role database function", function () {
-    const fs = require("node:fs");
-    const path = require("node:path");
-    const api = fs.readFileSync(path.join(__dirname, "..", "api", "account", "delete.js"), "utf8");
-    const sql = fs.readFileSync(path.join(__dirname, "..", "SUPABASE_STORE_DELETE.sql"), "utf8");
-
-    assert.match(api, /rpc\("jovan_retire_vendor_store"/);
-    assert.match(sql, /create or replace function public\.jovan_retire_vendor_store/);
-    assert.match(sql, /grant execute on function public\.jovan_retire_vendor_store\(text, uuid\) to service_role/);
-  });
   assert.equal(saved.customer_id, "customer-1");
   assert.equal(result.account_number, "1234567890");
   assert.equal(result.paystack_url, "");

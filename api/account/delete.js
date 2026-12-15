@@ -230,13 +230,19 @@ async function retireVendorStore(admin, vendorId, storeId) {
     throw Object.assign(new Error("Resolve this storefront's pending payments, payouts, or disputes before deleting it."), { status: 409 });
   }
 
-  const retired = await admin.rpc("jovan_retire_vendor_store", {
-    p_store_id: storeId,
-    p_vendor_id: vendorId,
-  });
-  if (retired.error || !retired.data) {
+  const retired = await admin.from("jovan_public_stores")
+    .update({ deleted_at: new Date().toISOString(), store_data: {} })
+    .eq("store_id", storeId).eq("owner_id", vendorId).is("deleted_at", null)
+    .select("store_id");
+  if (retired.error || !(retired.data || []).some(function (row) { return row.store_id === storeId; })) {
     const message = retired.error && retired.error.message || "Could not retire this storefront.";
-    throw Object.assign(new Error(message), { status: retired.error && retired.error.code === "PGRST202" ? 503 : 409 });
+    throw Object.assign(new Error(message), { status: 503 });
+  }
+
+  const paymentDetails = await admin.from("jovan_store_payment_details")
+    .delete().eq("store_id", storeId).eq("owner_id", vendorId);
+  if (paymentDetails.error) {
+    console.error("Could not remove retired storefront payment details:", paymentDetails.error.message);
   }
 
   for (const bucket of STORAGE_BUCKETS) {
@@ -251,8 +257,8 @@ async function retireVendorStore(admin, vendorId, storeId) {
     }
   }
   return {
-    store_id: String(retired.data.store_id || storeId),
-    already_retired: Boolean(retired.data.already_retired),
+    store_id: storeId,
+    already_retired: false,
   };
 }
 
