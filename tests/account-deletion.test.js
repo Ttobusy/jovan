@@ -82,6 +82,17 @@ test("customer payment account details are validated and returned without extra 
     account_name: "Example Customer",
     account_number: "1234567890",
   });
+
+  test("store retirement uses the service-role database function", function () {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const api = fs.readFileSync(path.join(__dirname, "..", "api", "account", "delete.js"), "utf8");
+    const sql = fs.readFileSync(path.join(__dirname, "..", "SUPABASE_STORE_DELETE.sql"), "utf8");
+
+    assert.match(api, /rpc\("jovan_retire_vendor_store"/);
+    assert.match(sql, /create or replace function public\.jovan_retire_vendor_store/);
+    assert.match(sql, /grant execute on function public\.jovan_retire_vendor_store\(text, uuid\) to service_role/);
+  });
   assert.equal(saved.customer_id, "customer-1");
   assert.equal(result.account_number, "1234567890");
   assert.equal(result.paystack_url, "");
