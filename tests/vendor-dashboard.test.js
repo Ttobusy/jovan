@@ -9,22 +9,28 @@ function read(file) {
   return fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 }
 
-test("vendor payout details are collected in the authenticated Payment Methods dashboard", function () {
+test("vendor customer payment details and dashboard PIN are collected securely", function () {
   const dashboard = read("JOVAN/vendor/jovan-integration.js");
   const authPage = read("auth.html");
   const supportPage = read("support.html");
 
   assert.match(dashboard, /label: "Payment Methods"/);
   assert.match(dashboard, /if \(route === "payments"\) return paymentMethodsPage\(\)/);
-  assert.match(dashboard, /id="vendor-payment-method-form"/);
-  assert.match(dashboard, /fetch\("\.\.\/\.\.\/api\/payments\/payouts"/);
-  assert.match(dashboard, /action: "save_account"/);
-  assert.match(dashboard, /vendor-checkout-method-form/);
+  assert.match(dashboard, /Customer payment method[\s\S]*vendor-checkout-method-form/);
   assert.match(dashboard, /vendor-external-orders/);
   assert.match(dashboard, /data-external-payment-action="confirm_payment"/);
   assert.match(dashboard, /data-tour-action="visit"/);
+  assert.match(dashboard, /vendor-dashboard-pin-form/);
+  assert.match(dashboard, /set_dashboard_pin/);
+  assert.match(dashboard, /verify_dashboard_pin/);
+  assert.match(dashboard, /JOVAN_VENDOR_RENDER_GATE/);
+  assert.match(dashboard, /function chartMarkup\(metrics\)/);
+  assert.match(dashboard, /metrics\.sales_by_day/);
+  assert.match(dashboard, /statsMarkup\(metrics\)/);
+  assert.match(dashboard, /data-route="commerce"/);
+  assert.match(dashboard, /data-route="products"/);
   assert.doesNotMatch(dashboard, /Online payments are not enabled/);
-  assert.match(read("JOVAN/vendor/index.html"), /jovan-integration\.js\?v=28251b0/);
+  assert.match(read("JOVAN/vendor/index.html"), /jovan-integration\.js\?v=dashboard-pin-20261215/);
   assert.doesNotMatch(authPage, /name="(?:bank_code|account_number)"/);
   assert.match(supportPage, /Do I add payment details while signing up\?[\s\S]*?No\./);
 });

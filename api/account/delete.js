@@ -1,5 +1,6 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const {
   authenticatedUser,
   createAdminClient,
@@ -11,6 +12,116 @@ const {
 
 const STORAGE_BUCKETS = ["jovan-store-images", "jovan-verification-documents"];
 const MAX_STORAGE_OBJECTS = 10000;
+
+function pinHash(pin, salt) {
+  return crypto.scryptSync(pin, salt, 64).toString("hex");
+}
+
+function createPinRecord(pin) {
+  if (!/^\d{4}$/.test(String(pin || ""))) {
+    throw Object.assign(new Error("Enter a 4-digit dashboard PIN."), { status: 400 });
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  return { pin_salt: salt, pin_hash: pinHash(String(pin), salt) };
+}
+
+function pinMatches(pin, record) {
+  if (!record || !record.pin_salt || !record.pin_hash || !/^\d{4}$/.test(String(pin || ""))) return false;
+  const expected = Buffer.from(record.pin_hash, "hex");
+  const actual = Buffer.from(pinHash(String(pin), record.pin_salt), "hex");
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+async function vendorPinStatus(admin, vendorId) {
+  const result = await admin.from("jovan_vendor_dashboard_pins")
+    .select("vendor_id").eq("vendor_id", vendorId).maybeSingle();
+  if (result.error) throw Object.assign(new Error("Could not check your dashboard PIN."), { status: 503 });
+  return Boolean(result.data);
+}
+
+async function setVendorPin(admin, vendorId, pin) {
+  const record = createPinRecord(pin);
+  const result = await admin.from("jovan_vendor_dashboard_pins")
+    .upsert(Object.assign({ vendor_id: vendorId, updated_at: new Date().toISOString() }, record), {
+      onConflict: "vendor_id",
+    }).select("vendor_id").single();
+  if (result.error) throw Object.assign(new Error("Could not save your dashboard PIN."), { status: 503 });
+  return true;
+}
+
+async function verifyVendorPin(admin, vendorId, pin) {
+  const result = await admin.from("jovan_vendor_dashboard_pins")
+    .select("pin_salt,pin_hash").eq("vendor_id", vendorId).maybeSingle();
+  if (result.error) throw Object.assign(new Error("Could not verify your dashboard PIN."), { status: 503 });
+  return pinMatches(pin, result.data);
+}
+
+function customerPaymentMethodView(row) {
+  if (!row) return null;
+  return {
+    method: row.method,
+    paystack_url: row.paystack_url || "",
+    bank_name: row.bank_name || "",
+    account_name: row.account_name || "",
+    account_number: row.account_number || "",
+    updated_at: row.updated_at,
+  };
+}
+
+async function getCustomerPaymentMethod(admin, customerId) {
+  const result = await admin.from("jovan_customer_payment_methods")
+    .select("method,paystack_url,bank_name,account_name,account_number,updated_at")
+    .eq("customer_id", customerId).maybeSingle();
+  if (result.error) throw Object.assign(new Error("Could not load your saved payment method."), { status: 503 });
+  return customerPaymentMethodView(result.data);
+}
+
+async function setCustomerPaymentMethod(admin, customerId, input) {
+  const method = typeof input.method === "string" ? input.method : "";
+  let record;
+  if (method === "paystack") {
+    const paystackUrl = typeof input.paystack_url === "string" ? input.paystack_url.trim() : "";
+    let parsed;
+    try { parsed = new URL(paystackUrl); } catch (_) { parsed = null; }
+    if (!parsed || parsed.protocol !== "https:" || !/(^|\.)paystack\.com$/i.test(parsed.hostname) || paystackUrl.length > 500) {
+      throw Object.assign(new Error("Enter a public HTTPS Paystack payment-page URL."), { status: 400 });
+    }
+    record = {
+      customer_id: customerId,
+      method: method,
+      paystack_url: paystackUrl,
+      bank_name: null,
+      account_name: null,
+      account_number: null,
+      updated_at: new Date().toISOString(),
+    };
+  } else if (method === "direct_transfer") {
+    const bankName = typeof input.bank_name === "string" ? input.bank_name.trim() : "";
+    const accountName = typeof input.account_name === "string" ? input.account_name.trim() : "";
+    const accountNumber = typeof input.account_number === "string" ? input.account_number.replace(/\s/g, "") : "";
+    if (bankName.length < 2 || bankName.length > 120 ||
+        accountName.length < 2 || accountName.length > 160 ||
+        !/^\d{10}$/.test(accountNumber)) {
+      throw Object.assign(new Error("Enter your bank name, account name, and 10-digit account number."), { status: 400 });
+    }
+    record = {
+      customer_id: customerId,
+      method: method,
+      paystack_url: null,
+      bank_name: bankName,
+      account_name: accountName,
+      account_number: accountNumber,
+      updated_at: new Date().toISOString(),
+    };
+  } else {
+    throw Object.assign(new Error("Choose a Paystack account or direct transfer account."), { status: 400 });
+  }
+  const result = await admin.from("jovan_customer_payment_methods")
+    .upsert(record, { onConflict: "customer_id" })
+    .select("method,paystack_url,bank_name,account_name,account_number,updated_at").single();
+  if (result.error) throw Object.assign(new Error("Could not save your payment method."), { status: 503 });
+  return customerPaymentMethodView(result.data);
+}
 
 async function verifyPassword(user, password) {
   const url = process.env.SUPABASE_URL;
@@ -47,25 +158,30 @@ async function verifyPassword(user, password) {
 }
 
 async function findOutstandingVendorOrders(admin, vendorId) {
-  const [unsettled, disputes, unpaidPayouts] = await Promise.all([
+  const [legacyUnsettled, externalUnsettled, disputes, unpaidPayouts] = await Promise.all([
     admin.from("jovan_payment_orders")
-      .select("id,payment_method,vendor_payment_status")
+      .select("id")
       .eq("vendor_id", vendorId)
-      .in("payment_status", ["pending", "refund_pending"]).limit(100),
+      .eq("payment_method", "jovan_paystack")
+      .in("payment_status", ["pending", "refund_pending"]).limit(1),
+    admin.from("jovan_payment_orders")
+      .select("id")
+      .eq("vendor_id", vendorId)
+      .neq("payment_method", "jovan_paystack")
+      .in("payment_status", ["pending", "refund_pending"])
+      .not("vendor_payment_status", "in", "(vendor_confirmed,vendor_rejected)").limit(1),
     admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
-      .eq("dispute_status", "open").limit(1),
+      .eq("payment_method", "jovan_paystack").eq("dispute_status", "open").limit(1),
     admin.from("jovan_payment_orders").select("id").eq("vendor_id", vendorId)
+      .eq("payment_method", "jovan_paystack")
       .eq("payment_status", "paid").in("payout_status", ["pending", "processing", "failed"]).limit(1),
   ]);
-  const failed = [unsettled, disputes, unpaidPayouts].find(function (result) { return result.error; });
+  const failed = [legacyUnsettled, externalUnsettled, disputes, unpaidPayouts].find(function (result) { return result.error; });
   if (failed) {
     throw Object.assign(new Error("Could not check your outstanding orders. Your account was not deleted."), { status: 503 });
   }
-  const unresolvedExternal = (unsettled.data || []).some(function (order) {
-    return order.payment_method === "jovan_paystack" ||
-      !["vendor_confirmed", "vendor_rejected"].includes(order.vendor_payment_status);
-  });
-  return unresolvedExternal ||
+  return (Array.isArray(legacyUnsettled.data) && legacyUnsettled.data.length > 0) ||
+    (Array.isArray(externalUnsettled.data) && externalUnsettled.data.length > 0) ||
     (Array.isArray(disputes.data) && disputes.data.length > 0) ||
     (Array.isArray(unpaidPayouts.data) && unpaidPayouts.data.length > 0);
 }
@@ -85,19 +201,25 @@ async function retireVendorStore(admin, vendorId, storeId) {
   }
   if (storeResult.data.deleted_at) return { store_id: storeId, already_retired: true };
 
-  const outstanding = await admin.from("jovan_payment_orders")
-    .select("id,payment_method,vendor_payment_status")
+  const [legacyOutstanding, externalOutstanding] = await Promise.all([
+    admin.from("jovan_payment_orders")
+    .select("id")
     .eq("store_id", storeId).eq("vendor_id", vendorId)
+    .eq("payment_method", "jovan_paystack")
     .or("payment_status.eq.pending,payment_status.eq.refund_pending,dispute_status.eq.open,payout_status.eq.processing,payout_status.eq.failed")
-    .limit(100);
-  if (outstanding.error) {
+    .limit(1),
+    admin.from("jovan_payment_orders")
+    .select("id")
+    .eq("store_id", storeId).eq("vendor_id", vendorId)
+    .neq("payment_method", "jovan_paystack")
+    .in("payment_status", ["pending", "refund_pending"])
+    .not("vendor_payment_status", "in", "(vendor_confirmed,vendor_rejected)")
+    .limit(1),
+  ]);
+  if (legacyOutstanding.error || externalOutstanding.error) {
     throw Object.assign(new Error("Could not check this storefront's outstanding orders. It was not deleted."), { status: 503 });
   }
-  const unresolved = (outstanding.data || []).some(function (order) {
-    return order.payment_method === "jovan_paystack" ||
-      !["vendor_confirmed", "vendor_rejected"].includes(order.vendor_payment_status);
-  });
-  if (unresolved) {
+  if ((legacyOutstanding.data || []).length || (externalOutstanding.data || []).length) {
     throw Object.assign(new Error("Resolve this storefront's pending payments, payouts, or disputes before deleting it."), { status: 409 });
   }
 
@@ -218,9 +340,37 @@ module.exports = async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Use POST to delete your account." });
   try {
     if (!originAllowed(req)) return send(res, 403, { error: "This site is not allowed to delete accounts." });
+    const input = readBody(req, 4000);
+    const customerActions = ["get_customer_payment_method", "set_customer_payment_method"];
+    if (customerActions.includes(input.action)) {
+      const authenticated = await authenticatedUser(req, ["customer"]);
+      const admin = createAdminClient();
+      if (input.action === "get_customer_payment_method") {
+        return send(res, 200, { method: await getCustomerPaymentMethod(admin, authenticated.user.id) });
+      }
+      return send(res, 200, {
+        method: await setCustomerPaymentMethod(admin, authenticated.user.id, input),
+      });
+    }
+
+    const vendorPinActions = ["get_dashboard_pin_status", "set_dashboard_pin", "verify_dashboard_pin"];
+    if (vendorPinActions.includes(input.action)) {
+      const authenticated = await authenticatedVendorForDeletion(req);
+      const admin = createAdminClient();
+      if (input.action === "get_dashboard_pin_status") {
+        return send(res, 200, { configured: await vendorPinStatus(admin, authenticated.user.id) });
+      }
+      if (input.action === "set_dashboard_pin") {
+        await setVendorPin(admin, authenticated.user.id, input.pin);
+        return send(res, 200, { configured: true });
+      }
+      const verified = await verifyVendorPin(admin, authenticated.user.id, input.pin);
+      if (!verified) throw Object.assign(new Error("That dashboard PIN is incorrect."), { status: 401 });
+      return send(res, 200, { verified: true });
+    }
+
     const authenticated = await authenticatedVendorForDeletion(req);
     const user = authenticated.user;
-    const input = readBody(req, 4000);
     const admin = authenticated.admin || createAdminClient();
     if (input.action === "delete_store") {
       const result = await retireVendorStore(admin, user.id, input.store_id);
@@ -300,6 +450,10 @@ module.exports = async function handler(req, res) {
 module.exports.verifyPassword = verifyPassword;
 module.exports.findOutstandingVendorOrders = findOutstandingVendorOrders;
 module.exports.retireVendorStore = retireVendorStore;
+module.exports.createPinRecord = createPinRecord;
+module.exports.pinMatches = pinMatches;
+module.exports.customerPaymentMethodView = customerPaymentMethodView;
+module.exports.setCustomerPaymentMethod = setCustomerPaymentMethod;
 module.exports.listStorageObjects = listStorageObjects;
 module.exports.authenticatedVendorForDeletion = authenticatedVendorForDeletion;
 module.exports.tokenAssuranceLevel = tokenAssuranceLevel;

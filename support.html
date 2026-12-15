@@ -168,6 +168,14 @@
           <p>Sign in, open <a href="dashboard.html">Dashboard → Payment Methods</a>, then under <strong>Customer payment method</strong> choose your own Paystack payment-page link or direct bank transfer and save it. Never enter or share your Paystack secret key. Your payment details are shown only to the customer who places an order, inside that customer's private payment page; they are not published on your storefront. JOVAN records order progress but does not process or independently verify payment.</p>
         </details>
         <details data-faq-item>
+          <summary>Why does my vendor account show as Basic vendor?</summary>
+          <p>A <strong>Basic vendor</strong> account was created without completing a verified Paystack merchant signup or without a verified Paystack payout account. It can still create and manage a storefront, but it may not have access to JOVAN-hosted Paystack checkout or eligible vendor payouts. To use your own customer payment method, open <strong>Dashboard → Payment Methods</strong> and add your public Paystack payment-page link or direct bank transfer details. JOVAN never asks for a Paystack secret key.</p>
+        </details>
+        <details data-faq-item>
+          <summary>How do I protect my vendor dashboard?</summary>
+          <p>After your first secure sign-in, set a 4-digit dashboard PIN. JOVAN asks for it whenever you open the vendor dashboard in a new browser session. The PIN is stored only as a salted server-side hash; it does not replace your account password, email verification, or two-factor authentication.</p>
+        </details>
+        <details data-faq-item>
           <summary>Do I add payment details while signing up?</summary>
           <p>No. Create and confirm your vendor account first. Then open the vendor dashboard and choose <strong>Payment Methods</strong>. Save your customer Paystack link or bank transfer details there; any separate legacy verified payout destination is managed in its own section. JOVAN does not ask for customer payment details during signup.</p>
         </details>

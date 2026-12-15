@@ -1335,14 +1335,14 @@
         ]},
         { label: "Account", items: [
           ["profile", "My profile", "Contact and delivery preferences"],
-          ["payments", "Payment information", "How vendor payments work"]
+          ["payments", "Payment accounts", "Add or edit your Paystack or transfer account"]
         ]}
       ];
     if (vendor && user.hasCustomerAccess) {
       groups[groups.length - 1].items.push(
         ["my-orders", "My purchases", "Orders you placed as a customer"],
         ["profile", "My profile", "Contact and delivery preferences"],
-        ["payments", "Payment information", "How vendor payments work"],
+        ["payments", "Payment accounts", "Add or edit your Paystack or transfer account"],
         ["following", "Following", "Stores you want to hear from"]
       );
     }
@@ -1642,6 +1642,81 @@
       body: body ? JSON.stringify(body) : undefined
     });
     return window.JovanApi.readResponse(response, "Payment");
+  }
+  async function accountSecurityRequest(body) {
+    const supabase = await J.getSupabaseClient();
+    if (!supabase) throw new Error("Secure account settings are unavailable.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const session = sessionResult.data.session;
+    if (!session || !session.access_token) throw new Error("Sign in again to manage your payment accounts.");
+    const response = await fetch("/api/account/delete", {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Authorization": "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+    return window.JovanApi.readResponse(response, "Payment accounts");
+  }
+  function renderCustomerPaymentMethods(root) {
+    const section = root.querySelector("#customer-payment-methods");
+    if (!section) return;
+    section.innerHTML = '<h3>Your saved payment accounts</h3><p role="status">Loading your private payment accounts…</p>';
+    accountSecurityRequest({ action: "get_customer_payment_method" }).then(function (result) {
+      if (!section.isConnected) return;
+      const saved = result.method || {};
+      const method = saved.method || "paystack";
+      section.innerHTML = '<h3>Your saved payment accounts</h3><p class="form-hint">Add the Paystack account or direct-transfer account you want to use. These details stay private to your account and are never sent to a vendor by JOVAN automatically.</p>' +
+        '<form id="customer-payment-method-form" class="dashboard-form"><label>Payment account type<select name="method"><option value="paystack"' + (method === "paystack" ? " selected" : "") + '>My Paystack account</option><option value="direct_transfer"' + (method === "direct_transfer" ? " selected" : "") + '>My direct transfer account</option></select></label>' +
+        '<div data-customer-payment-fields="paystack"' + (method === "direct_transfer" ? ' hidden' : '') + '><label>Public Paystack payment-page URL<input name="paystack_url" type="url" maxlength="500"' + (method === "direct_transfer" ? "" : " required") + ' value="' + J.escapeHtml(saved.paystack_url || "") + '" placeholder="https://paystack.com/pay/…"></label></div>' +
+        '<div data-customer-payment-fields="direct_transfer"' + (method === "direct_transfer" ? "" : " hidden") + '><label>Bank name<input name="bank_name" maxlength="120"' + (method === "direct_transfer" ? " required" : "") + ' value="' + J.escapeHtml(saved.bank_name || "") + '"></label>' +
+        '<label>Account name<input name="account_name" maxlength="160"' + (method === "direct_transfer" ? " required" : "") + ' value="' + J.escapeHtml(saved.account_name || "") + '"></label>' +
+        '<label>10-digit account number<input name="account_number" inputmode="numeric" maxlength="10" pattern="[0-9]{10}"' + (method === "direct_transfer" ? " required" : "") + ' value="' + J.escapeHtml(saved.account_number || "") + '"></label></div>' +
+        '<button class="button button-primary" type="submit">Save payment account</button><p data-customer-payment-status role="status" aria-live="polite"></p></form>';
+      const form = section.querySelector("#customer-payment-method-form");
+      const select = form.elements.method;
+      const updateFields = function () {
+        section.querySelectorAll("[data-customer-payment-fields]").forEach(function (group) {
+          const active = group.dataset.customerPaymentFields === select.value;
+          group.hidden = !active;
+          group.querySelectorAll("input").forEach(function (input) { input.required = active; });
+        });
+      };
+      select.addEventListener("change", updateFields);
+      updateFields();
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const submit = form.querySelector('button[type="submit"]');
+        const status = form.querySelector("[data-customer-payment-status]");
+        const data = new FormData(form);
+        const body = { action: "set_customer_payment_method", method: String(data.get("method") || "") };
+        if (body.method === "paystack") body.paystack_url = String(data.get("paystack_url") || "").trim();
+        else {
+          body.bank_name = String(data.get("bank_name") || "").trim();
+          body.account_name = String(data.get("account_name") || "").trim();
+          body.account_number = String(data.get("account_number") || "").replace(/\s/g, "");
+        }
+        submit.disabled = true;
+        status.textContent = "Saving your private payment account…";
+        try {
+          const savedResult = await accountSecurityRequest(body);
+          renderCustomerPaymentMethods(root);
+          J.toast(savedResult.method ? "Payment account saved." : "Payment account updated.");
+        } catch (error) {
+          status.textContent = error.message || "Your payment account could not be saved.";
+          status.setAttribute("aria-live", "assertive");
+          submit.disabled = false;
+        }
+      });
+    }).catch(function (error) {
+      if (!section.isConnected) return;
+      section.innerHTML = '<h3>Your saved payment accounts</h3><p class="form-hint" role="alert">' +
+        J.escapeHtml(error.message || "Payment accounts could not be loaded.") + '</p>';
+    });
   }
   function renderVendorCheckoutMethod(root, saved) {
     const section = root.querySelector("#vendor-checkout-methods");
@@ -2684,7 +2759,9 @@
       renderOnlinePaymentOrders(user, root, true);
     } else if (view === "payments") {
       root.innerHTML = '<div class="panel-title-row"><div><span class="eyebrow">PAYMENT INFORMATION</span><h2>How vendor payments work</h2><p>Each store chooses its own customer payment method. You do not need to add bank or Paystack details to your customer profile.</p></div></div>' +
-        '<section class="dashboard-subpanel"><h3>Payment options appear at checkout</h3><p>When you start an order, JOVAN creates a private order record and shows that vendor’s own Paystack payment link or bank transfer details. Payment instructions are not shown on public storefronts.</p><p class="form-hint">JOVAN does not process, hold, or independently verify vendor payments. Submit your payment reference so the vendor can review it. Check your own bank or Paystack account and contact the store if you need help.</p></section>';
+        '<section class="dashboard-subpanel"><h3>Payment options appear at checkout</h3><p>When you start an order, JOVAN creates a private order record and shows that vendor’s own Paystack payment link or bank transfer details. Payment instructions are not shown on public storefronts.</p><p class="form-hint">JOVAN does not process, hold, or independently verify vendor payments. Submit your payment reference so the vendor can review it. Check your own bank or Paystack account and contact the store if you need help.</p></section>' +
+        '<section class="dashboard-subpanel" id="customer-payment-methods"><h3>Your saved payment accounts</h3><p role="status">Loading your private payment accounts…</p></section>';
+      renderCustomerPaymentMethods(root);
     } else if (view === "profile") {
       root.innerHTML = '<div class="panel-title-row"><div><h2>Your profile</h2><p>Keep your contact and delivery preferences up to date.</p></div></div><form class="dashboard-form" id="profile-form"><div class="form-grid"><label>Full name<input name="name" required value="' + J.escapeHtml(user.name) + '"></label><label>Email<input name="email" type="email" required value="' + J.escapeHtml(user.email) + '"></label><label>Phone<input name="phone" required value="' + J.escapeHtml(user.phone) + '"></label><label>Delivery location / preferences<input name="delivery" value="' + J.escapeHtml(user.delivery || "") + '"></label></div><button class="button button-primary">Save profile <span>↗</span></button></form>';
       document.getElementById("profile-form").addEventListener("submit", async function (event) {

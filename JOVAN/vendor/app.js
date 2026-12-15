@@ -24,6 +24,7 @@ function render() {
     document.title = "JOVAN — Vendor Commerce";
     return;
   }
+  if (typeof window.JOVAN_VENDOR_RENDER_GATE === "function" && window.JOVAN_VENDOR_RENDER_GATE()) return;
 
   const route = getRoute();
   const nav = NAV_ITEMS.find((item) => item.id === route) || NAV_ITEMS[0];

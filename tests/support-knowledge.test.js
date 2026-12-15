@@ -46,7 +46,9 @@ test("support guide documents payout access and links answers to account actions
 
   assert.match(supportPage, /<details data-faq-item id="vendor-payout-account">[\s\S]*?<summary>Where do I add or update my vendor payout bank details\?<\/summary>/);
   assert.match(supportPage, /How do I let customers pay me using my own account\?[\s\S]*?Customer payment method/);
-  assert.match(vendorDashboard, /Payment Methods[\s\S]*Verified payout account[\s\S]*Verify &amp; save payout account/);
+  assert.match(supportPage, /Why does my vendor account show as Basic vendor\?/);
+  assert.match(supportPage, /How do I protect my vendor dashboard\?/);
+  assert.match(vendorDashboard, /Payment Methods[\s\S]*Customer payment method[\s\S]*vendor-checkout-method-form/);
   assert.match(vendorDashboard, /vendor-checkout-method-form/);
   assert.match(supportPage, /Do I add payment details while signing up\?/);
   assert.match(supportPage, /customer-dashboard\.html/);

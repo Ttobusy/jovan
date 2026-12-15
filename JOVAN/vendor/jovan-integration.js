@@ -9,7 +9,9 @@
       ? account.id.slice(0, -"-vendor".length)
       : account && account.id;
   const app = document.getElementById("app");
-  const data = { account: account, stores: [], orders: [], externalOrders: [], analytics: null, payments: null, paymentsLoading: false, checkoutMethod: null, checkoutMethodLoading: false, errors: {} };
+  const data = { account: account, stores: [], orders: [], externalOrders: [], analytics: null, payments: null, paymentsLoading: false, checkoutMethod: null, checkoutMethodLoading: false, dashboardPinConfigured: null, dashboardPinError: "", errors: {} };
+  const dashboardPinSessionKey = "jovan.dashboard-pin." + String(accountAuthId || account && account.id || "vendor");
+  let dashboardPinUnlocked = false;
   const editor = { storeFormOpen: false, storeId: "", productFormOpen: false, productId: "", promotionFormOpen: false };
   const dashboardTour = {
     index: 0,
@@ -31,6 +33,62 @@
   function redirectToLogin() {
     window.JOVAN_VENDOR_AUTH_REDIRECTED = true;
     window.location.replace("../../auth.html?mode=login&role=vendor&next=dashboard.html");
+  }
+
+  function dashboardPinGateMarkup() {
+    const configured = data.dashboardPinConfigured === true;
+    const status = data.dashboardPinError
+      ? '<p class="jovan-account-delete-status" role="alert">' + esc(data.dashboardPinError) + '</p>'
+      : '<p class="jovan-account-delete-status" role="status">' +
+        (configured ? "Enter your 4-digit dashboard PIN to continue." : "Set a 4-digit PIN before your dashboard can open.") + '</p>';
+    return '<main class="login-shell"><section class="login-main"><div class="login-panel">' +
+      '<p class="login-kicker">JOVAN dashboard security</p><h1>' + (configured ? "Enter your dashboard PIN." : "Set your dashboard PIN.") + '</h1>' +
+      '<p class="login-subtitle">This extra 4-digit PIN protects the vendor workspace on this device. Your account password remains the recovery and account-security credential.</p>' +
+      '<form id="vendor-dashboard-pin-form" class="jovan-account-delete-form">' +
+      '<label>4-digit PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required></label>' +
+      (configured ? "" : '<label>Confirm PIN<input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required></label>') +
+      status + '<button class="btn btn-primary" type="submit">' + (configured ? "Unlock dashboard" : "Set PIN and open dashboard") +
+      ' ' + icon("arrowRight") + '</button></form></div></section></main>';
+  }
+
+  window.JOVAN_VENDOR_RENDER_GATE = function () {
+    if (!appState.session || dashboardPinUnlocked) return false;
+    app.innerHTML = dashboardPinGateMarkup();
+    return true;
+  };
+
+  async function accountSecurityRequest(body) {
+    const supabase = await site.getSupabaseClient();
+    if (!supabase) throw new Error("Secure dashboard settings are unavailable.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const secureSession = sessionResult.data.session;
+    if (!secureSession || !secureSession.user || secureSession.user.id !== accountAuthId) {
+      throw new Error("Sign in to the vendor account that owns this dashboard.");
+    }
+    const response = await fetch("/api/account/delete", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + secureSession.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+    return window.JovanApi.readResponse(response, "Dashboard PIN");
+  }
+
+  async function ensureDashboardPin() {
+    try {
+      const session = sessionStorage.getItem(dashboardPinSessionKey);
+      const status = await accountSecurityRequest({ action: "get_dashboard_pin_status" });
+      data.dashboardPinConfigured = Boolean(status.configured);
+      data.dashboardPinError = "";
+      dashboardPinUnlocked = status.configured && session === "verified";
+      return true;
+    } catch (error) {
+      data.dashboardPinError = error.message || "Dashboard security could not be checked.";
+      return false;
+    }
   }
 
   function replaceDemoState() {
@@ -1454,6 +1512,7 @@
       data.errors.externalOrders = requests[2].reason.message || "Vendor-managed orders are not available right now.";
       console.error("Could not load vendor-managed orders:", requests[2].reason);
     }
+    await ensureDashboardPin();
 
     appState.catalog = data.stores.reduce(function (all, store) {
       return all.concat((Array.isArray(store.products) ? store.products : []).map(function (product) {
@@ -1553,6 +1612,42 @@
   document.addEventListener("submit", function (event) {
     const form = event.target instanceof HTMLFormElement ? event.target : null;
     if (!form) return;
+    if (form.id === "vendor-dashboard-pin-form") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!form.reportValidity()) return;
+      const submit = form.querySelector('button[type="submit"]');
+      const status = form.querySelector(".jovan-account-delete-status");
+      const pin = String(form.elements.pin.value || "");
+      const confirmPin = String(form.elements.confirm_pin ? form.elements.confirm_pin.value : pin);
+      if (data.dashboardPinConfigured !== true && pin !== confirmPin) {
+        if (status) status.textContent = "The two PIN entries must match.";
+        return;
+      }
+      if (submit) {
+        submit.disabled = true;
+        submit.setAttribute("aria-busy", "true");
+      }
+      if (status) status.textContent = data.dashboardPinConfigured ? "Checking your dashboard PIN…" : "Saving your dashboard PIN…";
+      accountSecurityRequest({
+        action: data.dashboardPinConfigured ? "verify_dashboard_pin" : "set_dashboard_pin",
+        pin: pin
+      }).then(function (result) {
+        if (data.dashboardPinConfigured && !result.verified) throw new Error("That dashboard PIN is incorrect.");
+        sessionStorage.setItem(dashboardPinSessionKey, "verified");
+        dashboardPinUnlocked = true;
+        data.dashboardPinError = "";
+        site.toast(data.dashboardPinConfigured ? "Dashboard unlocked." : "Dashboard PIN saved.");
+        render();
+      }).catch(function (error) {
+        if (status) status.textContent = error.message || "The dashboard PIN could not be checked.";
+        if (submit) {
+          submit.disabled = false;
+          submit.removeAttribute("aria-busy");
+        }
+      });
+      return;
+    }
     if (form.id === "vendor-checkout-method-form") {
       event.preventDefault();
       event.stopImmediatePropagation();

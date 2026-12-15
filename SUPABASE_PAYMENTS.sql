@@ -184,6 +184,40 @@ alter table public.jovan_vendor_checkout_methods enable row level security;
 revoke all on public.jovan_vendor_checkout_methods from public, anon, authenticated;
 grant select, insert, update, delete on public.jovan_vendor_checkout_methods to service_role;
 
+create table if not exists public.jovan_vendor_dashboard_pins (
+  vendor_id uuid primary key references auth.users(id) on delete cascade,
+  pin_salt text not null check (length(pin_salt) = 32),
+  pin_hash text not null check (length(pin_hash) = 128),
+  updated_at timestamptz not null default now()
+);
+alter table public.jovan_vendor_dashboard_pins enable row level security;
+revoke all on public.jovan_vendor_dashboard_pins from public, anon, authenticated;
+grant select, insert, update, delete on public.jovan_vendor_dashboard_pins to service_role;
+
+create table if not exists public.jovan_customer_payment_methods (
+  customer_id uuid primary key references auth.users(id) on delete cascade,
+  method text not null check (method in ('paystack', 'direct_transfer')),
+  paystack_url text,
+  bank_name text,
+  account_name text,
+  account_number text,
+  updated_at timestamptz not null default now(),
+  check (
+    (method = 'paystack' and paystack_url is not null
+      and bank_name is null and account_name is null and account_number is null)
+    or
+    (method = 'direct_transfer' and paystack_url is null
+      and bank_name is not null and account_name is not null and account_number is not null)
+  ),
+  check (paystack_url is null or length(paystack_url) <= 500),
+  check (bank_name is null or length(bank_name) between 2 and 120),
+  check (account_name is null or length(account_name) between 2 and 160),
+  check (account_number is null or account_number ~ '^[0-9]{10}$')
+);
+alter table public.jovan_customer_payment_methods enable row level security;
+revoke all on public.jovan_customer_payment_methods from public, anon, authenticated;
+grant select, insert, update, delete on public.jovan_customer_payment_methods to service_role;
+
 create table if not exists public.jovan_vendor_order_email_notifications (
   order_id uuid primary key references public.jovan_payment_orders(id) on delete cascade,
   status text not null check (status in ('processing', 'sent', 'failed')),

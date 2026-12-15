@@ -17,10 +17,14 @@ test("customer dashboard explains vendor-managed payment information", function 
 
   assert.match(page, /id="dashboard-tabs"/);
   assert.match(page, /id="dashboard-content"/);
-  assert.match(store, /\["payments", "Payment information", "How vendor payments work"\]/);
+  assert.match(store, /\["payments", "Payment accounts", "Add or edit your Paystack or transfer account"\]/);
   assert.doesNotMatch(store, /jovan_preferred_payment_method/);
   assert.match(store, /Payment instructions are not shown on public storefronts/);
   assert.match(store, /JOVAN does not process, hold, or independently verify/);
+  assert.match(store, /customer-payment-method-form/);
+  assert.match(store, /My Paystack account/);
+  assert.match(store, /My direct transfer account/);
+  assert.match(store, /get_customer_payment_method/);
   assert.match(app, /user\.role === "customer" \? "customer-dashboard\.html"/);
   assert.match(auth, /"customer-dashboard\.html"\]/);
 });
