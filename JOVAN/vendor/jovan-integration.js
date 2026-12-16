@@ -43,12 +43,14 @@
         (configured ? "Enter your 4-digit dashboard PIN to continue." : "Set a 4-digit PIN before your dashboard can open.") + '</p>';
     return '<main class="login-shell"><section class="login-main"><div class="login-panel">' +
       '<p class="login-kicker">JOVAN dashboard security</p><h1>' + (configured ? "Enter your dashboard PIN." : "Set your dashboard PIN.") + '</h1>' +
-      '<p class="login-subtitle">This extra 4-digit PIN protects the vendor workspace on this device. Your account password remains the recovery and account-security credential.</p>' +
+      '<p class="login-subtitle">This is a separate 4-digit PIN, not your account password. Your vendor sign-in email can send you a secure PIN reset link.</p>' +
       '<form id="vendor-dashboard-pin-form" class="jovan-account-delete-form">' +
       '<label>4-digit PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required></label>' +
       (configured ? "" : '<label>Confirm PIN<input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required></label>') +
       status + '<button class="btn btn-primary" type="submit">' + (configured ? "Unlock dashboard" : "Set PIN and open dashboard") +
-      ' ' + icon("arrowRight") + '</button></form></div></section></main>';
+      ' ' + icon("arrowRight") + '</button></form>' +
+      (configured ? '<button class="btn btn-secondary" type="button" data-action="reset-dashboard-pin">Forgot your PIN? Email me a reset link</button>' : '') +
+      '</div></section></main>';
   }
 
   window.JOVAN_VENDOR_RENDER_GATE = function () {
@@ -89,6 +91,21 @@
       data.dashboardPinError = error.message || "Dashboard security could not be checked.";
       return false;
     }
+  }
+
+  async function requestDashboardPinReset() {
+    const supabase = await site.getSupabaseClient();
+    if (!supabase) throw new Error("Secure dashboard settings are unavailable.");
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const secureSession = sessionResult.data.session;
+    if (!secureSession || !secureSession.user || secureSession.user.id !== accountAuthId || !secureSession.user.email) {
+      throw new Error("Sign in to the vendor account that owns this dashboard.");
+    }
+    const result = await supabase.auth.resetPasswordForEmail(secureSession.user.email, {
+      redirectTo: (window.JOVAN_SITE_URL || window.location.origin) + "/password-reset.html?flow=dashboard-pin"
+    });
+    if (result.error) throw result.error;
   }
 
   function replaceDemoState() {
@@ -1527,6 +1544,21 @@
   };
 
   document.addEventListener("click", function (event) {
+    const resetPin = event.target instanceof Element ? event.target.closest("[data-action='reset-dashboard-pin']") : null;
+    if (resetPin) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const status = app.querySelector(".jovan-account-delete-status");
+      resetPin.disabled = true;
+      if (status) status.textContent = "Sending a secure reset link to your vendor sign-in email…";
+      requestDashboardPinReset().then(function () {
+        if (status) status.textContent = "Check your vendor sign-in email for a secure link to set a new dashboard PIN.";
+      }).catch(function (error) {
+        if (status) status.textContent = error.message || "Could not send a PIN reset link. Please try again.";
+        resetPin.disabled = false;
+      });
+      return;
+    }
     const externalPaymentAction = event.target instanceof Element ? event.target.closest("[data-external-payment-action]") : null;
     if (externalPaymentAction) {
       event.preventDefault();

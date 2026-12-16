@@ -3,14 +3,68 @@
   document.addEventListener("DOMContentLoaded", async function () {
     const requestForm = document.getElementById("reset-request-form");
     const passwordForm = document.getElementById("reset-password-form");
+    const pinForm = document.getElementById("reset-pin-form");
     const message = document.getElementById("reset-message");
     const intro = document.getElementById("reset-intro");
-    if (!requestForm || !passwordForm || !window.Jovan) return;
+    const returnLink = document.getElementById("reset-return-link");
+    if (!requestForm || !passwordForm || !pinForm || !window.Jovan) return;
 
     try {
       const supabase = await window.Jovan.getSupabaseClient();
       const sessionResult = await supabase.auth.getSession();
       if (sessionResult.error) throw sessionResult.error;
+      const pinResetFlow = new URLSearchParams(location.search).get("flow") === "dashboard-pin";
+      if (pinResetFlow) {
+        requestForm.classList.add("hidden");
+        passwordForm.classList.add("hidden");
+        if (returnLink) {
+          returnLink.href = "JOVAN/vendor/dashboard.html";
+          returnLink.textContent = "Return to vendor dashboard";
+        }
+        const session = sessionResult.data.session;
+        const user = session && session.user;
+        const role = user && (user.app_metadata && user.app_metadata.role ||
+          user.user_metadata && user.user_metadata.role);
+        if (!user || role !== "vendor") {
+          message.textContent = "This vendor PIN reset link is invalid or expired. Request a new link from the vendor dashboard.";
+          return;
+        }
+        intro.textContent = "Choose a new 4-digit PIN for your vendor dashboard.";
+        pinForm.classList.remove("hidden");
+        pinForm.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          if (!pinForm.reportValidity()) return;
+          const pin = document.getElementById("new-dashboard-pin").value;
+          const confirmation = document.getElementById("confirm-dashboard-pin").value;
+          if (pin !== confirmation) {
+            message.textContent = "The two PIN entries must match.";
+            document.getElementById("confirm-dashboard-pin").focus();
+            return;
+          }
+          const button = pinForm.querySelector("button");
+          button.disabled = true;
+          try {
+            const response = await fetch("/api/account/delete", {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer " + session.access_token,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ action: "set_dashboard_pin", pin: pin })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not reset your dashboard PIN.");
+            message.textContent = "Your dashboard PIN has been reset. Use the new PIN to unlock your vendor dashboard.";
+            pinForm.reset();
+            pinForm.classList.add("hidden");
+          } catch (error) {
+            console.error("Could not reset dashboard PIN:", error);
+            message.textContent = error.message || "Could not reset your dashboard PIN. Request a fresh reset link.";
+            button.disabled = false;
+          }
+        });
+        return;
+      }
       if (sessionResult.data.session || new URLSearchParams(location.search).get("type") === "recovery") {
         requestForm.classList.add("hidden");
         passwordForm.classList.remove("hidden");

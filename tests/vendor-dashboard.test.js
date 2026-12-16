@@ -23,6 +23,11 @@ test("vendor customer payment details and dashboard PIN are collected securely",
   assert.match(dashboard, /vendor-dashboard-pin-form/);
   assert.match(dashboard, /set_dashboard_pin/);
   assert.match(dashboard, /verify_dashboard_pin/);
+  assert.match(dashboard, /resetPasswordForEmail\(secureSession\.user\.email/);
+  assert.match(dashboard, /flow=dashboard-pin/);
+  assert.match(dashboard, /data-action="reset-dashboard-pin"/);
+  assert.match(read("password-reset.html"), /id="reset-pin-form"/);
+  assert.match(read("js/password-reset.js"), /action: "set_dashboard_pin"/);
   assert.match(dashboard, /JOVAN_VENDOR_RENDER_GATE/);
   assert.match(read("api/account/delete.js"), /updateUserById\(user\.id/);
   assert.match(read("api/account/delete.js"), /jovan_dashboard_pin_hash/);
@@ -33,7 +38,7 @@ test("vendor customer payment details and dashboard PIN are collected securely",
   assert.match(dashboard, /data-route="commerce"/);
   assert.match(dashboard, /data-route="products"/);
   assert.doesNotMatch(dashboard, /Online payments are not enabled/);
-  assert.match(read("JOVAN/vendor/index.html"), /jovan-integration\.js\?v=dashboard-pin-20261215/);
+  assert.match(read("JOVAN/vendor/index.html"), /jovan-integration\.js\?v=dashboard-pin-reset-20261216/);
   assert.doesNotMatch(authPage, /name="(?:bank_code|account_number)"/);
   assert.match(supportPage, /Do I add payment details while signing up\?[\s\S]*?No\./);
 });
