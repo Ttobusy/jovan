@@ -98,6 +98,33 @@ async function confirmTransfer(req, res) {
   return ok(res, { confirmed: true });
 }
 
+async function submitCommission(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireVendor(req, res);
+  if (!me) return;
+  if (!(await rateLimit(req, 'vendor:commission', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many submissions. Try again later.', 'rate');
+  }
+  const body = await readJson(req);
+  const ids = [...new Set(Array.isArray(body.charge_ids) ? body.charge_ids : [])]
+    .filter((x) => /^[0-9a-f-]{36}$/i.test(String(x))).slice(0, 50);
+  if (!ids.length) return fail(res, 400, 'Select at least one commission charge', 'charges');
+  const reference = String(body.reference || '').trim().slice(0, 100);
+  if (reference.length < 3) return fail(res, 400, 'Enter the transfer reference', 'reference');
+
+  const db = adminClient();
+  const { data, error } = await db.from('commission_charges').update({
+    submitted_at: new Date().toISOString(),
+    submitted_reference: reference,
+    submitted_note: body.note ? String(body.note).slice(0, 300) : null
+  }).in('id', ids).eq('vendor_id', me.vendor.id).eq('status', 'due').select('id');
+  if (error) return fail(res, 400, error.message, 'charges');
+  if (!data?.length) return fail(res, 400, 'No due commission matched those charges', 'charges');
+
+  await audit(req, me.user.id, 'vendor.commission.submitted', { entity: 'commission_charges', entityId: data.map((d) => d.id).join(',') });
+  return ok(res, { submitted: data.length });
+}
+
 async function deleteStore(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireVendor(req, res);
@@ -134,6 +161,7 @@ export default wrap(async (req, res) => {
     case 'create-subaccount': return createVendorSubaccount(req, res);
     case 'request-payout': return requestPayout(req, res);
     case 'confirm-transfer': return confirmTransfer(req, res);
+    case 'submit-commission': return submitCommission(req, res);
     case 'delete-store': return deleteStore(req, res);
     default: return fail(res, 404, 'Unknown vendor action', 'action');
   }

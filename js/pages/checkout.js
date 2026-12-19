@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { requireUser } from '../auth.js';
 import { $, escapeHtml, setBusy, toast } from '../ui.js';
 import { formatNaira } from '../money.js';
-import { fetchPaymentDetails, paymentDetailsHtml } from '../payment-details.js';
+import { paymentDetailsHtml } from '../payment-details.js';
 import { supabase } from '../supabase.js';
 
 const STATES = ['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT - Abuja','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
@@ -29,10 +29,9 @@ if (me) {
       <div class="summary-line"><span>Delivery</span><span class="muted small">Added by the store</span></div>
       <div class="summary-line summary-total"><span>Subtotal</span><span class="money">${formatNaira(cartTotal())}</span></div>`;
 
-    const jovanDetails = await fetchPaymentDetails();
-
     // Direct-to-vendor is possible only when the whole cart is from one store
-    // that has published a payment account.
+    // that has published a payment account. JOVAN's commission account is
+    // never shown to customers.
     const cartItems = getCart();
     const vendorIds = [...new Set(cartItems.map((i) => i.vendorId).filter(Boolean))];
     let vendorAccount = null;
@@ -60,23 +59,35 @@ if (me) {
         + (vendorAccount.payment_link
           ? `<p style="margin-top:8px"><a class="btn btn-secondary btn-sm" href="${encodeURI(vendorAccount.payment_link)}" target="_blank" rel="noopener">Pay on ${vendorName}'s payment page ↗</a></p>`
           : '');
-      } else if (method === 'manual_transfer') {
-        $('#pay-details').innerHTML = paymentDetailsHtml(jovanDetails, { heading: 'Transfer to this account' });
       } else {
         $('#pay-details').innerHTML = '';
       }
     };
-    renderDetails('manual_transfer');
+
+    const methods = [];
+    if (vendorAccount) methods.push('vendor_direct');
+    if (paystackConfigured) methods.push('paystack');
+    if (!methods.length) {
+      $('#no-method-note').hidden = false;
+      $('#place-order').disabled = true;
+      $('#place-order-note').textContent = 'Ask the store to set up a payment method.';
+    } else {
+      const first = document.querySelector(`input[name="pay-method"][value="${methods[0]}"]`);
+      if (first) first.checked = true;
+      renderDetails(methods[0]);
+      $('#place-order').textContent = methods[0] === 'paystack' ? 'Place order and pay' : 'Place order';
+      $('#place-order-note').textContent = methods[0] === 'paystack'
+        ? 'You will be sent to Paystack to pay securely.'
+        : 'You will see the store account, a time limit, and a place to upload your proof.';
+    }
 
     document.querySelectorAll('input[name="pay-method"]').forEach((radio) => radio.addEventListener('change', () => {
-      const method = document.querySelector('input[name="pay-method"]:checked')?.value || 'manual_transfer';
+      const method = document.querySelector('input[name="pay-method"]:checked')?.value;
       renderDetails(method);
       $('#place-order').textContent = method === 'paystack' ? 'Place order and pay' : 'Place order';
       $('#place-order-note').textContent = method === 'paystack'
         ? 'You will be sent to Paystack to pay securely.'
-        : method === 'vendor_direct'
-          ? 'You will see the store account, a time limit, and a place to upload your proof.'
-          : 'You will see the account to transfer to, then confirm on the order page.';
+        : 'You will see the store account, a time limit, and a place to upload your proof.';
     }));
 
     $('#checkout-form').addEventListener('submit', placeOrder);
@@ -111,7 +122,8 @@ async function placeOrder(e) {
   if (!state) { alertBox.hidden = false; alertBox.textContent = 'Choose your delivery state.'; return; }
 
   const items = getCart().map((i) => ({ product_id: i.productId, quantity: i.qty }));
-  const method = document.querySelector('input[name="pay-method"]:checked')?.value || 'manual_transfer';
+  const method = document.querySelector('input[name="pay-method"]:checked')?.value;
+  if (!method) return toast('No payment method is set up for this store yet.', 'error');
   setBusy(btn, true, method === 'paystack' ? 'Starting payment…' : 'Placing order…');
   try {
     const payload = {

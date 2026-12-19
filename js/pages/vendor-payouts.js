@@ -4,6 +4,7 @@ import { $, escapeHtml, formatDate, setBusy, statusClass, statusLabel, toast, em
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
 import { DEMO_EARNINGS, DEMO_PAYOUTS } from '../demo-data.js';
+import { fetchPaymentDetails, paymentDetailsHtml } from '../payment-details.js';
 
 const ctx = await vendorContext();
 if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
@@ -50,7 +51,7 @@ async function init() {
 
   renderPaystackAccount(account);
   renderCustomerAccount(vpa);
-  renderCharges(charges || []);
+  await renderCharges(charges || []);
   renderSettlements(payouts || []);
 }
 
@@ -151,20 +152,56 @@ function renderCustomerAccount(vpa) {
   });
 }
 
-function renderCharges(charges) {
+async function renderCharges(charges) {
+  const due = charges.filter((c) => c.status === 'due');
+  const total = due.reduce((n, c) => n + Number(c.amount_kobo), 0);
+  const details = total > 0 ? await fetchPaymentDetails() : null;
+
+  const table = charges.length ? `<div class="table-wrap" style="margin-top:12px"><table class="data">
+      <thead><tr><th>Order</th><th class="num">Commission</th><th>Status</th><th>Your reference</th><th>Date</th></tr></thead>
+      <tbody>${charges.map((c) => `<tr>
+        <td>${escapeHtml(c.orders?.order_number || '—')}</td>
+        <td class="num">${formatNaira(c.amount_kobo)}</td>
+        <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' ? 'badge-info' : c.submitted_at ? 'badge-info' : 'badge-pending'}">${c.status === 'due' && c.submitted_at ? 'awaiting JOVAN' : escapeHtml(c.status)}</span></td>
+        <td class="small muted">${escapeHtml(c.submitted_reference || '—')}</td>
+        <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody>
+    </table></div>` : '';
+
   $('#commission-due').innerHTML = `
     <span class="eyebrow">Commission due to JOVAN</span>
-    <p class="small muted">When a customer pays you directly, you hold the money, so JOVAN's commission becomes a charge. JOVAN support arranges collection.</p>
-    ${!charges.length
-      ? '<p class="small muted mb-0">Nothing due.</p>'
-      : `<div class="table-wrap"><table class="data">
-          <thead><tr><th>Order</th><th class="num">Commission</th><th>Status</th><th>Date</th></tr></thead>
-          <tbody>${charges.map((c) => `<tr>
-            <td>${escapeHtml(c.orders?.order_number || '—')}</td>
-            <td class="num">${formatNaira(c.amount_kobo)}</td>
-            <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' ? 'badge-info' : 'badge-pending'}">${escapeHtml(c.status)}</span></td>
-            <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody>
-        </table></div>`}`;
+    <p class="small muted">When a customer pays you directly, you hold the money, so JOVAN's commission becomes a charge. This account is for commission only - never send customer order money here.</p>
+    ${total > 0 ? `
+      ${paymentDetailsHtml({ ...details, instructions: `Pay exactly ${formatNaira(total)}. Put your store name in the narration. JOVAN confirms it in the admin console.` }, { heading: 'JOVAN commission account', amountKobo: total, money: formatNaira })}
+      <form id="commission-form" style="margin-top:12px">
+        <fieldset>
+          <legend>Charges you are paying</legend>
+          ${due.map((c) => `<label class="check" style="margin:6px 0"><input type="checkbox" name="charge" value="${c.id}" checked> ${escapeHtml(c.orders?.order_number || 'Order')} · ${formatNaira(c.amount_kobo)}</label>`).join('')}
+        </fieldset>
+        <div class="field"><label for="cm-ref">Transfer reference</label><input id="cm-ref" required maxlength="100" placeholder="Session ID or narration"></div>
+        <div class="field"><label for="cm-note">Note <span class="muted">optional</span></label><input id="cm-note" maxlength="300"></div>
+        <button class="btn" type="submit" id="cm-submit">I have paid commission</button>
+      </form>` : '<p class="small muted">Nothing due.</p>'}
+    ${table}`;
+
+  $('#commission-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ids = [...document.querySelectorAll('input[name="charge"]:checked')].map((x) => x.value);
+    if (!ids.length) return toast('Select at least one charge.', 'error');
+    const btn = $('#cm-submit');
+    setBusy(btn, true, 'Submitting…');
+    try {
+      await api('/api/vendor?action=submit-commission', {
+        method: 'POST',
+        body: { charge_ids: ids, reference: $('#cm-ref').value.trim(), note: $('#cm-note').value.trim() }
+      });
+      toast('Commission payment submitted. JOVAN will confirm it.', 'success');
+      setTimeout(() => location.reload(), 800);
+    } catch (err) {
+      toast(err.message, 'error');
+      setBusy(btn, false);
+      btn.textContent = 'I have paid commission';
+    }
+  });
 }
 
 function renderSettlements(payouts) {

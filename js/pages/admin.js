@@ -39,7 +39,7 @@ function init() {
 async function loadAll() {
   const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
-    supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref').order('created_at', { ascending: false }).limit(100),
+    supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path').order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
     supabase.from('categories').select('id, name, slug, commission_bps').order('position'),
     supabase.from('platform_settings').select('key, value').in('key', ['pricing', 'public_site', 'commission_notice', 'payment_details']),
@@ -248,6 +248,7 @@ function renderOrders() {
         <td class="num">${formatNaira(o.total_kobo)}</td>
         <td>${formatDate(o.created_at)}</td>
         <td class="table-actions">
+          ${o.payment_proof_path ? `<button class="btn btn-sm btn-secondary" data-proof="${o.id}">Proof</button>` : ''}
           ${o.payment_status === 'success' && ['manual_transfer', 'vendor_direct'].includes(o.payment_method) ? `<button class="btn btn-sm btn-danger" data-refund-transfer="${o.id}">Record refund</button>` : ''}
           ${o.payment_status === 'success' && o.payment_method === 'paystack' ? `<button class="btn btn-sm btn-danger" data-refund="${o.id}">Refund</button>` : ''}
           ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status !== 'success' && o.manual_payment_submitted_at
@@ -259,6 +260,13 @@ function renderOrders() {
   document.querySelectorAll('[data-refund]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('Refund this order through Paystack?')) return;
     adminAction('refund-order', { order_id: b.dataset.refund }, 'Refund requested.');
+  }));
+  document.querySelectorAll('[data-proof]').forEach((b) => b.addEventListener('click', async () => {
+    const order = orders.find((o) => o.id === b.dataset.proof);
+    if (!order?.payment_proof_path) return;
+    const { data, error } = await supabase.storage.from('payment-proofs').createSignedUrl(order.payment_proof_path, 600);
+    if (error || !data?.signedUrl) return toast(error?.message || 'Could not open proof', 'error');
+    window.open(data.signedUrl, '_blank', 'noopener');
   }));
   document.querySelectorAll('[data-refund-transfer]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('Record a refund for this bank-transfer order? Only do this after sending the money back from the JOVAN account.')) return;

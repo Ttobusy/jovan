@@ -40,9 +40,9 @@
           <div class="field"><label for="co-discount">Discount code <span class="muted">optional</span></label><input id="co-discount" maxlength="40" placeholder="Checked when you place the order"></div>
           <fieldset style="margin-bottom:16px">
             <legend>Payment method</legend>
-            <label class="check" style="margin:10px 0"><input type="radio" name="pay-method" value="manual_transfer" checked> Bank transfer to JOVAN</label>
             <label class="check" id="vendor-direct-option" hidden style="margin:10px 0"><input type="radio" name="pay-method" value="vendor_direct"> Pay the store directly (bank transfer)</label>
-            <label class="check" id="paystack-option" hidden><input type="radio" name="pay-method" value="paystack"> Pay online with Paystack</label>
+            <label class="check" id="paystack-option" hidden style="margin:10px 0"><input type="radio" name="pay-method" value="paystack"> Pay online with Paystack</label>
+            <p class="small muted" id="no-method-note" hidden style="margin:0">This store has not set up a payment method yet.</p>
           </fieldset>
           <div id="pay-details" style="margin-bottom:16px"></div>
           <div id="checkout-alert" class="alert alert-warn" hidden role="alert"></div>
