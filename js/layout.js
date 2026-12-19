@@ -15,6 +15,10 @@ const WORKSPACE_NAV = {
     ['vendor-orders.html', 'Orders'],
     ['vendor-products.html', 'Products'],
     ['vendor-storefront.html', 'Storefront'],
+    ['vendor-analytics.html', 'Analytics'],
+    ['vendor-customers.html', 'Customers'],
+    ['vendor-reviews.html', 'Reviews'],
+    ['vendor-marketing.html', 'Marketing'],
     ['vendor-payouts.html', 'Payouts'],
     ['vendor-settings.html', 'Settings']
   ],
@@ -22,7 +26,13 @@ const WORKSPACE_NAV = {
     ['admin.html', 'Overview'],
     ['admin.html#vendors', 'Vendors'],
     ['admin.html#orders', 'Orders'],
+    ['admin.html#customers', 'Customers'],
+    ['admin.html#payouts', 'Payouts'],
     ['admin.html#reviews', 'Reviews'],
+    ['admin.html#support', 'Support'],
+    ['admin.html#discounts', 'Discounts'],
+    ['admin.html#ai', 'AI drafts'],
+    ['admin.html#audit', 'Audit log'],
     ['admin.html#settings', 'Settings']
   ]
 };

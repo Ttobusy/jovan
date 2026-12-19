@@ -8,6 +8,8 @@ import { wrap, readJson, readRawBody, getAction, getQuery, ok, fail, methodNotAl
 import { adminClient } from './_lib/supabase.js';
 import { requireUser } from './_lib/auth.js';
 import { initializeTransaction, verifyTransaction, verifySignature } from './_lib/paystack.js';
+import { rateLimit } from './_lib/rate.js';
+import { emailOrder } from './_lib/email.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -21,6 +23,9 @@ async function initiate(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireUser(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'payments:initiate', 10, 60, me.user.id))) {
+    return fail(res, 429, 'Too many attempts. Wait a minute and try again.', 'rate');
+  }
   if (process.env.JOVAN_PAYMENTS_ENABLED !== 'true') {
     return fail(res, 503, 'Online payments are not enabled yet. Please contact the store.', 'payments_disabled');
   }
@@ -105,6 +110,7 @@ async function initiate(req, res) {
         subaccounts
       }
     });
+    await emailOrder(db, order.id, 'Order received', 'Your order is saved. Complete the payment on Paystack to confirm it.');
     return ok(res, {
       order_id: order.id, order_number: order.order_number,
       reference, authorization_url: tx.authorization_url, access_code: tx.access_code
@@ -118,6 +124,9 @@ async function initiate(req, res) {
 async function verify(req, res) {
   const me = await requireUser(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'payments:verify', 60, 60, me.user.id))) {
+    return fail(res, 429, 'Too many checks. Wait a moment.', 'rate');
+  }
 
   let reference = getQuery(req, 'reference');
   if (!reference && req.method === 'POST') reference = (await readJson(req)).reference;
@@ -154,6 +163,7 @@ async function verify(req, res) {
   });
   if (error) return fail(res, 500, 'Payment verification failed. Support has been notified.', 'confirm');
 
+  await emailOrder(db, order.id, 'Payment confirmed', 'Thank you - your payment was confirmed.');
   return ok(res, { order_id: order.id, order_number: order.order_number, status: 'success' });
 }
 
@@ -180,6 +190,10 @@ async function webhook(req, res) {
         p_raw: { id: d.id, reference: d.reference, amount: d.amount, channel: d.channel, status: d.status }
       });
       if (error) console.error('Webhook confirm_payment:', error.message);
+      else {
+        const { data: paid } = await db.from('orders').select('id').eq('paystack_reference', d.reference).maybeSingle();
+        if (paid) await emailOrder(db, paid.id, 'Payment confirmed', 'Thank you - your payment was confirmed.');
+      }
     } else if (event.event === 'transfer.success' || event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
       const d = event.data || {};
       const status = event.event === 'transfer.success' ? 'paid' : event.event === 'transfer.reversed' ? 'reversed' : 'failed';
@@ -197,6 +211,9 @@ async function initiateManual(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireUser(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'payments:manual', 10, 60, me.user.id))) {
+    return fail(res, 429, 'Too many attempts. Wait a minute and try again.', 'rate');
+  }
 
   const body = await readJson(req);
   const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
@@ -233,6 +250,8 @@ async function initiateManual(req, res) {
     order_id: order.id, provider: 'opay_manual', reference: 'MAN-' + order.order_number,
     amount_kobo: order.total_kobo, status: 'pending'
   });
+  await emailOrder(db, order.id, 'Order received - transfer instructions',
+    'Transfer the exact total to Opay 08144438584 (JOVAN), then submit your sender name and transfer reference on your order page.');
   return ok(res, { order_id: order.id, order_number: order.order_number, total_kobo: order.total_kobo });
 }
 
@@ -240,6 +259,9 @@ async function submitTransfer(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireUser(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'payments:submit', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many submissions. Try again later.', 'rate');
+  }
   const body = await readJson(req);
   if (!/^[0-9a-f-]{36}$/i.test(String(body.order_id || ''))) return fail(res, 400, 'Invalid order', 'order');
 

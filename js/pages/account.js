@@ -6,6 +6,14 @@ import { storeCard } from '../components.js';
 
 const me = await requireUser();
 if (me) {
+  // Live notifications: refresh the tab when a new one arrives.
+  if (supabase) {
+    supabase.channel(`notifications-${me.user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.user.id}` }, () => {
+        const active = document.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab;
+        if (active === 'notifications') renderTab('notifications');
+      }).subscribe();
+  }
   $('#account-hello').textContent = me.profile?.full_name ? `Hello, ${me.profile.full_name.split(' ')[0]}.` : 'My account';
   if (me.profile?.role === 'customer') $('#vendor-cta').hidden = false;
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {

@@ -15,6 +15,29 @@
   <div id="app-header"></div>
   <main id="main" class="container" style="padding-block:24px">
     <div id="order-root"><div class="skeleton" style="height:180px"></div></div>
+
+    <dialog class="modal" id="review-dialog" aria-labelledby="review-title">
+      <form id="review-form" method="dialog">
+        <h2 id="review-title">Review your purchase</h2>
+        <input type="hidden" id="rv-item"><input type="hidden" id="rv-product"><input type="hidden" id="rv-vendor">
+        <div class="field"><label for="rv-rating">Rating</label>
+          <select id="rv-rating" required>
+            <option value="5">5 - Excellent</option>
+            <option value="4">4 - Good</option>
+            <option value="3">3 - Okay</option>
+            <option value="2">2 - Poor</option>
+            <option value="1">1 - Bad</option>
+          </select>
+        </div>
+        <div class="field"><label for="rv-title">Title</label><input id="rv-title" maxlength="100" placeholder="Beautiful mug, fast delivery"></div>
+        <div class="field"><label for="rv-body">Your review</label><textarea id="rv-body" maxlength="2000" required style="min-height:100px"></textarea></div>
+        <div class="cluster" style="justify-content:flex-end">
+          <button class="btn btn-ghost" type="button" id="rv-cancel">Cancel</button>
+          <button class="btn" type="submit" id="rv-submit">Submit review</button>
+        </div>
+        <p class="tiny muted" style="margin-top:8px">Only verified buyers can review. JOVAN checks the review before it goes public.</p>
+      </form>
+    </dialog>
   </main>
   <div id="app-footer"></div>
   <div id="toast-root" class="toast-root"></div>

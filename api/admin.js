@@ -4,6 +4,8 @@ import { adminClient } from './_lib/supabase.js';
 import { requireAdmin } from './_lib/auth.js';
 import { audit } from './_lib/audit.js';
 import { refundTransaction } from './_lib/paystack.js';
+import { rateLimit } from './_lib/rate.js';
+import { emailOrder } from './_lib/email.js';
 
 export const config = { api: { bodyParser: false } };
 const SETTING_KEYS = ['public_site', 'pricing', 'commission_notice', 'legal_links', 'payment_details'];
@@ -12,6 +14,9 @@ async function act(req, res, fn) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireAdmin(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'admin:act', 60, 60, me.user.id))) {
+    return fail(res, 429, 'Too many admin actions. Slow down.', 'rate');
+  }
   const body = await readJson(req);
   return fn({ me, body, db: adminClient() });
 }
@@ -129,6 +134,7 @@ export default wrap(async (req, res) => {
         });
         if (error) return fail(res, 400, error.message, 'confirm');
         await audit(req, me.user.id, 'admin.transfer.confirmed', { entity: 'orders', entityId: body.order_id });
+        await emailOrder(db, body.order_id, 'Payment confirmed', 'Thank you - your transfer payment was confirmed.');
         return ok(res, { confirmed: true });
       });
 
@@ -141,7 +147,27 @@ export default wrap(async (req, res) => {
         });
         if (error) return fail(res, 400, error.message, 'reject');
         await audit(req, me.user.id, 'admin.transfer.rejected', { entity: 'orders', entityId: body.order_id, after: { reason } });
+        await emailOrder(db, body.order_id, 'Transfer could not be confirmed', `We could not confirm your transfer: ${reason}. Reply to support with your receipt.`);
         return ok(res, { rejected: true });
+      });
+
+    case 'refund-transfer':
+      return act(req, res, async ({ me, body, db }) => {
+        const { data: order } = await db.from('orders')
+          .select('id, order_number, total_kobo, payment_status, payment_method').eq('id', body.order_id).maybeSingle();
+        if (!order) return fail(res, 404, 'Order not found');
+        if (order.payment_method !== 'manual_transfer' || order.payment_status !== 'success') {
+          return fail(res, 409, 'Only a paid bank-transfer order can be refunded here');
+        }
+        const amount = body.amount_kobo ? Math.min(Number(body.amount_kobo), Number(order.total_kobo)) : null;
+        const { data: recorded, error } = await db.rpc('refund_manual_payment', {
+          p_order_id: order.id, p_actor: me.user.id, p_amount_kobo: amount,
+          p_note: body.note ? String(body.note).slice(0, 300) : null
+        });
+        if (error) return fail(res, 400, error.message, 'refund');
+        await audit(req, me.user.id, 'admin.transfer.refunded', { entity: 'orders', entityId: order.id, before: order, after: { amount: recorded } });
+        await emailOrder(db, order.id, 'Refund recorded', `A refund of ${(Number(recorded) / 100).toLocaleString('en-NG')} Naira was recorded. It is sent back from the JOVAN account.`);
+        return ok(res, { refunded: true, amount_kobo: recorded });
       });
 
     case 'release-payouts':

@@ -37,9 +37,51 @@
         <div id="orders-table"></div>
       </section>
 
+      <section data-admin-section="customers" hidden>
+        <h2>Customers</h2>
+        <p class="small muted">Everyone with a JOVAN account. Contact details come from what they shared.</p>
+        <div id="customers-table"></div>
+      </section>
+
+      <section data-admin-section="payouts" hidden>
+        <h2>Payouts</h2>
+        <p class="small muted">Vendor settlements created after delivery. Mark one paid only after the bank transfer to the vendor is done.</p>
+        <div id="payouts-table"></div>
+      </section>
+
       <section data-admin-section="reviews" hidden>
         <h2>Reviews awaiting moderation</h2>
         <div id="reviews-table"></div>
+      </section>
+
+      <section data-admin-section="support" hidden>
+        <h2>Support inbox</h2>
+        <div id="support-table"></div>
+      </section>
+
+      <section data-admin-section="discounts" hidden>
+        <h2>Discount codes</h2>
+        <form class="card" id="admin-discount-form" style="margin-bottom:16px">
+          <div class="grid grid-4">
+            <div class="field"><label for="ad-code">Code</label><input id="ad-code" required pattern="[A-Za-z0-9_-]{3,20}" placeholder="JOVAN10" style="text-transform:uppercase"></div>
+            <div class="field"><label for="ad-kind">Type</label><select id="ad-kind"><option value="percent">Percent</option><option value="fixed">Fixed (₦)</option></select></div>
+            <div class="field"><label for="ad-value">Value</label><input id="ad-value" required inputmode="decimal" placeholder="10"></div>
+            <div class="field"><label for="ad-max">Max uses</label><input id="ad-max" type="number" min="1" placeholder="100"></div>
+          </div>
+          <button class="btn btn-sm" type="submit">Create code</button>
+        </form>
+        <div id="discounts-table"></div>
+      </section>
+
+      <section data-admin-section="ai" hidden>
+        <h2>AI Studio drafts</h2>
+        <div id="ai-table"></div>
+      </section>
+
+      <section data-admin-section="audit" hidden>
+        <h2>Audit log</h2>
+        <p class="small muted">Every admin action and sensitive server action is recorded.</p>
+        <div id="audit-table"></div>
       </section>
 
       <section data-admin-section="settings" hidden>

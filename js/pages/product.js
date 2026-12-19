@@ -1,5 +1,5 @@
 import { supabase } from '../supabase.js';
-import { $, escapeHtml, initials, emptyState, toast } from '../ui.js';
+import { $, escapeHtml, initials, emptyState, toast, formatDate } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { addToCart } from '../cart.js';
 import { productCard, bindQuickAdd } from '../components.js';
@@ -96,5 +96,24 @@ async function init() {
     $('#related-section').hidden = false;
     $('#related-grid').innerHTML = related.map(productCard).join('');
     bindQuickAdd();
+  }
+
+  if (!isDemo()) {
+    const { data: revs } = await supabase.from('reviews')
+      .select('id, rating, title, body, created_at')
+      .eq('product_id', p.id).eq('status', 'published')
+      .order('created_at', { ascending: false }).limit(10);
+    if (revs?.length) {
+      const avg = revs.reduce((n, r) => n + r.rating, 0) / revs.length;
+      $('#reviews-section').hidden = false;
+      $('#reviews-average').textContent = `${avg.toFixed(1)} ★ · ${revs.length}`;
+      $('#reviews-list').innerHTML = revs.map((r) => `
+        <article class="card">
+          <div class="between"><strong>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
+          ${r.title ? `<h3 style="margin:6px 0 2px">${escapeHtml(r.title)}</h3>` : ''}
+          <p class="small" style="margin:0">${escapeHtml(r.body || '')}</p>
+          <p class="tiny muted" style="margin:6px 0 0">Verified buyer</p>
+        </article>`).join('');
+    }
   }
 }

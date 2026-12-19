@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analytics · JOVAN vendor workspace</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="workspace" data-role="vendor">
+  <div id="app-header"></div>
+  <div class="app-shell">
+    <main class="app-main" id="main">
+      <div class="page-head"><div><span class="eyebrow">Numbers</span><h1>Analytics</h1></div><span class="badge badge-info">Paid orders only</span></div>
+      <div class="stat-grid" id="analytics-stats"></div>
+      <div class="grid grid-2">
+        <section class="card"><h2 style="font-size:1.2rem">Net sales by month</h2><div id="month-chart" class="stack"></div></section>
+        <section class="card"><h2 style="font-size:1.2rem">Top products</h2><div id="top-products"></div></section>
+      </div>
+      <section class="card" style="margin-top:16px"><h2 style="font-size:1.2rem">Fulfilment</h2><div id="status-breakdown" class="cluster"></div></section>
+    </main>
+  </div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/vendor-analytics.js"></script>
+</body>
+</html>

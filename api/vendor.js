@@ -4,6 +4,8 @@ import { adminClient } from './_lib/supabase.js';
 import { requireVendor } from './_lib/auth.js';
 import { audit } from './_lib/audit.js';
 import { createSubaccount, createTransferRecipient, initiateTransfer, listBanks } from './_lib/paystack.js';
+import { rateLimit } from './_lib/rate.js';
+import { emailOrder } from './_lib/email.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -18,6 +20,9 @@ async function createVendorSubaccount(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireVendor(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'vendor:subaccount', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many attempts. Try again later.', 'rate');
+  }
   if (me.vendor.paystack_subaccount_code) {
     return fail(res, 409, 'Your payout account is already set. Contact support to change it.', 'exists');
   }
@@ -77,6 +82,9 @@ async function confirmTransfer(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireVendor(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'vendor:confirm-transfer', 30, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many confirmations. Try again later.', 'rate');
+  }
   const body = await readJson(req);
   if (!/^[0-9a-f-]{36}$/i.test(String(body.order_id || ''))) return fail(res, 400, 'Invalid order', 'order');
 
@@ -86,6 +94,7 @@ async function confirmTransfer(req, res) {
   });
   if (error) return fail(res, 400, error.message, 'confirm');
   await audit(req, me.user.id, 'vendor.transfer.confirmed', { entity: 'orders', entityId: body.order_id });
+  await emailOrder(adminClient(), body.order_id, 'Payment confirmed', 'Thank you - the store confirmed your transfer payment.');
   return ok(res, { confirmed: true });
 }
 
@@ -93,6 +102,9 @@ async function deleteStore(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireVendor(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'vendor:delete', 5, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many attempts. Try again later.', 'rate');
+  }
   const body = await readJson(req);
   if (body.confirm !== 'DELETE MY STORE') {
     return fail(res, 400, 'Type DELETE MY STORE to confirm', 'confirm');

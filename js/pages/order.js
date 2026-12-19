@@ -23,6 +23,13 @@ async function load() {
   const idx = flow.indexOf(order.status);
   const address = order.delivery_address || {};
 
+  let reviewed = new Set();
+  if (order.payment_status === 'success' && order.order_items.length) {
+    const { data: revs } = await supabase.from('reviews').select('order_item_id')
+      .eq('customer_id', me.user.id).in('order_item_id', order.order_items.map((i) => i.id));
+    reviewed = new Set((revs || []).map((r) => r.order_item_id));
+  }
+
   $('#order-root').innerHTML = `
     ${justPaid || order.payment_status === 'success' ? '<div class="alert alert-success">Payment confirmed. Thank you!</div>' : ''}
     <div class="between">
@@ -48,7 +55,12 @@ async function load() {
         ${order.order_items.map((i) => `
           <div class="order-line">
             <span>${escapeHtml(i.title_snapshot)} <span class="muted">× ${i.quantity}</span>
-              <div class="small muted">${statusLabel(i.fulfillment_status)}</div></span>
+              <div class="small muted">${statusLabel(i.fulfillment_status)}</div>
+              ${order.payment_status === 'success' && i.product_id && i.vendor_id
+                ? (reviewed.has(i.id)
+                    ? '<span class="tiny muted">Reviewed</span>'
+                    : `<button class="btn btn-sm btn-ghost" type="button" data-review="${i.id}" data-product="${i.product_id}" data-vendor="${i.vendor_id}">Review</button>`)
+                : ''}</span>
             <strong class="money">${formatNaira(i.line_total_kobo)}</strong>
           </div>`).join('')}
         <div class="summary-line"><span>Subtotal</span><span class="money">${formatNaira(order.subtotal_kobo)}</span></div>
@@ -68,6 +80,35 @@ async function load() {
     </div>`;
 
   if (order.payment_status !== 'success') await renderPaymentPanel(order);
+
+  const dialog = $('#review-dialog');
+  document.querySelectorAll('[data-review]').forEach((b) => b.addEventListener('click', () => {
+    $('#rv-item').value = b.dataset.review;
+    $('#rv-product').value = b.dataset.product;
+    $('#rv-vendor').value = b.dataset.vendor;
+    dialog.showModal();
+  }));
+  $('#rv-cancel').addEventListener('click', () => dialog.close());
+  $('#review-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#rv-submit');
+    setBusy(btn, true, 'Sending…');
+    const { error: rvErr } = await supabase.from('reviews').insert({
+      order_item_id: $('#rv-item').value,
+      product_id: $('#rv-product').value,
+      vendor_id: $('#rv-vendor').value,
+      customer_id: me.user.id,
+      rating: Number($('#rv-rating').value),
+      title: $('#rv-title').value.trim() || null,
+      body: $('#rv-body').value.trim()
+    });
+    setBusy(btn, false);
+    btn.textContent = 'Submit review';
+    if (rvErr) return toast(rvErr.message, 'error');
+    dialog.close();
+    toast('Thank you - your review was sent for moderation.', 'success');
+    setTimeout(() => location.reload(), 800);
+  });
 }
 
 async function renderPaymentPanel(order) {

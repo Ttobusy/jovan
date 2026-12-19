@@ -5,6 +5,7 @@ import { wrap, readJson, getAction, ok, fail, methodNotAllowed } from './_lib/ht
 import { adminClient } from './_lib/supabase.js';
 import { requireVendor } from './_lib/auth.js';
 import { audit } from './_lib/audit.js';
+import { rateLimit } from './_lib/rate.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -135,6 +136,9 @@ async function generate(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireVendor(req, res);
   if (!me) return;
+  if (!(await rateLimit(req, 'ai:generate', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many drafts in an hour. Try again later.', 'rate');
+  }
 
   const body = await readJson(req);
   const brief = text(body.brief, 2000);

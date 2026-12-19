@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marketing · JOVAN vendor workspace</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="workspace" data-role="vendor">
+  <div id="app-header"></div>
+  <div class="app-shell">
+    <main class="app-main" id="main">
+      <div class="page-head"><div><span class="eyebrow">Promotions</span><h1>Marketing</h1></div></div>
+      <div class="grid grid-2" style="align-items:start">
+        <form class="card" id="discount-form">
+          <h2>New discount code</h2>
+          <div class="field"><label for="dc-code">Code</label><input id="dc-code" required pattern="[A-Za-z0-9_-]{3,20}" placeholder="WELCOME10" style="text-transform:uppercase"></div>
+          <div class="grid grid-2">
+            <div class="field"><label for="dc-kind">Type</label><select id="dc-kind"><option value="percent">Percent off</option><option value="fixed">Fixed amount (₦)</option></select></div>
+            <div class="field"><label for="dc-value">Value</label><input id="dc-value" required inputmode="decimal" placeholder="10"></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="field"><label for="dc-max">Max uses <span class="muted">optional</span></label><input id="dc-max" type="number" min="1" placeholder="100"></div>
+            <div class="field"><label for="dc-ends">Ends <span class="muted">optional</span></label><input id="dc-ends" type="date"></div>
+          </div>
+          <button class="btn" type="submit" id="dc-save">Create code</button>
+        </form>
+        <div class="card">
+          <h2>Email &amp; broadcasts</h2>
+          <p class="small muted">JOVAN does not send marketing email on your behalf yet. Your customers are reached through your storefront, social links and the order emails they already get. This card will change when a mailing feature ships - we won't pretend it exists.</p>
+          <a class="btn btn-secondary btn-sm" href="vendor-customers.html">See your customers</a>
+        </div>
+      </div>
+      <h2 style="margin-top:32px">Your discount codes</h2>
+      <div id="discounts-list"></div>
+    </main>
+  </div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/vendor-marketing.js"></script>
+</body>
+</html>

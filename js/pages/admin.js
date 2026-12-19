@@ -2,7 +2,7 @@ import { supabase } from '../supabase.js';
 import { api } from '../api.js';
 import { requireRole } from '../auth.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState } from '../ui.js';
-import { formatNaira } from '../money.js';
+import { formatNaira, parseNairaInput } from '../money.js';
 
 const me = await requireRole(['admin']);
 let vendors = [];
@@ -10,6 +10,12 @@ let orders = [];
 let reviews = [];
 let categories = [];
 let settings = [];
+let customers = [];
+let payouts = [];
+let tickets = [];
+let discounts = [];
+let aiSessions = [];
+let auditLogs = [];
 
 if (me) {
   init();
@@ -25,20 +31,140 @@ function init() {
   window.addEventListener('hashchange', sectionFromHash);
   $('#refresh').addEventListener('click', () => loadAll());
   $('#release-payouts').addEventListener('click', () => adminAction('release-payouts', {}, 'Settlements released.'));
+  $('#admin-discount-form').addEventListener('submit', createAdminDiscount);
   loadAll();
 }
 
 async function loadAll() {
-  const [v, o, r, c, s] = await Promise.all([
+  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
     supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref').order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
     supabase.from('categories').select('id, name, slug, commission_bps').order('position'),
-    supabase.from('platform_settings').select('key, value').in('key', ['pricing', 'public_site', 'commission_notice', 'payment_details'])
+    supabase.from('platform_settings').select('key, value').in('key', ['pricing', 'public_site', 'commission_notice', 'payment_details']),
+    supabase.from('profiles').select('id, full_name, phone, role, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('payouts').select('id, vendor_id, amount_kobo, status, paystack_transfer_code, created_at, vendors(name)').order('created_at', { ascending: false }).limit(100),
+    supabase.from('support_tickets').select('id, name, email, subject, message, status, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('discount_codes').select('*').order('created_at', { ascending: false }).limit(100),
+    supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
+    supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
-  renderStats(); renderVendors(); renderOrders(); renderReviews(); renderSettings();
+  customers = cu.data || []; payouts = pay.data || []; tickets = sup.data || [];
+  discounts = dis.data || []; aiSessions = ai.data || []; auditLogs = aud.data || [];
+  renderStats(); renderVendors(); renderOrders(); renderCustomers(); renderPayouts();
+  renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderSettings();
+}
+
+function renderCustomers() {
+  $('#customers-table').innerHTML = !customers.length
+    ? emptyState('No accounts yet.', 'Customers appear here when they sign up.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>Joined</th></tr></thead>
+      <tbody>${customers.map((c) => `<tr>
+        <td>${escapeHtml(c.full_name || 'Unnamed')}</td>
+        <td>${escapeHtml(c.phone || '—')}</td>
+        <td><span class="badge badge-info">${escapeHtml(c.role)}</span></td>
+        <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function renderPayouts() {
+  $('#payouts-table').innerHTML = !payouts.length
+    ? emptyState('No settlements yet.', 'They are created after delivery and the release window.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Store</th><th class="num">Amount</th><th>Status</th><th>Created</th><th>Transfer</th><th>Actions</th></tr></thead>
+      <tbody>${payouts.map((p) => `<tr>
+        <td>${escapeHtml(p.vendors?.name || '—')}</td>
+        <td class="num">${formatNaira(p.amount_kobo)}</td>
+        <td><span class="badge ${statusClass(p.status)}">${statusLabel(p.status)}</span></td>
+        <td>${formatDate(p.created_at)}</td>
+        <td class="small muted">${escapeHtml(p.paystack_transfer_code || '—')}</td>
+        <td class="table-actions">${p.status !== 'paid' ? `<button class="btn btn-sm" data-payout-paid="${p.id}">Mark paid</button>` : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+  document.querySelectorAll('[data-payout-paid]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm('Only mark paid after the vendor has received the bank transfer. Continue?')) return;
+    adminAction('mark-payout-paid', { payout_id: b.dataset.payoutPaid }, 'Payout marked paid.');
+  }));
+}
+
+function renderSupport() {
+  $('#support-table').innerHTML = !tickets.length
+    ? emptyState('No support messages.', 'Messages from the support form appear here.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>${tickets.map((t) => `<tr>
+        <td>${escapeHtml(t.name || '')}<div class="small muted">${escapeHtml(t.email)}</div></td>
+        <td>${escapeHtml(t.subject)}</td>
+        <td class="small" style="max-width:320px">${escapeHtml((t.message || '').slice(0, 160))}${(t.message || '').length > 160 ? '…' : ''}</td>
+        <td><select data-ticket="${t.id}" aria-label="Ticket status" style="min-height:32px;width:auto;padding:2px 6px;font-size:.8rem">
+          ${['open', 'in_progress', 'resolved', 'closed'].map((s) => `<option value="${s}"${s === t.status ? ' selected' : ''}>${statusLabel(s)}</option>`).join('')}
+        </select></td>
+        <td>${formatDate(t.created_at)}</td></tr>`).join('')}</tbody></table></div>`;
+  document.querySelectorAll('[data-ticket]').forEach((sel) => sel.addEventListener('change', async () => {
+    const { error } = await supabase.from('support_tickets').update({ status: sel.value }).eq('id', sel.dataset.ticket);
+    toast(error ? error.message : 'Ticket updated.', error ? 'error' : 'success');
+  }));
+}
+
+function renderDiscounts() {
+  $('#discounts-table').innerHTML = !discounts.length
+    ? emptyState('No discount codes.', 'Create one above.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Code</th><th>Discount</th><th class="num">Uses</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>${discounts.map((d) => `<tr>
+        <td><strong>${escapeHtml(d.code)}</strong>${d.vendor_id ? '<div class="small muted">vendor code</div>' : ''}</td>
+        <td>${d.kind === 'percent' ? `${d.value}%` : formatNaira(d.value)}</td>
+        <td class="num">${d.uses}${d.max_uses ? ` / ${d.max_uses}` : ''}</td>
+        <td><span class="badge ${d.active ? 'badge-paid' : 'badge-failed'}">${d.active ? 'Active' : 'Off'}</span></td>
+        <td>${formatDate(d.created_at)}</td>
+        <td class="table-actions"><button class="btn btn-sm btn-danger" data-discount-delete="${escapeHtml(d.code)}">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
+  document.querySelectorAll('[data-discount-delete]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm(`Delete ${b.dataset.discountDelete}?`)) return;
+    const { error } = await supabase.from('discount_codes').delete().eq('code', b.dataset.discountDelete);
+    toast(error ? error.message : 'Code deleted.', error ? 'error' : 'success');
+    if (!error) loadAll();
+  }));
+}
+
+async function createAdminDiscount(e) {
+  e.preventDefault();
+  const kind = $('#ad-kind').value;
+  const raw = $('#ad-value').value;
+  const value = kind === 'percent' ? Number(raw) : parseNairaInput(raw);
+  if (!value || value < 1) return toast('Enter a valid value.', 'error');
+  const { error } = await supabase.from('discount_codes').insert({
+    code: $('#ad-code').value.trim().toUpperCase(), kind, value,
+    max_uses: $('#ad-max').value ? Number($('#ad-max').value) : null
+  });
+  if (error) return toast(error.code === '23505' ? 'That code exists.' : error.message, 'error');
+  e.target.reset();
+  toast('Code created.', 'success');
+  loadAll();
+}
+
+function renderAI() {
+  $('#ai-table').innerHTML = !aiSessions.length
+    ? emptyState('No AI drafts yet.', 'Vendor AI Studio drafts appear here.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Store</th><th>Prompt</th><th>Template</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>${aiSessions.map((a) => `<tr>
+        <td>${escapeHtml(a.vendors?.name || '—')}</td>
+        <td class="small" style="max-width:360px">${escapeHtml((a.prompt || '').slice(0, 140))}</td>
+        <td>${escapeHtml(a.template || '—')}</td>
+        <td><span class="badge ${statusClass(a.status)}">${statusLabel(a.status)}</span></td>
+        <td>${formatDate(a.created_at)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function renderAudit() {
+  $('#audit-table').innerHTML = !auditLogs.length
+    ? emptyState('Nothing logged yet.', 'Admin actions are recorded here.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Action</th><th>Entity</th><th>Entity ID</th><th>Date</th></tr></thead>
+      <tbody>${auditLogs.map((a) => `<tr>
+        <td>${escapeHtml(a.action)}</td>
+        <td>${escapeHtml(a.entity || '—')}</td>
+        <td class="small muted">${escapeHtml(String(a.entity_id || '—').slice(0, 40))}</td>
+        <td>${formatDate(a.created_at, true)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderStats() {
@@ -100,7 +226,8 @@ function renderOrders() {
         <td class="num">${formatNaira(o.total_kobo)}</td>
         <td>${formatDate(o.created_at)}</td>
         <td class="table-actions">
-          ${o.payment_status === 'success' ? `<button class="btn btn-sm btn-danger" data-refund="${o.id}">Refund</button>` : ''}
+          ${o.payment_status === 'success' && o.payment_method === 'manual_transfer' ? `<button class="btn btn-sm btn-danger" data-refund-transfer="${o.id}">Record refund</button>` : ''}
+          ${o.payment_status === 'success' && o.payment_method !== 'manual_transfer' ? `<button class="btn btn-sm btn-danger" data-refund="${o.id}">Refund</button>` : ''}
           ${o.payment_method === 'manual_transfer' && o.payment_status !== 'success' && o.manual_payment_submitted_at
             ? `<button class="btn btn-sm" data-confirm-transfer="${o.id}">Confirm transfer</button>
                <button class="btn btn-sm btn-ghost" data-reject-transfer="${o.id}">Reject</button>` : ''}
@@ -110,6 +237,10 @@ function renderOrders() {
   document.querySelectorAll('[data-refund]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('Refund this order through Paystack?')) return;
     adminAction('refund-order', { order_id: b.dataset.refund }, 'Refund requested.');
+  }));
+  document.querySelectorAll('[data-refund-transfer]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm('Record a refund for this bank-transfer order? Only do this after sending the money back from the JOVAN account.')) return;
+    adminAction('refund-transfer', { order_id: b.dataset.refundTransfer }, 'Refund recorded.');
   }));
   document.querySelectorAll('[data-confirm-transfer]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('Confirm the transfer is in the JOVAN account?')) return;
