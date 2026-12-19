@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Products · JOVAN vendor workspace</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="workspace" data-role="vendor">
+  <div id="app-header"></div>
+  <div class="app-shell">
+    <main class="app-main" id="main">
+      <div class="page-head">
+        <div><span class="eyebrow">Catalog</span><h1>Products &amp; services</h1></div>
+        <button class="btn" id="add-product" type="button">Add product</button>
+      </div>
+      <div class="between" style="margin-bottom:16px">
+        <input id="product-search" type="search" placeholder="Search your products…" style="max-width:320px" aria-label="Search products">
+      </div>
+      <div id="products-list"></div>
+    </main>
+  </div>
+
+  <dialog class="modal" id="product-dialog" aria-labelledby="product-dialog-title">
+    <form id="product-form" method="dialog">
+      <h2 id="product-dialog-title">Add product</h2>
+      <input type="hidden" id="product-id">
+      <div class="field"><label for="p-title">Title</label><input id="p-title" required maxlength="120"></div>
+      <div class="grid grid-2">
+        <div class="field"><label for="p-price">Price (₦)</label><input id="p-price" inputmode="decimal" required placeholder="12500"></div>
+        <div class="field"><label for="p-compare">Compare at (₦) <span class="muted">optional</span></label><input id="p-compare" inputmode="decimal" placeholder="15000"></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="field"><label for="p-stock">Stock</label><input id="p-stock" type="number" min="0" value="1" required></div>
+        <div class="field"><label for="p-category">Category</label><select id="p-category"></select></div>
+      </div>
+      <div class="field"><label for="p-desc">Description</label><textarea id="p-desc" maxlength="2000" placeholder="Materials, sizing, delivery…"></textarea></div>
+      <div class="field">
+        <label for="p-images">Images <span class="muted">(up to 5, JPEG/PNG/WebP, 5MB each)</span></label>
+        <input id="p-images" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <div class="cluster" id="image-previews" style="margin-top:8px"></div>
+      </div>
+      <div class="field"><label for="p-status">Visibility</label>
+        <select id="p-status"><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select>
+      </div>
+      <div class="cluster" style="justify-content:flex-end;margin-top:16px">
+        <button class="btn btn-ghost" type="button" id="cancel-product">Cancel</button>
+        <button class="btn" type="submit" id="save-product">Save product</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/vendor-products.js"></script>
+</body>
+</html>

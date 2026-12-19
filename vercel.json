@@ -1,8 +1,25 @@
 {
+  "redirects": [
+    { "source": "/dashboard.html", "destination": "/vendor-dashboard.html", "permanent": true },
+    { "source": "/customer-dashboard.html", "destination": "/account.html", "permanent": true },
+    { "source": "/admin-dashboard.html", "destination": "/admin.html", "permanent": true },
+    { "source": "/admin-payments.html", "destination": "/admin.html#orders", "permanent": true },
+    { "source": "/admin-ai-studio-payments.html", "destination": "/admin.html#orders", "permanent": true },
+    { "source": "/confirmation.html", "destination": "/account.html", "permanent": true },
+    { "source": "/payment-return.html", "destination": "/checkout.html", "permanent": true },
+    { "source": "/transfer.html", "destination": "/how-it-works.html#payment", "permanent": true },
+    { "source": "/vendor-payment.html", "destination": "/how-it-works.html#payment", "permanent": true },
+    { "source": "/verification.html", "destination": "/how-it-works.html#payment", "permanent": true },
+    { "source": "/ai-studio-payment.html", "destination": "/pricing.html", "permanent": true },
+    { "source": "/animations.html", "destination": "/index.html", "permanent": true },
+    { "source": "/categories/:slug", "destination": "/marketplace.html?category=:slug", "permanent": true },
+    { "source": "/stores/:storeId", "destination": "/store.html?id=:storeId", "permanent": true },
+    { "source": "/JOVAN/vendor/:path*", "destination": "/vendor-dashboard.html", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/categories/:slug", "destination": "/api/category-page?slug=:slug" },
-    { "source": "/stores/:storeId", "destination": "/api/store-page?storeId=:storeId" }
+    { "source": "/api/payments/webhook", "destination": "/api/payments?action=webhook" },
+    { "source": "/api/payments/verify", "destination": "/api/payments?action=verify" },
+    { "source": "/api/cron/release", "destination": "/api/payments?action=release" }
   ],
   "headers": [
     {
@@ -15,15 +32,12 @@
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.paystack.com; script-src 'self' https://cdn.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://esm.sh; frame-src 'self' https://checkout.paystack.com; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.paystack.com; script-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://esm.sh; frame-src 'self' https://checkout.paystack.com; upgrade-insecure-requests"
         }
       ]
     }
   ],
   "crons": [
-    {
-      "path": "/api/payments/release-due",
-      "schedule": "0 8 * * *"
-    }
+    { "path": "/api/cron/release", "schedule": "0 8 * * *" }
   ]
 }

@@ -1,0 +1,178 @@
+/* ==========================================================================
+   JOVAN — Scroll-down animation system
+   Drop-in file used by every page (home + all inner pages).
+   Provides: reveal-on-scroll, staggered grids, scroll progress bar,
+   hero scroll cue, parallax, compact header hook and back-to-top.
+   Motion is ON by default; the visitor can switch it off with the
+   Motion toggle (html[data-motion="off"]).
+   ========================================================================== */
+
+/* ---------- 1. Scroll progress bar ---------- */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  height: 4px;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--accent), var(--gold), var(--accent));
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(166, 79, 48, .5);
+  pointer-events: none;
+  will-change: transform;
+  animation: progress-shimmer 3s linear infinite;
+}
+@keyframes progress-shimmer { to { background-position: -200% 0; } }
+
+/* ---------- 2. Reveal on scroll ---------- */
+[data-reveal] { opacity: 1; }
+
+.js-reveal [data-reveal]:not(.is-visible) {
+  opacity: 0;
+  will-change: opacity, transform, filter, clip-path;
+  transition:
+    opacity var(--reveal-duration, .8s) cubic-bezier(.16, 1, .3, 1) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration, .8s) cubic-bezier(.16, 1, .3, 1) var(--reveal-delay, 0ms),
+    filter var(--reveal-duration, .8s) cubic-bezier(.16, 1, .3, 1) var(--reveal-delay, 0ms),
+    clip-path var(--reveal-duration, .8s) cubic-bezier(.16, 1, .3, 1) var(--reveal-delay, 0ms);
+}
+
+.js-reveal [data-reveal="up"]:not(.is-visible)    { transform: translate3d(0, 56px, 0); }
+.js-reveal [data-reveal="down"]:not(.is-visible)  { transform: translate3d(0, -56px, 0); }
+.js-reveal [data-reveal="left"]:not(.is-visible)  { transform: translate3d(-70px, 0, 0); }
+.js-reveal [data-reveal="right"]:not(.is-visible) { transform: translate3d(70px, 0, 0); }
+.js-reveal [data-reveal="scale"]:not(.is-visible) { transform: scale(.9); }
+.js-reveal [data-reveal="blur"]:not(.is-visible)  { transform: translate3d(0, 30px, 0); filter: blur(12px); }
+.js-reveal [data-reveal="clip"]:not(.is-visible)  { clip-path: inset(0 0 100% 0); transform: translateY(20px); }
+.js-reveal [data-reveal="rotate"]:not(.is-visible){ transform: perspective(700px) rotateX(-18deg) translateY(40px); }
+
+.js-reveal [data-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+  clip-path: inset(0 0 0 0);
+}
+
+/* staggered children */
+.js-reveal [data-reveal-stagger]:not(.is-visible) > * {
+  opacity: 0;
+  transform: translate3d(0, 38px, 0);
+  transition:
+    opacity .75s cubic-bezier(.16, 1, .3, 1) var(--stagger-delay, 0ms),
+    transform .75s cubic-bezier(.16, 1, .3, 1) var(--stagger-delay, 0ms);
+}
+.js-reveal [data-reveal-stagger].is-visible > * { opacity: 1; transform: translate3d(0, 0, 0); }
+
+/* ---------- 3. Hero scroll cue ---------- */
+.scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 3;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--gold-light);
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: color .2s ease, transform .2s ease;
+}
+.scroll-cue:hover { color: #fffaf4; transform: translateX(-50%) translateY(4px); }
+.scroll-cue span.label { font-size: 8px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.scroll-cue .mouse {
+  position: relative;
+  width: 23px;
+  height: 35px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.04);
+}
+.scroll-cue .mouse::after {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 3px;
+  height: 8px;
+  border-radius: 3px;
+  background: currentColor;
+  content: "";
+  animation: cue-wheel 1.5s ease-in-out infinite;
+}
+.scroll-cue .arrow { font-size: 13px; line-height: 1; animation: cue-arrow 1.5s ease-in-out infinite; }
+.scroll-cue .halo {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  width: 23px;
+  height: 23px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: cue-halo 1.5s ease-out infinite;
+}
+
+@keyframes cue-wheel {
+  0%   { opacity: 0; transform: translate(-50%, -5px); }
+  35%  { opacity: 1; }
+  70%  { opacity: 0; transform: translate(-50%, 11px); }
+  100% { opacity: 0; }
+}
+@keyframes cue-arrow {
+  0%, 100% { transform: translateY(0); opacity: .45; }
+  50%      { transform: translateY(5px); opacity: 1; }
+}
+@keyframes cue-halo {
+  0%   { opacity: .6; transform: translateX(-50%) scale(.6); }
+  100% { opacity: 0; transform: translateX(-50%) scale(2.2); }
+}
+
+/* ---------- 4. Back to top ---------- */
+.back-to-top {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fffaf4;
+  box-shadow: 0 8px 24px rgba(89, 49, 28, .3);
+  cursor: pointer;
+  font-size: 19px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(.85);
+  transition: opacity .25s ease, transform .25s ease, background .2s ease;
+}
+.back-to-top.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+.back-to-top:hover { background: var(--accent-hover); transform: translateY(-3px); }
+
+/* ---------- 5. Parallax ---------- */
+[data-parallax] { will-change: transform; }
+
+/* ---------- 6. Motion OFF (user opt-out) ---------- */
+html[data-motion="off"] { scroll-behavior: auto; }
+html[data-motion="off"] .scroll-progress { animation: none; }
+html[data-motion="off"] .scroll-cue .mouse::after,
+html[data-motion="off"] .scroll-cue .arrow,
+html[data-motion="off"] .scroll-cue .halo { animation: none; }
+html[data-motion="off"] .js-reveal [data-reveal]:not(.is-visible),
+html[data-motion="off"] .js-reveal [data-reveal-stagger]:not(.is-visible) > * {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  clip-path: none !important;
+}
+html[data-motion="off"] [data-parallax] { transform: none !important; }

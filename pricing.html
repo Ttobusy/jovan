@@ -3,125 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="JOVAN has no monthly vendor fee. See category-based sales commissions and AI Studio pricing.">
-  <link rel="canonical" href="https://jovanon.vercel.app/pricing.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="JOVAN vendor pricing">
-  <meta property="og:description" content="No monthly vendor fee. Pay category-based commission on successful sales and explore AI Studio at ₦9,500 per month.">
-  <meta property="og:url" content="https://jovanon.vercel.app/pricing.html">
-  <meta property="og:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
-  <title>Vendor fees and AI Studio pricing | JOVAN</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="manifest" href="site.webmanifest">
+  <title>Vendor pricing · JOVAN</title>
+  <meta name="description" content="No monthly vendor fee. Category-based commission on successful sales, plus optional Pro and Featured plans.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/jovan-design-system.css">
-  <link rel="stylesheet" href="css/marketing.css">
-  <link rel="stylesheet" href="css/brand-polish.css">
-  <script defer src="js/brand-polish.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
 </head>
-<body class="marketing-page marketing-pricing">
-  <header class="site-header">
-    <a class="brand" href="index.html">JOVAN</a>
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav" aria-label="Primary navigation"><a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a></nav>
-    <div class="header-actions"><button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button><a class="nav-account" href="auth.html">Log in</a></div>
-  </header>
-  <main>
-    <section class="mkt-pricing-hero" aria-labelledby="pricing-title">
-      <span class="mkt-eyebrow">Vendor pricing · transparent by category</span>
-      <h1 id="pricing-title">No monthly fee.<br><em>Pay when you sell.</em></h1>
-      <p>Opening a store and listing products is free. JOVAN earns a category-based commission on each successful, verified online sale. The 12-day setup window is for getting your store ready; commission applies from your first sale.</p>
-      <div class="mkt-actions mkt-actions-center"><a class="mkt-btn mkt-btn-primary" data-sticky-trigger href="auth.html?role=vendor">Create my store ↗</a><a class="mkt-btn mkt-btn-outline" href="#commission-rates">See category rates ↓</a></div>
-      <div class="mkt-pricing-trust"><span>✓ No monthly vendor subscription</span><span>✓ No JOVAN buyer surcharge</span><span>✓ Paystack fees shown separately</span></div>
-    </section>
-
-    <section class="mkt-section mkt-wrap" id="plans" aria-labelledby="plans-heading" data-reveal>
-      <div class="mkt-section-heading"><span class="mkt-eyebrow">One straightforward vendor model</span><h2 id="plans-heading">A store costs nothing <em>to keep open.</em></h2><p>There is no fixed vendor plan to buy. Fees are tied to successful online sales, with the percentage determined by each product’s category.</p></div>
-      <div class="mkt-plan-grid mkt-vendor-fee-grid">
-        <article class="mkt-plan-card is-featured">
-          <span class="mkt-plan-kicker">NO MONTHLY FEE</span><h3>Commission when you sell</h3><p>List products, build your storefront, and keep it open without a monthly subscription.</p>
-          <strong class="mkt-plan-price">7–22%<small>category-based rate per eligible online sale</small></strong>
-          <span class="mkt-plan-effective">Calculated per product line and deducted from the vendor payout</span>
-          <ul><li>Commission applies from the first successful, verified Paystack sale</li><li>Each product uses its assigned category rate</li><li>Paystack processing fees are separate</li><li>Manual bank-transfer payments are not automatically verified</li></ul>
-          <a class="mkt-btn mkt-btn-primary" href="auth.html?role=vendor">Create my store ↗</a>
-        </article>
-      </div>
-      <p class="mkt-pricing-note">An active, previously signed vendor rate agreement remains in effect until its recorded expiry. New fixed-price subscriptions are not offered. The 12-day onboarding reminder is not a commission-free period. Signed-in vendors can manage their stores and orders in the vendor workspace.</p>
-    </section>
-
-    <section class="mkt-section mkt-sand" id="commission-rates" aria-labelledby="rates-heading" data-reveal>
-      <div class="mkt-wrap">
-        <div class="mkt-section-heading"><span class="mkt-eyebrow">Category fee schedule</span><h2 id="rates-heading">One rate for each <em>kind of product.</em></h2><p>Rates are benchmarked to Jumia Nigeria’s published 2026 category commission schedule and are applied to verified item sales. Select the closest applicable category when listing each product.</p></div>
-        <div class="mkt-rate-table-scroll" role="region" aria-label="Category commission rates" tabindex="0"><table class="mkt-rate-table"><thead><tr><th scope="col">Product category</th><th scope="col">Commission</th></tr></thead><tbody id="commission-rates-body"><tr><td colspan="2">Loading the category schedule…</td></tr></tbody></table></div>
-        <p class="mkt-pricing-note">Jumia states that its own published rates include VAT; that does not establish JOVAN’s tax treatment. JOVAN’s tax/VAT obligations must be confirmed separately with Nigerian professional advice. <a href="https://vendorhub.jumia.com.ng/commissions/" target="_blank" rel="noopener noreferrer">Jumia commission schedule ↗</a></p>
-        <p class="mkt-pricing-note">Jumia also publishes shipping-contribution fees for its fulfillment options. Those are not added here: JOVAN does not provide Jumia fulfillment or charge a JOVAN shipping contribution. Delivery remains subject to each vendor’s published terms. <a href="https://vendorhub.jumia.com.ng/fees/" target="_blank" rel="noopener noreferrer">Jumia fees and shipping contributions ↗</a></p>
-      </div>
-    </section>
-
-    <section class="mkt-section mkt-wrap" id="earnings-calculator" data-reveal>
-      <div class="mkt-section-heading"><span class="mkt-eyebrow">Estimate a single sale</span><h2>See the fee before <em>you list.</em></h2><p>A simple estimate using one product’s price and category—not a forecast or payout quote.</p></div>
-      <div class="mkt-calculator">
-        <div>
-          <h3>Try the fee calculator</h3>
-          <p>Choose a category and enter an item price. The estimate excludes Paystack fees, refunds, delivery, taxes, and other business costs.</p>
-          <label for="fee-category">Product category
-            <select id="fee-category" aria-describedby="fee-hint"></select>
-          </label>
-          <label for="item-price">Item price (₦)
-            <input id="item-price" type="number" inputmode="decimal" min="0" max="1000000000" step="0.01" placeholder="Enter an amount" aria-describedby="fee-hint">
-          </label>
-          <small id="fee-hint" class="mkt-pricing-note">Estimate only; no data is sent or saved.</small>
-        </div>
-        <div class="mkt-calc-results" aria-live="polite" aria-atomic="true">
-          <div class="mkt-calc-result"><span>JOVAN commission estimate</span><strong id="commission-estimate">₦0</strong></div>
-          <div class="mkt-calc-result"><span>Vendor proceeds before other fees</span><strong id="vendor-proceeds-estimate">₦0</strong></div>
-          <div class="mkt-calc-best" id="fee-calculation-note">Select a category and enter an item price to see an estimate.</div>
-          <p class="mkt-calc-disclaimer">The server calculates the actual fee from the product category saved in the store and records the category and rate with the order.</p>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <span class="eyebrow">Vendor pricing</span>
+        <h1>No monthly fee. <em>Pay when you sell.</em></h1>
+        <p class="lead">Opening a store and listing products is free. JOVAN takes a category-based commission from each successful, verified sale. Paystack processing fees are separate.</p>
+        <div class="hero-actions">
+          <a class="btn" href="auth.html?mode=signup&role=vendor">Open your store</a>
+          <a class="btn btn-secondary" href="#rates">See commission rates</a>
         </div>
       </div>
     </section>
 
-    <section class="mkt-section mkt-wrap" id="ai-studio-plans" aria-labelledby="ai-plan-heading" data-reveal>
-      <div class="mkt-section-heading"><span class="mkt-eyebrow">Separate AI Studio pricing</span><h2>Creative help, with a <em>clear daily limit.</em></h2><p>AI Studio is separate from vendor fees. Each completed question, storefront draft or revision, product-copy request, or caption uses one action. Failed provider requests release the allowance.</p></div>
-      <div class="mkt-plan-grid mkt-ai-pricing-grid">
-        <article class="mkt-plan-card"><span class="mkt-plan-kicker">INCLUDED</span><h3>Free Studio</h3><p>Start a storefront and make a few focused refinements.</p><strong class="mkt-plan-price">3<small>AI generations per month</small></strong><ul><li>Storefront starting templates</li><li>Editable preview and publishing tools</li><li>Product copy and social captions</li></ul></article>
-        <article class="mkt-plan-card is-featured"><span class="mkt-plan-kicker">ONE PAID PLAN</span><h3>Studio Plus</h3><p>A larger monthly allowance for building and refining your store.</p>        <strong class="mkt-plan-price">₦9,500<small>per month · 200 AI actions each day</small></strong><ul><li>Everything in Free Studio</li><li>200 questions, drafts, edits, or copy actions per UTC day</li><li>Usage tracked securely and resets daily</li><li>One-month access after transfer verification</li></ul><a class="mkt-btn mkt-btn-primary" href="ai-studio-payment.html">Get Studio Plus ↗</a></article>
+    <section class="section container">
+      <div class="grid grid-3" id="plans">
+        <div class="card"><span class="eyebrow">Free</span><h2>Free store</h2><p class="muted small">Everything you need to start selling.</p><p class="money" style="font-size:1.6rem">₦0<span class="small muted"> / month</span></p><ul class="small"><li>Storefront + marketplace listing</li><li>Product management</li><li>Order management</li><li>5 AI Studio drafts a month</li></ul><a class="btn btn-block" href="auth.html?mode=signup&role=vendor">Start free</a></div>
+        <div class="card" id="plan-pro"></div>
+        <div class="card" id="plan-featured"></div>
       </div>
-      <p class="mkt-pricing-note">Pay by OPay transfer to the account shown on the secure purchase page. Enter the transfer reference and wait for an authorized JOVAN administrator to verify it; access is not activated from a self-reported payment. Studio Plus lasts one month, does not auto-renew, and is not 200 underlying model tokens. Existing confirmed Pro access remains at its existing limit through its recorded expiry.</p>
+      <p class="small muted" style="margin-top:16px">Customers are never charged a JOVAN surcharge. Only vendors pay commission, and only on successful sales.</p>
     </section>
 
-    <section class="mkt-section mkt-sand" data-reveal>
-      <div class="mkt-wrap mkt-pricing-faq">
-        <div class="mkt-section-heading"><span class="mkt-eyebrow">Pricing questions</span><h2>Know what happens <em>next.</em></h2><p>Clear terms for vendors and customers.</p></div>
-        <div class="mkt-faq-list">
-          <details><summary>Is there a monthly fee to keep my vendor store open?</summary><p>No. Registration, store creation, and product listings have no monthly subscription charge.</p></details>
-          <details><summary>When does the sales commission start?</summary><p>From the first successful, verified Paystack sale. The 12-day setup window is only an onboarding reminder and does not waive commission.</p></details>
-          <details><summary>How is the commission calculated?</summary><p>Each product has a category rate. JOVAN applies that rate to the item line in a verified order and deducts the commission from the vendor payout. The order stores the category and rate used. Paystack processing fees are separate.</p></details>
-          <details><summary>Does JOVAN add Jumia shipping fees?</summary><p>No. Jumia’s separate shipping contributions relate to its fulfillment services. JOVAN does not provide those services or add a JOVAN shipping contribution. Check each vendor’s delivery terms before ordering.</p></details>
-          <details><summary>Will JOVAN charge me automatically?</summary><p>Vendor fees are deducted from eligible Paystack payouts; there is no monthly vendor subscription. Studio Plus is a one-month OPay transfer purchase; it does not auto-renew and access begins only after an administrator verifies the transfer.</p></details>
-          <details><summary>How much is paid AI Studio?</summary><p>Studio Plus is ₦9,500 for one month and includes 200 AI questions, storefront drafts, edits, product-copy requests, or captions each UTC day. Free Studio includes 3 monthly actions. The daily allowance is not 200 underlying model tokens.</p></details>
-          <details><summary>What about Paystack charges or payments outside JOVAN?</summary><p>Paystack processing fees are separate from JOVAN’s commission. JOVAN checkout requires verified Paystack payment so commission is recorded with each order. Payments arranged outside JOVAN cannot be detected or included in its order records.</p></details>
-          <details><summary>Do buyers pay a JOVAN fee?</summary><p>No. JOVAN does not add a separate platform surcharge to the buyer’s listed product price.</p></details>
-          <details><summary>Do signed vendor agreements change these rates?</summary><p>An active, previously signed vendor rate agreement remains in effect until its recorded expiry. New fixed-price vendor subscriptions are not offered.</p></details>
+    <section class="section" id="rates" style="padding-top:0">
+      <div class="container">
+        <div class="between"><div><span class="eyebrow">Commission</span><h2>Category rates</h2></div></div>
+        <div class="grid grid-2" style="align-items:start">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Category</th><th class="num">Commission</th></tr></thead>
+              <tbody id="rate-rows"><tr><td colspan="2" class="muted">Loading rates…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3 class="mt-0">Fee calculator</h3>
+            <div class="field"><label for="calc-amount">Sale amount (₦)</label><input id="calc-amount" inputmode="decimal" value="25000"></div>
+            <div class="field"><label for="calc-cat">Category</label><select id="calc-cat"></select></div>
+            <div class="summary-line"><span>Customer pays</span><span class="money" id="calc-total">₦25,000</span></div>
+            <div class="summary-line"><span>JOVAN commission</span><span class="money" id="calc-fee">₦0</span></div>
+            <div class="summary-line summary-total"><span>You keep</span><span class="money" id="calc-net">₦25,000</span></div>
+            <p class="tiny muted" style="margin-top:10px">Estimate only. Paystack's processing fee is separate and is not shown here.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="mkt-final" data-reveal>
-      <div><span class="mkt-eyebrow">Open your store</span><h2>Start selling without a monthly bill.</h2><p>Build your storefront, choose a category for each product, and pay JOVAN only when an eligible online sale succeeds.</p></div>
-      <a class="mkt-btn mkt-btn-light" href="auth.html?role=vendor">Create my store ↗</a>
+    <section class="section container faq" style="padding-top:0">
+      <span class="eyebrow">Questions</span>
+      <h2>Straight answers</h2>
+      <details open><summary>When is commission charged?</summary><p>On each successful, verified Paystack sale, starting from your first sale. There is no commission-free period.</p></details>
+      <details><summary>Do customers pay extra?</summary><p>No. JOVAN adds no surcharge to the buyer's total. The listed price is what the buyer pays, plus delivery set by the store.</p></details>
+      <details><summary>What do Pro and Featured add?</summary><p>Pro adds more AI Studio drafts, advanced analytics and priority support. Featured places your store in highlighted marketplace spots for 30 days. Both are optional - commission applies on every sale either way.</p></details>
+      <details><summary>How do I get paid?</summary><p>Connect your bank through your vendor workspace. In split mode, Paystack sends your share to your subaccount at checkout. JOVAN records the settlement after delivery and the release window.</p></details>
     </section>
   </main>
-  <div class="mkt-sticky-cta" data-sticky-cta><span>No monthly vendor fee · Create your store</span><a class="mkt-btn mkt-btn-primary" href="auth.html?role=vendor">Create store ↗</a></div>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Clear fees for vendors and customers.</span><nav aria-label="Footer navigation"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a><a href="how-it-works.html">How it works</a></nav><span>© 2026 JOVAN</span></footer>
-  <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="js/notifications.js"></script><script defer src="js/commission-rates.js"></script><script defer src="js/pricing.js"></script><script defer src="js/marketing.js"></script>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/pricing.js"></script>
 </body>
 </html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="JOVAN AI Studio — from a few words to an editable storefront.">
+  <title>AI Studio | JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/newsite.css">
+  <link rel="stylesheet" href="css/newsite-scroll-animation.css">
+  <script src="js/newsite-bootstrap.js"></script>
+  <link rel="stylesheet" href="css/newsite-animations-extra.css">
+  <link rel="stylesheet" href="css/newsite-concierge.css">
+  <script defer src="js/newsite-scroll-animation.js"></script>
+  <script defer src="js/newsite-animations-extra.js"></script>
+  <script defer src="js/newsite-main.js"></script>
+  <script defer src="js/newsite-concierge.js"></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="animations.html">Animations</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle colour theme">☾</button>
+      <button class="icon-btn motion-toggle" type="button" aria-label="Turn motion off" aria-pressed="true">✦</button>
+      <button class="icon-btn" type="button" aria-label="Notifications" data-demo="No new notifications.">🔔</button>
+      <a class="nav-account" href="auth.html">Log in</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero" data-scroll-cue data-scroll-target="#studio">
+      <div data-reveal="up">
+        <span class="eyebrow">JOVAN AI Studio / Your brand, built with you</span>
+        <h1>From a few words<br><em>to your storefront.</em></h1>
+        <p>Start with your business, choose a visual direction, then make the details yours. Your preview stays editable right up to publish.</p>
+        <div class="page-hero-actions">
+          <a class="btn btn-light" href="auth.html" data-magnetic data-ripple>Open the studio ↗</a>
+          <a class="btn btn-outline" href="pricing.html">See Studio pricing →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="studio">
+      <div class="section-heading" data-reveal="up">
+        <span class="eyebrow">A few details from you</span>
+        <h2>Give your idea <em>a place to live.</em></h2>
+        <p>Answer what you can, choose a starting canvas, and watch a draft appear on the right. Everything stays editable.</p>
+      </div>
+
+      <div class="studio-grid">
+        <div class="studio-panel" data-reveal="left">
+          <h3>01 / Start with your brief</h3>
+          <div class="studio-field">
+            <label for="biz">What does your business make?</label>
+            <textarea id="biz" placeholder="e.g. handmade ceramics for slow homes, warm and colorful…">A calm, colorful home for my handmade ceramics.</textarea>
+          </div>
+          <div class="studio-field">
+            <label for="name">Brand name</label>
+            <input id="name" type="text" placeholder="Your store name" value="Clay &amp; Morning">
+          </div>
+          <h3 style="margin-top:26px;font-size:20px">02 / Choose a starting canvas</h3>
+          <div class="template-grid" id="templates">
+            <button type="button" class="active" data-name="Clay &amp; Morning" data-tilt>Cake studio<small>Menu · celebration orders</small></button>
+            <button type="button" data-name="Thread &amp; Form">Fashion label<small>Lookbook · collection</small></button>
+            <button type="button" data-name="Skin &amp; Ritual">Beauty studio<small>Services · booking enquiry</small></button>
+            <button type="button" data-name="Current Goods">Tech shop<small>Product detail · support</small></button>
+            <button type="button" data-name="Slow Home">Home &amp; living<small>Curated · considered</small></button>
+            <button type="button" data-name="Studio Kola">Creative services<small>Work · project enquiry</small></button>
+          </div>
+          <p class="demo-note">This is a demonstration preview. Changes appear instantly in the mock-up but are not saved to an account.</p>
+        </div>
+
+        <div class="studio-panel" data-reveal="right" data-delay="120">
+          <h3>Live preview</h3>
+          <div class="preview-frame" data-shimmer>
+            <div class="preview-bar"><span>JOVAN / LIVE PREVIEW</span><span>DESKTOP · TABLET · MOBILE</span></div>
+            <p class="typewriter" style="margin:16px 0 0;color:#79695d;font-size:10px" data-type="Your storefront draft is ready to edit." data-type-speed="32"></p>
+            <div class="preview-mock">
+              <span class="eyebrow" id="preview-brand">CLAY &amp; MORNING</span>
+              <h3 id="preview-headline" style="margin-top:14px">Made with care.<br>Found right here.</h3>
+              <p id="preview-copy">Your story, your collection, your way. Editable text, images, and sections—ready when you are.</p>
+              <span class="btn btn-primary btn-sm">Explore the collection ↗</span>
+              <div class="preview-swatches" aria-hidden="true">
+                <i style="background:#a64f30"></i><i style="background:#d7aa5b"></i><i style="background:#241a16"></i><i style="background:#eee5d9"></i>
+              </div>
+            </div>
+          </div>
+          <p class="auth-note">Generated copy is text—not executable HTML. Review policy drafts before publishing.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-sand">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up">
+          <span class="eyebrow">Shape the details</span>
+          <h2>Your storefront, <em>your way.</em></h2>
+          <p>Refine copy, swap images, choose type and colour, and add products from your workspace.</p>
+        </div>
+        <div class="feature-grid" data-reveal-stagger data-stagger-step="100">
+          <article class="feature-card"><span class="feature-number">01 / BRAND</span><h3>Name and voice.</h3><p>Set a brand name, tagline, hero headline, and about text. Rewrite anything in the preview.</p></article>
+          <article class="feature-card"><span class="feature-number">02 / STYLE</span><h3>Type and colour.</h3><p>Choose display and body type, then set your primary, accent, background, and ink colours.</p></article>
+          <article class="feature-card"><span class="feature-number">03 / CONTENT</span><h3>Sections and policy.</h3><p>Add storefront sections and review delivery, returns, and custom-order drafts before publishing.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap">
+      <div class="price-block" data-reveal="scale" style="max-width:640px">
+        <strong>Studio Plus · ₦9,500<span style="font-family:var(--body);font-size:12px;font-weight:500">/month</span></strong>
+        <span>200 AI actions each day. Free Studio includes 3 generations per month.</span>
+        <a href="pricing.html#ai-studio">Compare Studio plans ↗</a>
+      </div>
+    </section>
+
+    <section class="final" data-reveal="up">
+      <div>
+        <span class="eyebrow">Ready when you are</span>
+        <h2>Give your idea a place to live.</h2>
+        <p>Sign in as a vendor to start creating. Your generation allowance is checked securely.</p>
+      </div>
+      <a class="btn btn-light" href="auth.html">Log in or create an account ↗</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html">JOVAN</a>
+    <span>Make a storefront that feels like your business.</span>
+    <nav aria-label="Footer navigation">
+      <a href="marketplace.html">Marketplace</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="auth.html">Account</a>
+    </nav>
+    <span class="credit">© 2026 JOVAN</span>
+  </footer>
+  <script defer src="js/newsite-ai-demo.js"></script>
+
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
+</body>
+</html>

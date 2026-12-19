@@ -1,4 +1,14 @@
 {
+  "name": "jovan-rebuild",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JOVAN - Nigerian multi-vendor marketplace and storefront builder",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node tools/dev-server.mjs",
+    "test": "node --test"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"
   }

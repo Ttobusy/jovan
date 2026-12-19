@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive showcase of every animation in the JOVAN new website.">
+  <title>Animation Showcase | JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/newsite.css">
+  <link rel="stylesheet" href="css/newsite-scroll-animation.css">
+  <link rel="stylesheet" href="css/newsite-animations-extra.css">
+  <link rel="stylesheet" href="css/newsite-concierge.css">
+  <script src="js/newsite-bootstrap.js"></script>
+  <script defer src="js/newsite-scroll-animation.js"></script>
+  <script defer src="js/newsite-animations-extra.js"></script>
+  <script defer src="js/newsite-main.js"></script>
+  <script defer src="js/newsite-concierge.js"></script>
+  <style>
+    .showcase-bar { position: sticky; top: var(--header-h); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px clamp(20px, 5vw, 64px); border-bottom: 1px solid var(--line); background: rgba(247,242,233,.96); backdrop-filter: blur(10px); }
+    .showcase-bar span { margin-right: auto; color: var(--muted); font-size: 11px; }
+    .demo-box.tall { min-height: 230px; }
+    .demo-word { font-family: var(--display); font-size: clamp(30px, 4vw, 52px); font-weight: 500; line-height: 1.12; }
+    .flip-card { min-height: 210px; }
+    .flip-inner { min-height: 210px; }
+    .blob-stage { display: grid; place-items: center; min-height: 200px; }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="animations.html">Animations</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle colour theme">☾</button>
+      <button class="icon-btn motion-toggle" type="button" aria-label="Turn motion off" aria-pressed="true">✦</button>
+      <button class="icon-btn" type="button" aria-label="Notifications" data-demo="No new notifications.">🔔</button>
+      <a class="nav-account" href="auth.html">Log in</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero" data-scroll-cue data-scroll-target="#reveals">
+      <div class="page-hero-split">
+        <div data-reveal="up">
+          <span class="eyebrow">JOVAN / Motion lab</span>
+          <h1>Motion,<br><em class="gradient-text">on purpose.</em></h1>
+          <p>Every animation used across the new website, collected in one place. Scroll to trigger them, hover to feel them, or replay any demo below.</p>
+          <div class="page-hero-actions">
+            <a class="btn btn-light" href="index.html" data-magnetic data-ripple>Back to the website ↗</a>
+          </div>
+        </div>
+        <div class="blob-stage" data-reveal="scale" data-delay="150" aria-hidden="true">
+          <div class="blob demo-blob"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="showcase-bar">
+      <span>17 live demos · scroll to trigger · hover to interact</span>
+      <button class="btn btn-primary btn-sm" type="button" data-replay-all data-ripple>↻ Replay all</button>
+      <button class="btn btn-dark-outline btn-sm" type="button" data-demo="Use the ✦ button in the header to switch motion off and on.">Motion toggle help</button>
+    </div>
+
+    <!-- 1. REVEAL DIRECTIONS -->
+    <section class="section wrap" id="reveals">
+      <div class="section-heading" data-reveal="up">
+        <span class="eyebrow">01 / Scroll reveals</span>
+        <h2>Eight ways to <em>arrive.</em></h2>
+        <p>Each box animates as it enters the viewport. Scroll back up and down to watch them again with “Replay all”.</p>
+      </div>
+      <div class="demo-grid" data-reveal-stagger data-stagger-step="80">
+        <div class="demo-box" data-reveal="up"><span class="demo-label">up</span><h3>Slides up</h3></div>
+        <div class="demo-box" data-reveal="down"><span class="demo-label">down</span><h3>Slides down</h3></div>
+        <div class="demo-box" data-reveal="left"><span class="demo-label">left</span><h3>Slides left</h3></div>
+        <div class="demo-box" data-reveal="right"><span class="demo-label">right</span><h3>Slides right</h3></div>
+        <div class="demo-box" data-reveal="scale"><span class="demo-label">scale</span><h3>Scales in</h3></div>
+        <div class="demo-box" data-reveal="blur"><span class="demo-label">blur</span><h3>Focuses in</h3></div>
+        <div class="demo-box" data-reveal="clip"><span class="demo-label">clip</span><h3>Wipes open</h3></div>
+        <div class="demo-box" data-reveal="rotate"><span class="demo-label">rotate</span><h3>Tilts in</h3></div>
+        <div class="demo-box" data-reveal="up" data-delay="220"><span class="demo-label">delayed</span><h3>Waits its turn</h3></div>
+      </div>
+      <div class="demo-controls"><button class="btn btn-dark-outline btn-sm" type="button" data-replay-all>↻ Replay reveals</button></div>
+    </section>
+
+    <!-- 2. SPLIT TEXT -->
+    <section class="section section-sand">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up"><span class="eyebrow">02 / Split text</span><h2>Words that <em>build themselves.</em></h2></div>
+        <div class="demo-box tall">
+          <span class="demo-label">data-split</span>
+          <h3 class="demo-word" id="split-demo" data-split data-split-step="55">Great work deserves a place to be found.</h3>
+        </div>
+        <div class="demo-controls"><button class="btn btn-dark-outline btn-sm" type="button" data-replay="split-demo">↻ Replay</button></div>
+      </div>
+    </section>
+
+    <!-- 3. COUNTERS -->
+    <section class="section wrap">
+      <div class="section-heading" data-reveal="up"><span class="eyebrow">03 / Number counters</span><h2>Numbers that <em>count up.</em></h2><p>Used for fee figures, store counts, and setup stats across the site.</p></div>
+      <div class="stats-band" data-reveal-stagger data-stagger-step="100">
+        <article><span class="stat-number" id="count-1" data-count="9500" data-count-prefix="₦" data-count-format="comma">₦0</span><span class="stat-label">Studio Plus / month</span></article>
+        <article><span class="stat-number" id="count-2" data-count="22" data-count-suffix="%">0%</span><span class="stat-label">Max commission</span></article>
+        <article><span class="stat-number" id="count-3" data-count="200" data-count-suffix="+">0+</span><span class="stat-label">Daily AI actions</span></article>
+      </div>
+      <div class="demo-controls"><button class="btn btn-dark-outline btn-sm" type="button" data-replay-all>↻ Replay counters</button></div>
+    </section>
+
+    <!-- 4. TYPEWRITER + SCRAMBLE -->
+    <section class="section section-sand">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up"><span class="eyebrow">04 / Typing + scrambling</span><h2>Text with <em>character.</em></h2></div>
+        <div class="demo-grid">
+          <div class="demo-box tall"><span class="demo-label">typewriter</span><h3 class="typewriter" id="type-demo" data-type="Describe your business. We build the draft." data-type-speed="42"></h3><button class="btn btn-dark-outline btn-sm" type="button" data-replay="type-demo">↻ Replay</button></div>
+          <div class="demo-box tall"><span class="demo-label">scramble</span><h3 class="scramble" id="scramble-demo" data-scramble="MADE TO BE DISCOVERED"></h3><button class="btn btn-dark-outline btn-sm" type="button" data-replay="scramble-demo">↻ Replay</button></div>
+          <div class="demo-box tall"><span class="demo-label">gradient flow</span><h3 class="gradient-text">A storefront that feels like you.</h3></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MARQUEE -->
+    <section class="section" style="padding-bottom:0">
+      <div class="wrap"><div class="section-heading" data-reveal="up"><span class="eyebrow">05 / Marquee</span><h2>Always <em>in motion.</em></h2></div></div>
+      <div class="marquee" data-marquee data-marquee-speed="22">
+        <div class="marquee-track">
+          <span class="marquee-item"><i>✳</i> No monthly vendor fee</span><span class="marquee-item"><i>✳</i> Editable storefronts</span><span class="marquee-item"><i>✳</i> Secure checkout</span><span class="marquee-item"><i>✳</i> Independent by nature</span>
+        </div>
+      </div>
+      <div class="marquee marquee--dark marquee--reverse" data-marquee data-marquee-speed="30" style="margin-top:14px">
+        <div class="marquee-track">
+          <span class="marquee-item"><i>✳</i> Made with care</span><span class="marquee-item"><i>✳</i> Found right here</span><span class="marquee-item"><i>✳</i> Built in AI Studio</span><span class="marquee-item"><i>✳</i> Edited by you</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TILT -->
+    <section class="section wrap">
+      <div class="section-heading" data-reveal="up"><span class="eyebrow">06 / 3D tilt</span><h2>Cards that <em>follow you.</em></h2><p>Move your pointer across a card. The glare and rotation track the cursor.</p></div>
+      <div class="demo-grid" data-reveal-stagger data-stagger-step="90">
+        <div class="demo-box tall" data-tilt><span class="demo-label">hover me</span><h3>Thread &amp; Form</h3><p style="color:var(--muted);font-size:11px">Fashion · Abuja</p></div>
+        <div class="demo-box tall" data-tilt><span class="demo-label">hover me</span><h3>Sunday Table</h3><p style="color:var(--muted);font-size:11px">Food &amp; Pastries · Lagos</p></div>
+        <div class="demo-box tall" data-tilt><span class="demo-label">hover me</span><h3>Studio Kola</h3><p style="color:var(--muted);font-size:11px">Design · Port Harcourt</p></div>
+      </div>
+    </section>
+
+    <!-- 7. MAGNETIC + RIPPLE + SHIMMER -->
+    <section class="section section-sand">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up"><span class="eyebrow">07 / Buttons + shimmer</span><h2>Small details, <em>big feel.</em></h2></div>
+        <div class="demo-grid" data-reveal-stagger data-stagger-step="90">
+          <div class="demo-box tall"><span class="demo-label">magnetic</span><p style="color:var(--muted);font-size:11px">The button leans toward your cursor.</p><a class="btn btn-primary" href="index.html" data-magnetic data-ripple>Come closer ↗</a></div>
+          <div class="demo-box tall"><span class="demo-label">ripple</span><p style="color:var(--muted);font-size:11px">Click to send a ripple across the surface.</p><button class="btn btn-dark-outline" type="button" data-ripple data-demo="Ripple sent.">Click me</button></div>
+          <div class="demo-box tall" data-shimmer><span class="demo-label">shimmer</span><h3>A sweep of light</h3><p style="color:var(--muted);font-size:11px">A repeating highlight crosses the card.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. AMBIENT -->
+    <section class="section wrap">
+      <div class="section-heading" data-reveal="up"><span class="eyebrow">08 / Ambient</span><h2>Always <em>alive.</em></h2></div>
+      <div class="demo-grid" data-reveal-stagger data-stagger-step="90">
+        <div class="demo-box tall"><span class="demo-label">blob morph</span><div class="blob demo-blob"></div></div>
+        <div class="demo-box tall"><span class="demo-label">glow pulse</span><div class="blob demo-blob glow-pulse" style="border-radius:50%"></div></div>
+        <div class="demo-box tall"><span class="demo-label">float</span><div class="blob demo-blob float-y" style="border-radius:24px"></div></div>
+      </div>
+    </section>
+
+    <!-- 9. FLIP CARDS -->
+    <section class="section section-sand">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up"><span class="eyebrow">09 / Flip cards</span><h2>Turn it <em>over.</em></h2><p>Hover or click a card to reveal the other side.</p></div>
+        <div class="demo-grid" data-reveal-stagger data-stagger-step="90">
+          <div class="flip-card" data-flip><div class="flip-inner"><div class="flip-face"><h3>Free to list</h3><p style="color:var(--muted);font-size:11px">Hover me</p></div><div class="flip-face back"><h3>No monthly fee</h3><p style="font-size:11px">Keep your store open.</p></div></div></div>
+          <div class="flip-card" data-flip><div class="flip-inner"><div class="flip-face"><h3>AI Studio</h3><p style="color:var(--muted);font-size:11px">Hover me</p></div><div class="flip-face back"><h3>Editable</h3><p style="font-size:11px">Refine before publishing.</p></div></div></div>
+          <div class="flip-card" data-flip><div class="flip-inner"><div class="flip-face"><h3>Paystack</h3><p style="color:var(--muted);font-size:11px">Hover me</p></div><div class="flip-face back"><h3>Verified</h3><p style="font-size:11px">Clear checkout details.</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. SCROLL PROGRESS -->
+    <section class="section wrap">
+      <div class="section-heading" data-reveal="up"><span class="eyebrow">10 / Scroll-driven</span><h2>Tied to the <em>scrollbar.</em></h2><p>The bar fills and the ring counts as this section passes through the viewport.</p></div>
+      <div class="demo-grid">
+        <div class="demo-box tall"><span class="demo-label">grow line</span><div class="grow-line" data-grow-line style="width:100%"><span></span></div></div>
+        <div class="demo-box tall"><span class="demo-label">progress ring</span><div class="ring-wrap" data-ring data-radius="34"><svg viewBox="0 0 80 80"><circle class="ring-track" cx="40" cy="40" r="34"></circle><circle class="ring-value" cx="40" cy="40" r="34"></circle></svg><span class="ring-label">0%</span></div></div>
+        <div class="demo-box tall"><span class="demo-label">page progress</span><p style="color:var(--muted);font-size:11px">Watch the thin gold bar pinned to the very top of the page.</p><button class="btn btn-dark-outline btn-sm" type="button" data-demo="Scroll the page — the bar follows.">Check the top ↑</button></div>
+      </div>
+    </section>
+
+    <!-- 11. PARALLAX -->
+    <section class="section section-dark">
+      <div class="wrap" style="position:relative">
+        <div style="position:absolute;inset:0;overflow:hidden" aria-hidden="true">
+          <div class="blob" data-parallax data-parallax-speed="0.18" style="position:absolute;right:6%;top:-40px;width:220px;height:220px;opacity:.35"></div>
+        </div>
+        <div data-reveal="up" style="position:relative">
+          <span class="eyebrow">11 / Parallax</span>
+          <h2 style="font-size:clamp(36px,5vw,58px);margin:14px 0">Scroll and the shape <em style="color:var(--gold-light);font-style:normal">drifts.</em></h2>
+          <p style="color:#c6b8a9;max-width:520px">A gentle depth effect used on the homepage hero illustration.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="final" data-reveal="up">
+      <div><span class="eyebrow">That's the whole set</span><h2>Now see it in the wild.</h2><p>These same animations are used on the home, how-it-works, marketplace, AI Studio, pricing, and account pages.</p></div>
+      <a class="btn btn-light" href="index.html" data-magnetic data-ripple>Open the website ↗</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html">JOVAN</a>
+    <span>Motion lab · the animation showcase.</span>
+    <nav aria-label="Footer navigation">
+      <a href="how-it-works.html">How it works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a><a href="pricing.html">Pricing</a>
+    </nav>
+    <span class="credit">© 2026 JOVAN</span>
+  </footer>
+
+
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
+</body>
+</html>

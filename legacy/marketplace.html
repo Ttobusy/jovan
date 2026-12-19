@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse independent JOVAN storefronts by shop, maker, or category.">
+  <title>Marketplace — The Store Directory | JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/newsite.css">
+  <link rel="stylesheet" href="css/newsite-scroll-animation.css">
+  <script src="js/newsite-bootstrap.js"></script>
+  <link rel="stylesheet" href="css/newsite-animations-extra.css">
+  <link rel="stylesheet" href="css/newsite-concierge.css">
+  <script defer src="js/newsite-scroll-animation.js"></script>
+  <script defer src="js/newsite-animations-extra.js"></script>
+  <script defer src="js/newsite-main.js"></script>
+  <script defer src="js/newsite-concierge.js"></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="animations.html">Animations</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle colour theme">☾</button>
+      <button class="icon-btn motion-toggle" type="button" aria-label="Turn motion off" aria-pressed="true">✦</button>
+      <button class="icon-btn" type="button" aria-label="Notifications" data-demo="No new notifications.">🔔</button>
+      <a class="nav-account" href="auth.html">Log in</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero" data-scroll-cue data-scroll-target="#directory">
+      <div data-reveal="up">
+        <span class="eyebrow">JOVAN / The store directory</span>
+        <h1>Small shops.<br><em>Big worlds.</em></h1>
+        <p>Every storefront here was made by a JOVAN vendor and confirmed online. Search by shop, maker, or category, then open a store to explore its products and prices.</p>
+        <div class="page-hero-actions">
+          <a class="btn btn-light" href="auth.html">Create a store ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" data-marquee data-marquee-speed="26">
+      <div class="marquee-track">
+        <span class="marquee-item"><i>✳</i> No monthly vendor fee</span>
+        <span class="marquee-item"><i>✳</i> Editable storefronts</span>
+        <span class="marquee-item"><i>✳</i> Secure Paystack checkout</span>
+        <span class="marquee-item"><i>✳</i> Category commission only on sales</span>
+        <span class="marquee-item"><i>✳</i> Made for independent business</span>
+      </div>
+    </div>
+    <section class="stats-band" data-reveal-stagger data-stagger-step="90">
+      <article><span class="stat-number" data-count="9">0</span><span class="stat-label">Independent stores</span></article>
+      <article><span class="stat-number" data-count="7">0</span><span class="stat-label">Product categories</span></article>
+      <article><span class="stat-number" data-count="100" data-count-suffix="%">0%</span><span class="stat-label">Made by vendors</span></article>
+    </section>
+    <section class="section wrap" id="directory">
+      <div class="directory-head" data-reveal="up">
+        <div class="section-heading" style="margin-bottom:0">
+          <span class="eyebrow">Open the door</span>
+          <h2>Find a store <em>that feels like you.</em></h2>
+        </div>
+        <div class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" placeholder="Search shops or makers" aria-label="Search stores">
+        </div>
+      </div>
+
+      <div class="category-links" data-reveal="up" data-delay="60">
+        <button type="button" class="active" data-category="all">Every category</button>
+        <button type="button" data-category="fashion">Fashion</button>
+        <button type="button" data-category="food">Food &amp; Pastries</button>
+        <button type="button" data-category="tech">Tech</button>
+        <button type="button" data-category="design">Graphic/Web Design</button>
+        <button type="button" data-category="beauty">Beauty</button>
+        <button type="button" data-category="home">Home &amp; Living</button>
+      </div>
+
+      <p class="eyebrow result-count" data-reveal="up">9 stores</p>
+
+      <div class="store-grid" id="store-list" style="margin-top:22px" data-reveal-stagger data-stagger-step="55">
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="fashion"><div class="store-card-image" style="background:linear-gradient(135deg,#dfc2a2,#b98d68)"></div><div class="store-card-body"><span class="store-category">Fashion</span><h3>Thread &amp; Form</h3><p>Considered pieces, made in small runs and finished by hand.</p><div class="store-card-foot"><span>Abuja, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="food"><div class="store-card-image" style="background:linear-gradient(135deg,#d3a36a,#a8703c)"></div><div class="store-card-body"><span class="store-category">Food &amp; Pastries</span><h3>Sunday Table</h3><p>Cakes and small-batch bakes for the moments worth sharing.</p><div class="store-card-foot"><span>Lagos, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="design"><div class="store-card-image" style="background:linear-gradient(135deg,#cbb79c,#8f7d63)"></div><div class="store-card-body"><span class="store-category">Graphic / Web Design</span><h3>Studio Kola</h3><p>Identity and digital work for brands with something to say.</p><div class="store-card-foot"><span>Port Harcourt, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="beauty"><div class="store-card-image" style="background:linear-gradient(135deg,#d2a28a,#9a6b58)"></div><div class="store-card-body"><span class="store-category">Beauty</span><h3>Skin &amp; Ritual</h3><p>Thoughtful skincare and simple routines for real life.</p><div class="store-card-foot"><span>Ibadan, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="tech"><div class="store-card-image" style="background:linear-gradient(135deg,#b8ad91,#7a8069)"></div><div class="store-card-body"><span class="store-category">Tech</span><h3>Current Goods</h3><p>Accessories and tools for people who use them every day.</p><div class="store-card-foot"><span>Abuja, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="home"><div class="store-card-image" style="background:linear-gradient(135deg,#b9ad86,#857c56)"></div><div class="store-card-body"><span class="store-category">Home &amp; Living</span><h3>Slow Home</h3><p>Quiet objects for the rooms you live in most.</p><div class="store-card-foot"><span>Enugu, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="fashion"><div class="store-card-image" style="background:linear-gradient(135deg,#dfc2a2,#a57955)"></div><div class="store-card-body"><span class="store-category">Fashion</span><h3>Meadow Atelier</h3><p>Everyday staples cut from cloth chosen with care.</p><div class="store-card-foot"><span>Kano, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="food"><div class="store-card-image" style="background:linear-gradient(135deg,#d3a36a,#8f5f30)"></div><div class="store-card-body"><span class="store-category">Food &amp; Pastries</span><h3>Grain &amp; Gold</h3><p>Small-batch breads and pantry staples, made to order.</p><div class="store-card-foot"><span>Lagos, NG</span><strong>VIEW ↗</strong></div></div></a>
+        <a class="store-card" href="auth.html" data-tilt data-shimmer data-category="design"><div class="store-card-image" style="background:linear-gradient(135deg,#cbb79c,#6f6049)"></div><div class="store-card-body"><span class="store-category">Graphic / Web Design</span><h3>Form &amp; Field</h3><p>Print, packaging, and web work for independent makers.</p><div class="store-card-foot"><span>Abuja, NG</span><strong>VIEW ↗</strong></div></div></a>
+      </div>
+
+      <div class="directory-empty hidden" data-demo="Vendor accounts can publish AI Studio storefronts.">
+        <h3>No stores match that search.</h3>
+        <p>Try a different name or category.</p>
+      </div>
+    </section>
+
+    <section class="section section-dark">
+      <div class="wrap" data-reveal="up">
+        <span class="eyebrow">Have something to share?</span>
+        <h2 style="font-size:clamp(36px,5vw,58px);margin:14px 0">Your store belongs <em style="color:var(--gold-light);font-style:normal">in this directory.</em></h2>
+        <p style="color:#c6b8a9;max-width:560px;margin-bottom:24px">Opening a store is free, and you can edit your storefront whenever you like. No monthly vendor fee.</p>
+        <a class="btn btn-light" href="auth.html">Build your JOVAN store ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html">JOVAN</a>
+    <span>Independent stores, all in one place.</span>
+    <nav aria-label="Footer navigation">
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Vendor pricing</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="auth.html">Account</a>
+    </nav>
+    <span class="credit">© 2026 JOVAN</span>
+  </footer>
+
+
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
+</body>
+</html>

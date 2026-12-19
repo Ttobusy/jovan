@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · JOVAN vendor workspace</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="workspace" data-role="vendor">
+  <div id="app-header"></div>
+  <div class="app-shell">
+    <main class="app-main" id="main">
+      <div class="page-head"><div><span class="eyebrow">Account</span><h1>Settings</h1></div></div>
+      <div class="grid grid-2" style="align-items:start">
+        <div class="stack">
+          <form class="card" id="profile-form">
+            <h2>Your details</h2>
+            <div class="field"><label for="set-email">Email</label><input id="set-email" disabled></div>
+            <div class="field"><label for="set-name">Full name</label><input id="set-name" autocomplete="name" maxlength="100"></div>
+            <div class="field"><label for="set-phone">Phone</label><input id="set-phone" autocomplete="tel" maxlength="20" placeholder="0801 234 5678"></div>
+            <button class="btn" type="submit" id="save-profile">Save details</button>
+          </form>
+
+          <section class="card">
+            <h2>Security</h2>
+            <p class="small muted">We never store your password. Supabase handles it securely.</p>
+            <div class="cluster">
+              <button class="btn btn-secondary" type="button" id="reset-password">Email me a reset link</button>
+              <button class="btn btn-ghost" type="button" id="sign-out">Sign out</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <span class="eyebrow">Plan</span>
+            <h3 id="plan-name">Free</h3>
+            <p class="small muted" id="plan-note"></p>
+            <p class="small" id="ai-credits"></p>
+            <a class="btn btn-secondary btn-sm" href="pricing.html">See plans</a>
+          </section>
+
+          <section class="card" style="border-color:color-mix(in srgb, var(--rust) 40%, var(--line))">
+            <span class="eyebrow" style="color:var(--rust)">Danger zone</span>
+            <h3>Delete my store</h3>
+            <p class="small muted">This removes your storefront, products, AI drafts and plan records. Paid order records are kept for accounting and disputes. This cannot be undone.</p>
+            <div class="field"><label for="delete-confirm">Type <strong>DELETE MY STORE</strong> to confirm</label><input id="delete-confirm" autocomplete="off"></div>
+            <button class="btn btn-danger" type="button" id="delete-store">Delete my store</button>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/vendor-settings.js"></script>
+</body>
+</html>

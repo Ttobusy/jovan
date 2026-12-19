@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product · JOVAN</title>
+  <meta name="description" content="View this product on JOVAN.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container">
+    <nav class="small muted" style="padding-top:16px" aria-label="Breadcrumb">
+      <a href="marketplace.html">Marketplace</a> / <span id="crumb">Product</span>
+    </nav>
+    <div id="product-root" class="product-detail">
+      <div class="skeleton" style="aspect-ratio:1"></div>
+      <div class="stack"><div class="skeleton" style="height:28px;width:70%"></div><div class="skeleton" style="height:18px;width:40%"></div><div class="skeleton" style="height:80px"></div></div>
+    </div>
+    <section id="related-section" hidden>
+      <h2>More from this store</h2>
+      <div class="product-grid" id="related-grid"></div>
+    </section>
+  </main>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/product.js"></script>
+</body>
+</html>

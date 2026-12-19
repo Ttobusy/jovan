@@ -3,80 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore independent stores created by JOVAN vendors.">
-  <link rel="canonical" href="https://jovanon.vercel.app/marketplace.html">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="JOVAN Marketplace — Independent stores">
-  <meta property="og:description" content="Explore independent stores created by JOVAN vendors.">
-  <meta property="og:url" content="https://jovanon.vercel.app/marketplace.html">
-  <meta property="og:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="JOVAN Marketplace — Independent stores">
-  <meta name="twitter:description" content="Explore independent stores created by JOVAN vendors.">
-  <meta name="twitter:image" content="https://jovanon.vercel.app/assets/jovan-social-card.png">
-  <title>JOVAN Marketplace — Independent stores</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="manifest" href="site.webmanifest">
+  <title>Marketplace · JOVAN</title>
+  <meta name="description" content="Browse independent Nigerian stores and products on JOVAN. Naira prices, verified Paystack checkout.">
+  <link rel="canonical" href="/marketplace.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/marketplace.css?v=20261214">
-  <link rel="stylesheet" href="css/brand-polish.css">
-  <script defer src="js/brand-polish.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
 </head>
-<body class="marketplace-page">
-  <header class="site-header">
-    <a class="brand" href="index.html">JOVAN</a>
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a class="active" href="marketplace.html" aria-current="page">Marketplace</a><a href="ai-studio.html">AI Studio</a>
-    </nav>
-    <div class="header-actions">
-      <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
-      <a class="nav-account" href="auth.html">Log in</a>
-    </div>
-  </header>
-  <main>
-    <section class="marketplace-masthead">
-      <div class="masthead-inner">
-        <span class="eyebrow">JOVAN / THE STORE DIRECTORY</span>
-        <h1>Small shops.<br><em>Big worlds.</em></h1>
-        <p>Every storefront here was made by a JOVAN vendor and confirmed online. Search by shop, maker, or category, then open a store to explore its products, prices, and verified customer reviews.</p>
-        <div class="masthead-foot"><span>INDEPENDENT BY NATURE</span><span>MADE TO BE DISCOVERED ↘</span></div>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main">
+    <section class="hero" style="padding-block:48px 32px">
+      <div class="container">
+        <span class="eyebrow">The marketplace</span>
+        <h1>Find something <em>made by hand.</em></h1>
+        <p class="lead">Independent stores, one place. Prices in Naira, checkout through Paystack.</p>
+        <form class="searchbar" role="search" id="search-form">
+          <input type="search" id="search-input" placeholder="Search products, stores, styles…" aria-label="Search the marketplace">
+          <button class="btn" type="submit">Search</button>
+        </form>
       </div>
-      <div class="masthead-art" aria-hidden="true"><div class="sun-disc"></div><div class="sand-dune dune-back"></div><div class="sand-dune dune-front"></div><span class="art-caption">THE<br>MAKERS<br>ARE HERE</span></div>
     </section>
-    <section class="directory-section">
-      <div class="directory-heading">
-        <div><span class="eyebrow">OPEN THE DOOR</span><h2>Find a store<br><em>that feels like you.</em></h2></div>
-        <span class="store-count" id="store-count">CHECKING STORES</span>
-      </div>
-      <div class="directory-toolbar">
-        <label class="store-search"><span aria-hidden="true">⌕</span><input id="store-search" type="search" aria-label="Search stores, makers, and ideas" placeholder="Search a store, maker, or idea…" autocomplete="off"></label>
-        <select id="store-category" aria-label="Filter stores by category">
-          <option value="all">Every category</option><option>Fashion</option><option>Food &amp; Pastries</option><option>Tech</option><option>Graphic/Web Design</option><option>Beauty</option><option>Home &amp; Living</option><option>Other</option>
+
+    <section class="container" style="padding-block:24px">
+      <div class="filters" id="category-filters" aria-label="Filter by category"></div>
+      <div class="between" style="margin-block:8px 16px">
+        <p class="small muted" id="result-count" role="status">Loading products…</p>
+        <select id="sort" aria-label="Sort products" style="max-width:200px">
+          <option value="new">Newest</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
         </select>
       </div>
-      <nav class="directory-category-links" aria-label="Browse store categories"><a href="/categories/fashion">Fashion</a><a href="/categories/food-and-pastries">Food &amp; Pastries</a><a href="/categories/tech">Tech</a><a href="/categories/graphic-web-design">Graphic/Web Design</a><a href="/categories/beauty">Beauty</a><a href="/categories/home-and-living">Home &amp; Living</a></nav>
-      <div class="directory-grid" id="marketplace-store-grid"></div>
-      <div class="directory-pagination"><button type="button" class="button button-outline hidden" id="store-load-more">Load more stores</button></div>
-      <div class="directory-empty store-directory-loading" id="marketplace-loading" role="status"><p>Loading confirmed JOVAN stores…</p></div>
-      <div class="directory-empty store-directory-error hidden" id="marketplace-load-error" role="status"><h3>Store listings could not be refreshed.</h3><p>Any confirmed stores already loaded remain available. Try again before assuming a store is missing.</p><button type="button" class="button button-outline" data-retry-store-list>Retry connection</button></div>
-      <div class="directory-empty hidden" id="store-no-results"><h3>No stores match that search.</h3><p>Try a different name or category.</p></div>
-      <div class="directory-empty hidden" id="marketplace-empty"><span class="empty-sigil">✳</span><h3>No stores here yet.</h3><p>JOVAN stores are created by vendors. A new shop appears here after its online save is confirmed.</p><a class="button button-primary" href="auth.html?role=vendor">Create a store <span>↗</span></a></div>
+      <div class="product-grid" id="product-grid"></div>
+      <div class="center" style="margin-top:24px"><button class="btn btn-secondary" id="load-more" type="button" hidden>Load more</button></div>
     </section>
-    <section class="marketplace-vendor-cta"><div><span class="eyebrow">HAVE SOMETHING TO SHARE?</span><h2>Your store belongs<br><em>in this directory.</em></h2></div><a class="button button-light" href="auth.html?role=vendor">Build your JOVAN store <span>↗</span></a></section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="between" style="margin-bottom:16px">
+          <div><span class="eyebrow">Stores</span><h2 class="mb-0">Independent businesses</h2></div>
+        </div>
+        <div class="store-grid" id="store-grid"></div>
+      </div>
+    </section>
   </main>
-  <dialog class="store-dialog" id="store-dialog" aria-label="Store details">
-    <button class="store-dialog-close" type="button" aria-label="Close store details">×</button>
-    <div id="store-detail-content"></div>
-  </dialog>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Independent stores, all in one place.</span><nav aria-label="Footer navigation"><a href="ai-studio.html">AI Studio</a><a href="pricing.html">Vendor pricing</a><a href="how-it-works.html">How it works</a><a href="auth.html">Account</a></nav><span>© 2026 JOVAN</span></footer>
-  <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
-  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="js/supabase-config.js"></script><script defer src="js/app.js"></script><script defer src="lib/api-response.js"></script><script defer src="js/store.js"></script><script defer src="js/notifications.js"></script><script defer src="js/ai.js"></script>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/marketplace.js"></script>
 </body>
 </html>

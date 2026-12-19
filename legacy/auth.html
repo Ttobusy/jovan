@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in or create a JOVAN account as a vendor or customer.">
+  <title>Account | JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/newsite.css">
+  <link rel="stylesheet" href="css/newsite-scroll-animation.css">
+  <script src="js/newsite-bootstrap.js"></script>
+  <link rel="stylesheet" href="css/newsite-animations-extra.css">
+  <link rel="stylesheet" href="css/newsite-concierge.css">
+  <script defer src="js/newsite-scroll-animation.js"></script>
+  <script defer src="js/newsite-animations-extra.js"></script>
+  <script defer src="js/newsite-main.js"></script>
+  <script defer src="js/newsite-concierge.js"></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="animations.html">Animations</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle colour theme">☾</button>
+      <button class="icon-btn motion-toggle" type="button" aria-label="Turn motion off" aria-pressed="true">✦</button>
+      <button class="icon-btn" type="button" aria-label="Notifications" data-demo="No new notifications.">🔔</button>
+      <a class="nav-account" href="auth.html">Log in</a>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <section class="auth-aside">
+      <span class="eyebrow">For the makers, the finders</span>
+      <h2>Your storefront<br><em>starts here.</em></h2>
+      <p>One shareable place for your products, prices, and policies. Build it in AI Studio, publish it online, and keep it editable.</p>
+      <ul>
+        <li>No monthly vendor fee</li>
+        <li>Category commission only on successful sales</li>
+        <li>Editable storefront and vendor workspace</li>
+        <li>Secure Paystack-hosted checkout</li>
+      </ul>
+    </section>
+
+    <section class="auth-main">
+      <div class="auth-card" data-reveal="scale" data-shimmer>
+        <div class="auth-tabs" role="tablist" aria-label="Account action">
+          <button type="button" class="active" role="tab" aria-selected="true">Create account</button>
+          <button type="button" role="tab" aria-selected="false">Log in</button>
+        </div>
+        <h2>Welcome to JOVAN</h2>
+        <p class="sub">Choose how you want to use the marketplace.</p>
+
+        <label>Role
+          <select>
+            <option>Online vendor — open a store</option>
+            <option>Customer — browse and order</option>
+          </select>
+        </label>
+        <label>Full name
+          <input type="text" placeholder="Your name" autocomplete="name">
+        </label>
+        <label>Email address
+          <input type="email" placeholder="you@example.com" autocomplete="email">
+        </label>
+        <label>Password
+          <input type="password" placeholder="At least 8 characters" autocomplete="new-password">
+        </label>
+
+        <button class="btn btn-primary btn-block auth-submit" type="button" data-magnetic data-ripple data-demo="This is a demonstration page — no account was created.">Create account ↗</button>
+        <p class="auth-note">By continuing you agree to the platform terms. Vendor category commission applies to successful online sales.</p>
+        <p class="demo-note">This page is a static demonstration. No data is transmitted or stored.</p>
+      </div>
+    </section>
+  </main>
+
+
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
+</body>
+</html>

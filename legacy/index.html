@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="JOVAN — a storefront for independent business. Build an editable shop, add products and prices, and share it with customers. No monthly vendor fee.">
+  <title>Build your storefront and get paid in Naira | JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/newsite.css">
+  <link rel="stylesheet" href="css/newsite-scroll-animation.css">
+  <script src="js/newsite-bootstrap.js"></script>
+  <link rel="stylesheet" href="css/newsite-animations-extra.css">
+  <link rel="stylesheet" href="css/newsite-concierge.css">
+  <script defer src="js/newsite-scroll-animation.js"></script>
+  <script defer src="js/newsite-animations-extra.js"></script>
+  <script defer src="js/newsite-main.js"></script>
+  <script defer src="js/newsite-concierge.js"></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="index.html">JOVAN</a>
+    <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="index.html">Home</a>
+      <a href="how-it-works.html">How It Works</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="animations.html">Animations</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle colour theme">☾</button>
+      <button class="icon-btn motion-toggle" type="button" aria-label="Turn motion off" aria-pressed="true">✦</button>
+      <button class="icon-btn" type="button" aria-label="Notifications" data-demo="No new notifications.">🔔</button>
+      <a class="nav-account" href="auth.html">Log in</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" data-scroll-cue data-scroll-target="#trust">
+      <div class="hero-copy" data-reveal="up">
+        <span class="eyebrow">A storefront for independent business</span>
+        <h1>Make your work<br><em>easy to buy.</em></h1>
+        <p>Build a storefront, add products and prices, then share it with customers. Paystack-hosted checkout is available when enabled; no JOVAN surcharge is added to the buyer's total.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="auth.html" data-magnetic data-ripple>Create my store <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-outline" href="marketplace.html">Shop stores <span aria-hidden="true">→</span></a>
+        </div>
+        <small class="hero-footnote">No monthly vendor fee. Category commission applies from your first successful online sale.</small>
+        <div class="hero-proof">
+          <span><b aria-hidden="true">✓</b> No monthly vendor fee</span>
+          <span><b aria-hidden="true">✓</b> Edit your store after publishing</span>
+        </div>
+      </div>
+
+      <div class="hero-visual" data-reveal="right" data-delay="180" data-parallax data-parallax-speed="0.05">
+        <div class="store-stage" role="img" aria-label="Illustrative storefront preview showing a vendor's shop layout">
+          <span class="stage-label">ILLUSTRATIVE STOREFRONT PREVIEW</span>
+          <div class="stage-window">
+            <div class="stage-nav"><span class="stage-brand">YOUR STORE</span><small>SHOP &nbsp; ABOUT &nbsp; CONTACT</small></div>
+            <div class="stage-hero">
+              <div>
+                <h2>Made with care.<br>Found right here.</h2>
+                <p>Your story, your collection, your way.</p>
+                <span class="stage-link">EXPLORE THE COLLECTION ↗</span>
+              </div>
+              <div class="stage-image" aria-hidden="true"></div>
+            </div>
+            <div class="stage-products" aria-hidden="true">
+              <div class="stage-product"><i></i><b>Product story</b><small>Your price · NGN</small></div>
+              <div class="stage-product"><i></i><b>New collection</b><small>Your price · NGN</small></div>
+              <div class="stage-product"><i></i><b>Made to order</b><small>Your price · NGN</small></div>
+            </div>
+          </div>
+          <span class="stage-sticker">YOUR<br>STORE<br>YOUR WAY</span>
+          <p class="stage-caption">BUILT IN AI STUDIO · EDITED BY YOU</p>
+        </div>
+      </div>
+      <span class="hero-index" aria-hidden="true">JOVAN / ABUJA · 01</span>
+    </section>
+
+    <!-- TRUST STRIP -->
+    <section class="trust-strip" id="trust" data-reveal-stagger data-stagger-step="80">
+      <article><strong>Free to list</strong><span>Keep your storefront open without a monthly fee.</span></article>
+      <article><strong>Secure Naira checkout</strong><span>Paystack hosts payment when online checkout is enabled.</span></article>
+      <article><strong>No buyer platform fee</strong><span>JOVAN does not add a separate fee to customer checkout.</span></article>
+      <article><strong>Your store stays editable</strong><span>Edit your storefront in AI Studio and manage listings and orders in your workspace.</span></article>
+    </section>
+
+    <div class="marquee" data-marquee data-marquee-speed="26">
+      <div class="marquee-track">
+        <span class="marquee-item"><i>✳</i> No monthly vendor fee</span>
+        <span class="marquee-item"><i>✳</i> Editable storefronts</span>
+        <span class="marquee-item"><i>✳</i> Secure Paystack checkout</span>
+        <span class="marquee-item"><i>✳</i> Category commission only on sales</span>
+        <span class="marquee-item"><i>✳</i> Made for independent business</span>
+      </div>
+    </div>
+    <!-- PROBLEM -->
+    <section class="section wrap problem">
+      <div data-reveal="left">
+        <span class="eyebrow">The work deserves a better home</span>
+        <h2 data-split data-split-step="55">Tired of DMs, ghost customers and fake transfer screenshots?</h2>
+      </div>
+      <div class="problem-copy" data-reveal="right" data-delay="120">
+        <p class="lead">When orders live across chats and notes, it's hard to know what was requested or paid. JOVAN gives your business one shareable storefront, verifies eligible Paystack orders, and gives vendors a secure workspace to manage store activity.</p>
+        <ul class="friction-list">
+          <li><b>01</b><span><strong>One public store link</strong>Share your catalog, prices, contact details, and updates in one place.</span></li>
+          <li><b>02</b><span><strong>Clear order references</strong>Vendors can manage eligible online orders in their workspace.</span></li>
+          <li><b>03</b><span><strong>Be clear about payment</strong>JOVAN orders use verified Paystack checkout. Payments arranged outside JOVAN are not tracked.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="stats-band" data-reveal-stagger data-stagger-step="90">
+      <article><span class="stat-number" data-count="0" data-count-prefix="₦">0</span><span class="stat-label">Monthly vendor fee</span></article>
+      <article><span class="stat-number" data-count="22" data-count-suffix="%">0%</span><span class="stat-label">Maximum category commission</span></article>
+      <article><span class="stat-number" data-count="9500" data-count-format="comma" data-count-prefix="₦">₦0</span><span class="stat-label">Studio Plus per month</span></article>
+    </section>
+    <!-- DIFFERENCE -->
+    <section class="section section-sand difference">
+      <div class="wrap">
+        <div class="difference-layout">
+          <div class="difference-copy" data-reveal="left">
+            <span class="eyebrow">Why JOVAN / alongside your socials</span>
+            <h2>Keep your audience. Give your products a home.</h2>
+            <p>Instagram and WhatsApp help people discover and talk about your work. JOVAN gives those interested customers one place to browse your products, prices, store policies, and order details.</p>
+            <p>It is not a replacement for your audience or a promise of sales. Share your editable storefront wherever your customers already find you.</p>
+            <a class="text-link" href="how-it-works.html">See how JOVAN works <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="difference-visual" data-reveal="right" data-delay="120" aria-hidden="true">
+            <div class="chat-preview">
+              <span>IN THE CHAT</span>
+              <p>How much is this?</p>
+              <p>Is it still available?</p>
+              <p>Could you resend the details?</p>
+            </div>
+            <div class="bridge"><span>ONE SHAREABLE STORE LINK</span><b>↓</b></div>
+            <div class="store-preview">
+              <div class="store-preview-head"><strong>YOUR JOVAN STORE</strong><span>EDITABLE</span></div>
+              <h3>Your collection, easy to browse.</h3>
+              <div class="store-preview-item"><i></i><span><b>Product photo</b><small>Price · availability · details</small></span></div>
+              <div class="store-preview-item"><i></i><span><b>Clear order details</b><small>Secure checkout · delivery tracked</small></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fit-wrap">
+          <div class="fit-heading">
+            <div data-reveal="up"><span class="eyebrow">Where JOVAN fits</span></div>
+            <p data-reveal="up" data-delay="80">A practical starting point—not a claim that every platform is the same.</p>
+          </div>
+          <div class="fit-grid" data-reveal-stagger data-stagger-step="90">
+            <article><span>SOCIAL CHANNELS <small>Instagram · WhatsApp</small></span><p>Keep using them for discovery and conversation. Link a JOVAN store to keep product photos, prices, policies, and order details together.</p></article>
+            <article><span>STORE BUILDERS <small>Shopify · Selar</small></span><p>JOVAN focuses on an AI-assisted, editable storefront, with vendor tools for listings and orders. Paystack hosts checkout and JOVAN verifies JOVAN orders.</p></article>
+            <article><span>LARGER MARKETPLACES <small>Jumia · others</small></span><p>JOVAN gives vendors an editable public store and direct customer follow-up. Share your link rather than rely on discovery alone.</p></article>
+          </div>
+          <p class="fit-note">Platform features and fees vary by plan and can change. Check each provider's current terms before deciding.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section section-sand features">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up">
+          <span class="eyebrow">Tools that help you open the door</span>
+          <h2>From first draft to <em>first order.</em></h2>
+          <p>Use a practical starting point, communicate payment clearly, and keep store work together.</p>
+        </div>
+        <div class="feature-grid" data-reveal-stagger data-stagger-step="110">
+          <article class="feature-card">
+            <span class="feature-number">01 / AI STUDIO</span>
+            <h3>Start with your words.</h3>
+            <p>Describe your business, preview a storefront direction, then refine the design in AI Studio.</p>
+            <div class="feature-visual">
+              <div class="window-top"><span>JOVAN AI STUDIO</span><span class="window-dots"><i></i><i></i><i></i></span></div>
+              <div class="ai-prompt">“A calm, colorful home for my handmade ceramics.”</div>
+              <div class="ai-result"><i></i><span><b>Your storefront draft</b><small>Review the copy, replace images, and edit before publishing.</small></span></div>
+            </div>
+            <a class="feature-link" href="ai-studio.html">Explore AI Studio <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number">02 / SECURE CHECKOUT</span>
+            <h3>Make checkout details clear.</h3>
+            <p>Paystack hosts card, bank-transfer, or USSD payment. JOVAN verifies the order before it appears as paid.</p>
+            <div class="feature-visual">
+              <div class="window-top"><span>PAYSTACK CHECKOUT</span><span>NGN</span></div>
+              <div class="transfer-visual">
+                <div class="transfer-line"><span>Payment</span><strong>Card · transfer · USSD</strong></div>
+                <div class="transfer-line"><span>Order status</span><strong>Verified securely</strong></div>
+                <div class="transfer-line"><span>Amount</span><strong>Confirmed product total</strong></div>
+                <div class="transfer-note">No JOVAN surcharge is added to the buyer's listed price.</div>
+              </div>
+            </div>
+            <a class="feature-link" href="how-it-works.html#payment">How payment works <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="feature-card">
+            <span class="feature-number">03 / PUBLIC MARKETPLACE</span>
+            <h3>Give your storefront a place to be found.</h3>
+            <p>Published storefronts can be explored in the marketplace. Vendor tools for listings and orders are being rebuilt.</p>
+            <div class="feature-visual">
+              <div class="window-top"><span>JOVAN MARKETPLACE</span><span>PUBLIC</span></div>
+              <div class="dash-tabs"><b>Stores</b><span>Products</span><span>Services</span><span>Discover</span></div>
+              <div class="order-row"><span><strong>Published storefront</strong><small>Open the vendor's public store</small></span><b class="order-state">LIVE</b></div>
+              <div class="order-row"><span><strong>Vendor tools</strong><small>Replacement dashboards in progress</small></span><b class="order-state">SOON</b></div>
+            </div>
+            <a class="feature-link" href="marketplace.html">Browse the marketplace <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURED STORES -->
+    <section class="section stores" id="featured-stores">
+      <div class="wrap">
+        <div class="store-head">
+          <div class="section-heading" data-reveal="up">
+            <span class="eyebrow">Real shops, made by vendors</span>
+            <h2>Find your next <em>favorite.</em></h2>
+            <p>Browse stores that have successfully published to JOVAN. Store details come from each vendor.</p>
+          </div>
+          <div class="carousel-controls">
+            <button class="carousel-btn" type="button" data-carousel-prev aria-label="Scroll stores left">←</button>
+            <button class="carousel-btn" type="button" data-carousel-next aria-label="Scroll stores right">→</button>
+          </div>
+        </div>
+        <div class="store-viewport" data-reveal="up">
+          <div class="store-grid">
+            <a class="store-card" href="marketplace.html" data-tilt data-shimmer data-category="fashion">
+              <div class="store-card-image" style="background:linear-gradient(135deg,#dfc2a2,#b98d68)"></div>
+              <div class="store-card-body"><span class="store-category">Fashion</span><h3>Thread &amp; Form</h3><p>Considered pieces, made in small runs and finished by hand.</p><div class="store-card-foot"><span>Abuja, NG</span><strong>VIEW STORE ↗</strong></div></div>
+            </a>
+            <a class="store-card" href="marketplace.html" data-tilt data-shimmer data-category="food">
+              <div class="store-card-image" style="background:linear-gradient(135deg,#d3a36a,#a8703c)"></div>
+              <div class="store-card-body"><span class="store-category">Food &amp; Pastries</span><h3>Sunday Table</h3><p>Cakes and small-batch bakes for the moments worth sharing.</p><div class="store-card-foot"><span>Lagos, NG</span><strong>VIEW STORE ↗</strong></div></div>
+            </a>
+            <a class="store-card" href="marketplace.html" data-tilt data-shimmer data-category="design">
+              <div class="store-card-image" style="background:linear-gradient(135deg,#cbb79c,#8f7d63)"></div>
+              <div class="store-card-body"><span class="store-category">Graphic / Web Design</span><h3>Studio Kola</h3><p>Identity and digital work for brands with something to say.</p><div class="store-card-foot"><span>Port Harcourt, NG</span><strong>VIEW STORE ↗</strong></div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY -->
+    <section class="section section-dark story">
+      <div class="wrap">
+        <div class="section-heading" data-reveal="up">
+          <span class="eyebrow">Made for the work you do</span>
+          <h2>Every store starts <em>somewhere.</em></h2>
+          <p>We won't invent testimonials or business results. JOVAN's vendor stories should come from real makers, shared with their permission.</p>
+        </div>
+        <div class="story-grid" data-reveal-stagger data-stagger-step="100">
+          <article class="story-card"><span class="story-index">01 / THE FIRST COLLECTION</span><h3>Put your products in one place.</h3><p>Add real photos, descriptions, prices, and stock so customers can browse beyond a social post.</p></article>
+          <article class="story-card"><span class="story-index">02 / THE CUSTOMER THREAD</span><h3>Keep the order reference.</h3><p>Paystack verifies eligible online payments. Keep your reference and contact the vendor for order updates.</p></article>
+          <article class="story-card"><span class="story-index">03 / THE NEXT CHAPTER</span><h3>Make the storefront yours.</h3><p>Use AI Studio to draft and revise storefront design as your business grows.</p></article>
+        </div>
+        <p class="story-note">Vendor stories and quotes will be added only with the maker's consent.</p>
+      </div>
+    </section>
+
+    <!-- PRICING TEASER -->
+    <section class="section wrap pricing-teaser">
+      <div class="section-heading" data-reveal="left" style="margin-bottom:0">
+        <span class="eyebrow">Clear vendor pricing</span>
+        <h2>No monthly fee. Pay when you sell.</h2>
+        <p>Vendor stores and listings are free. Category-based commission applies to each successful, verified Paystack sale; Paystack processing fees are separate.</p>
+      </div>
+      <aside class="price-block" data-reveal="scale" data-delay="120">
+        <strong>7–22%</strong>
+        <span>Category-based commission on successful sales.</span>
+        <a href="pricing.html#commission-rates">View category rates ↗</a>
+      </aside>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-sand faq" id="questions">
+      <div class="wrap faq-grid">
+        <div class="section-heading" data-reveal="left" style="margin-bottom:0">
+          <span class="eyebrow">Before you open your store</span>
+          <h2>Good questions. <em>Straight answers.</em></h2>
+          <p>What JOVAN does today—and where a vendor or customer needs to take the next step themselves.</p>
+        </div>
+        <div class="faq-list" data-reveal="right" data-delay="100">
+          <details><summary>How long does it take to launch a store?</summary><p>The page is designed for a roughly 10-minute setup, but timing depends on having your business details, product information, and images ready. You can continue editing after publishing.</p></details>
+          <details><summary>How is JOVAN different from selling only through social media?</summary><p>Keep using your social channels to reach people. JOVAN adds an editable storefront, a workspace for store activity, and verified Paystack checkout when enabled.</p></details>
+          <details><summary>Is there a monthly fee to keep a vendor store open?</summary><p>No. Store creation and product listings have no monthly subscription fee. JOVAN deducts a category-based commission from each successful, verified Paystack sale.</p></details>
+          <details><summary>Do customers pay an extra JOVAN fee?</summary><p>No. JOVAN does not add a separate platform surcharge to a buyer's listed product price. Paystack processing fees are separate from the vendor commission.</p></details>
+          <details><summary>How do I receive customer payments?</summary><p>Paystack hosts card, bank-transfer, or USSD checkout. JOVAN verifies each payment, calculates its commission, and starts eligible vendor payouts after delivery confirmation or the stated release window.</p></details>
+          <details><summary>Does JOVAN verify transfer screenshots?</summary><p>No. JOVAN never verifies screenshots. Paystack checkout orders are confirmed through the provider. Direct payments to a vendor are outside JOVAN.</p></details>
+          <details><summary>Can I publish a store made in AI Studio?</summary><p>Yes. Sign in as a vendor to save and publish the storefront. It appears publicly after JOVAN confirms the online save.</p></details>
+          <details><summary>Does joining guarantee orders?</summary><p>No. JOVAN provides a storefront and marketplace listing, not a guaranteed audience or sales. Share your store link and build customer reach through your own channels.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="final" data-reveal="up">
+      <div>
+        <span class="eyebrow">Your next customer needs a place to find you</span>
+        <h2>Make your work easy to find.</h2>
+        <p>Set up your store with no monthly vendor fee. A category-based commission applies only when a verified online sale succeeds.</p>
+      </div>
+      <a class="btn btn-light" href="auth.html" data-magnetic data-ripple>Create my store <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="index.html">JOVAN</a>
+    <span>For the makers, the finders, and everything in between.</span>
+    <nav aria-label="Footer navigation">
+      <a href="marketplace.html">Marketplace</a>
+      <a href="ai-studio.html">AI Studio</a>
+      <a href="pricing.html">Vendor pricing</a>
+      <a href="how-it-works.html">How it works</a>
+    </nav>
+    <span class="credit">Made with care · © 2026 JOVAN</span>
+  </footer>
+
+
+  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
+</body>
+</html>

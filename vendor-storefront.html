@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Storefront · JOVAN vendor workspace</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="workspace" data-role="vendor">
+  <div id="app-header"></div>
+  <div class="app-shell">
+    <main class="app-main" id="main">
+      <div class="page-head">
+        <div><span class="eyebrow">Your shop window</span><h1>Storefront</h1></div>
+        <div class="cluster">
+          <a class="btn btn-secondary btn-sm" id="view-store" href="#" target="_blank" rel="noopener">View store ↗</a>
+          <a class="btn btn-sm" href="ai-studio.html">Build with AI Studio</a>
+        </div>
+      </div>
+      <div class="grid grid-2" style="align-items:start">
+        <div class="stack">
+          <form class="card" id="storefront-form">
+            <h2>Store details</h2>
+            <div class="field"><label for="sf-name">Store name</label><input id="sf-name" required maxlength="60"></div>
+            <div class="field"><label for="sf-slug">Store link</label><input id="sf-slug" required pattern="[a-z0-9-]{3,40}"><span class="hint">Changing this breaks old links. Use lowercase letters, numbers and dashes.</span></div>
+            <div class="field"><label for="sf-tagline">Tagline</label><input id="sf-tagline" maxlength="100"></div>
+            <div class="field"><label for="sf-about">About</label><textarea id="sf-about" maxlength="1200"></textarea></div>
+            <div class="field"><label for="sf-category">Main category</label><select id="sf-category"></select></div>
+            <div class="grid grid-2">
+              <div class="field"><label for="sf-logo">Logo</label><input id="sf-logo" type="file" accept="image/jpeg,image/png,image/webp"></div>
+              <div class="field"><label for="sf-banner">Banner</label><input id="sf-banner" type="file" accept="image/jpeg,image/png,image/webp"></div>
+            </div>
+            <div class="grid grid-2">
+              <div class="field"><label for="sf-delivery">Delivery fee (₦)</label><input id="sf-delivery" inputmode="decimal" placeholder="0"></div>
+              <div class="field"><label for="sf-free">Free delivery over (₦) <span class="muted">optional</span></label><input id="sf-free" inputmode="decimal" placeholder="50000"></div>
+            </div>
+            <h2 style="margin-top:24px">Appearance</h2>
+            <div class="template-grid" id="preset-grid" role="group" aria-label="Storefront preset"></div>
+            <div class="grid grid-2" style="margin-top:16px">
+              <div class="field"><label for="sf-accent">Accent colour</label><input id="sf-accent" type="color" value="#a64f30"></div>
+              <div class="field"><label for="sf-headline">Hero headline</label><input id="sf-headline" maxlength="90" placeholder="Made with care. Found right here."></div>
+            </div>
+            <div class="cluster" style="justify-content:flex-end;margin-top:8px">
+              <button class="btn" type="submit" id="save-storefront">Save storefront</button>
+            </div>
+          </form>
+
+          <section class="card">
+            <h2>Version history</h2>
+            <p class="small muted">Every AI publish and manual restore is kept.</p>
+            <div id="versions-list"></div>
+          </section>
+        </div>
+
+        <aside class="stack">
+          <div class="card">
+            <span class="eyebrow">Visibility</span>
+            <p><span class="badge" id="status-badge"></span></p>
+            <p class="small muted" id="status-help"></p>
+            <div class="cluster">
+              <button class="btn" type="button" id="publish-btn">Publish store</button>
+              <button class="btn btn-secondary" type="button" id="unpublish-btn">Unpublish</button>
+            </div>
+          </div>
+          <div class="card card-flat">
+            <span class="eyebrow">Live preview</span>
+            <div id="mini-preview" style="border:1px solid var(--line);border-radius:12px;overflow:hidden">
+              <div id="mini-hero" style="padding:24px 18px">
+                <span class="tiny" id="mini-eyebrow" style="letter-spacing:.08em;text-transform:uppercase"></span>
+                <h3 id="mini-title" style="font-family:var(--font-display);font-size:1.5rem;margin:8px 0"></h3>
+                <p class="small" id="mini-sub"></p>
+                <span class="btn btn-sm" id="mini-cta">Shop now</span>
+              </div>
+              <div style="padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px" id="mini-products"></div>
+            </div>
+            <p class="tiny muted" style="margin-top:8px">This is an approximation. Open your store to see the real page.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/vendor-storefront.js"></script>
+</body>
+</html>

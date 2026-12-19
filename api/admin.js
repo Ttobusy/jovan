@@ -1,0 +1,170 @@
+// Admin router. Every action is role-checked and audited.
+import { wrap, readJson, getAction, ok, fail, methodNotAllowed } from './_lib/http.js';
+import { adminClient } from './_lib/supabase.js';
+import { requireAdmin } from './_lib/auth.js';
+import { audit } from './_lib/audit.js';
+import { refundTransaction } from './_lib/paystack.js';
+
+export const config = { api: { bodyParser: false } };
+const SETTING_KEYS = ['public_site', 'pricing', 'commission_notice', 'legal_links', 'payment_details'];
+
+async function act(req, res, fn) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireAdmin(req, res);
+  if (!me) return;
+  const body = await readJson(req);
+  return fn({ me, body, db: adminClient() });
+}
+
+async function setVendorStatus(req, res, status) {
+  return act(req, res, async ({ me, body, db }) => {
+    const { data: vendor } = await db.from('vendors').select('id, status, name').eq('id', body.vendor_id).maybeSingle();
+    if (!vendor) return fail(res, 404, 'Store not found');
+    const patch = { status };
+    if (status === 'published') patch.published_at = new Date().toISOString();
+    const { error } = await db.from('vendors').update(patch).eq('id', vendor.id);
+    if (error) return fail(res, 500, 'Could not update the store');
+    await audit(req, me.user.id, `admin.vendor.${status}`, { entity: 'vendors', entityId: vendor.id, before: { status: vendor.status }, after: { status } });
+    return ok(res, { vendor_id: vendor.id, status });
+  });
+}
+
+export default wrap(async (req, res) => {
+  const action = getAction(req);
+  switch (action) {
+    case 'publish-vendor': return setVendorStatus(req, res, 'published');
+    case 'suspend-vendor': return setVendorStatus(req, res, 'suspended');
+
+    case 'set-plan':
+      return act(req, res, async ({ me, body, db }) => {
+        const plan = ['free', 'pro', 'featured'].includes(body.plan) ? body.plan : null;
+        if (!plan) return fail(res, 400, 'Invalid plan');
+        const { data: vendor } = await db.from('vendors').select('id, plan, featured_until').eq('id', body.vendor_id).maybeSingle();
+        if (!vendor) return fail(res, 404, 'Store not found');
+        const now = new Date();
+        const patch = { plan };
+        if (plan === 'featured') {
+          const days = Math.min(Math.max(Number(body.days) || 30, 1), 365);
+          patch.featured_until = new Date(now.getTime() + days * 86400000).toISOString();
+          await db.from('featured_placements').insert({
+            vendor_id: vendor.id, starts_at: now.toISOString(), ends_at: patch.featured_until,
+            amount_kobo: 0, active: true
+          });
+        } else {
+          patch.featured_until = null;
+        }
+        if (plan === 'pro') {
+          await db.from('subscriptions').insert({
+            vendor_id: vendor.id, plan: 'pro', status: 'active', amount_kobo: 0,
+            current_period_start: now.toISOString(),
+            current_period_end: new Date(now.getTime() + 30 * 86400000).toISOString()
+          });
+        }
+        await db.from('vendors').update(patch).eq('id', vendor.id);
+        await audit(req, me.user.id, 'admin.vendor.plan', { entity: 'vendors', entityId: vendor.id, before: { plan: vendor.plan }, after: patch });
+        return ok(res, { vendor_id: vendor.id, plan });
+      });
+
+    case 'set-commission-override':
+      return act(req, res, async ({ me, body, db }) => {
+        const bps = body.bps === null ? null : Number(body.bps);
+        if (bps !== null && (!Number.isInteger(bps) || bps < 0 || bps > 10000)) return fail(res, 400, 'Invalid rate');
+        const { data: vendor } = await db.from('vendors').select('id, commission_override_bps').eq('id', body.vendor_id).maybeSingle();
+        if (!vendor) return fail(res, 404, 'Store not found');
+        await db.from('vendors').update({ commission_override_bps: bps }).eq('id', vendor.id);
+        await audit(req, me.user.id, 'admin.vendor.commission_override', { entity: 'vendors', entityId: vendor.id, before: vendor, after: { bps } });
+        return ok(res, { vendor_id: vendor.id, bps });
+      });
+
+    case 'update-category-rate':
+      return act(req, res, async ({ me, body, db }) => {
+        const bps = Number(body.bps);
+        if (!Number.isInteger(bps) || bps < 0 || bps > 10000) return fail(res, 400, 'Rate must be 0-10000 basis points');
+        const { data: cat } = await db.from('categories').select('id, commission_bps').eq('id', body.category_id).maybeSingle();
+        if (!cat) return fail(res, 404, 'Category not found');
+        await db.from('categories').update({ commission_bps: bps }).eq('id', cat.id);
+        await audit(req, me.user.id, 'admin.category.rate', { entity: 'categories', entityId: cat.id, before: cat, after: { bps } });
+        return ok(res, { category_id: cat.id, bps });
+      });
+
+    case 'moderate-review':
+      return act(req, res, async ({ me, body, db }) => {
+        const status = ['published', 'rejected'].includes(body.status) ? body.status : null;
+        if (!status) return fail(res, 400, 'Invalid review status');
+        const { data: review } = await db.from('reviews').select('id, status').eq('id', body.review_id).maybeSingle();
+        if (!review) return fail(res, 404, 'Review not found');
+        await db.from('reviews').update({ status }).eq('id', review.id);
+        await audit(req, me.user.id, 'admin.review.moderate', { entity: 'reviews', entityId: review.id, before: review, after: { status } });
+        return ok(res, { review_id: review.id, status });
+      });
+
+    case 'refund-order':
+      return act(req, res, async ({ me, body, db }) => {
+        const { data: order } = await db.from('orders')
+          .select('id, order_number, total_kobo, payment_status, status, paystack_reference').eq('id', body.order_id).maybeSingle();
+        if (!order) return fail(res, 404, 'Order not found');
+        if (order.payment_status !== 'success') return fail(res, 409, 'Only paid orders can be refunded');
+        const amount = body.amount_kobo ? Math.min(Number(body.amount_kobo), Number(order.total_kobo)) : undefined;
+        const refund = await refundTransaction({ reference: order.paystack_reference, amountKobo: amount });
+        await db.from('payments').update({ status: 'refunded' }).eq('reference', order.paystack_reference);
+        await db.from('orders').update({ payment_status: 'refunded', status: 'refunded' }).eq('id', order.id);
+        await audit(req, me.user.id, 'admin.order.refund', { entity: 'orders', entityId: order.id, before: order, after: { refund: refund?.id || refund?.reference || 'requested', amount } });
+        return ok(res, { order_id: order.id, refunded: true });
+      });
+
+    case 'mark-payout-paid':
+      return act(req, res, async ({ me, body, db }) => {
+        const { data: payout } = await db.from('payouts').select('id, status, amount_kobo').eq('id', body.payout_id).maybeSingle();
+        if (!payout) return fail(res, 404, 'Payout not found');
+        await db.from('payouts').update({ status: 'paid', processed_at: new Date().toISOString() }).eq('id', payout.id);
+        await audit(req, me.user.id, 'admin.payout.paid', { entity: 'payouts', entityId: payout.id, before: payout, after: { status: 'paid' } });
+        return ok(res, { payout_id: payout.id });
+      });
+
+    case 'confirm-transfer':
+      return act(req, res, async ({ me, body, db }) => {
+        const { error } = await db.rpc('confirm_manual_payment', {
+          p_order_id: body.order_id, p_actor: me.user.id,
+          p_note: body.note ? String(body.note).slice(0, 300) : null
+        });
+        if (error) return fail(res, 400, error.message, 'confirm');
+        await audit(req, me.user.id, 'admin.transfer.confirmed', { entity: 'orders', entityId: body.order_id });
+        return ok(res, { confirmed: true });
+      });
+
+    case 'reject-transfer':
+      return act(req, res, async ({ me, body, db }) => {
+        const reason = String(body.reason || '').trim().slice(0, 300);
+        if (!reason) return fail(res, 400, 'Give a reason for the customer', 'reason');
+        const { error } = await db.rpc('reject_manual_payment', {
+          p_order_id: body.order_id, p_actor: me.user.id, p_reason: reason
+        });
+        if (error) return fail(res, 400, error.message, 'reject');
+        await audit(req, me.user.id, 'admin.transfer.rejected', { entity: 'orders', entityId: body.order_id, after: { reason } });
+        return ok(res, { rejected: true });
+      });
+
+    case 'release-payouts':
+      return act(req, res, async ({ me, db }) => {
+        const { data: setting } = await db.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle();
+        const days = Number(setting?.value?.payout_release_days ?? 7);
+        const { data, error } = await db.rpc('release_payouts', { p_release_after_days: days });
+        if (error) return fail(res, 500, 'Release failed');
+        await audit(req, me.user.id, 'admin.payout.release', { after: { created: data } });
+        return ok(res, { created: data ?? 0 });
+      });
+
+    case 'update-settings':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!SETTING_KEYS.includes(body.key)) return fail(res, 400, 'Unknown setting');
+        if (!body.value || typeof body.value !== 'object') return fail(res, 400, 'Setting value must be an object');
+        const { data: before } = await db.from('platform_settings').select('value').eq('key', body.key).maybeSingle();
+        await db.from('platform_settings').upsert({ key: body.key, value: body.value, updated_by: me.user.id, updated_at: new Date().toISOString() });
+        await audit(req, me.user.id, 'admin.settings.update', { entity: 'platform_settings', entityId: body.key, before: before?.value, after: body.value });
+        return ok(res, { key: body.key });
+      });
+
+    default:
+      return fail(res, 404, 'Unknown admin action', 'action');
+  }
+});

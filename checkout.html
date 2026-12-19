@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout · JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container">
+    <div class="steps" aria-label="Checkout progress">
+      <span class="step"><b>1</b> Cart</span>
+      <span class="step active"><b>2</b> Delivery</span>
+      <span class="step"><b>3</b> Payment</span>
+    </div>
+    <h1>Checkout</h1>
+    <div id="checkout-return"></div>
+    <div class="cart-layout" id="checkout-layout">
+      <section>
+        <form class="card" id="checkout-form">
+          <h2>Delivery details</h2>
+          <div class="grid grid-2">
+            <div class="field"><label for="co-name">Full name</label><input id="co-name" autocomplete="name" required maxlength="100"></div>
+            <div class="field"><label for="co-phone">Phone</label><input id="co-phone" autocomplete="tel" required maxlength="20" placeholder="0801 234 5678"></div>
+          </div>
+          <div class="field"><label for="co-email">Email</label><input id="co-email" type="email" disabled autocomplete="email"></div>
+          <div class="field"><label for="co-street">Street address</label><input id="co-street" autocomplete="street-address" required maxlength="200"></div>
+          <div class="grid grid-2">
+            <div class="field"><label for="co-city">City</label><input id="co-city" autocomplete="address-level2" required maxlength="80"></div>
+            <div class="field"><label for="co-state">State</label><select id="co-state" required></select></div>
+          </div>
+          <div class="field"><label for="co-landmark">Landmark <span class="muted">optional</span></label><input id="co-landmark" maxlength="120"></div>
+          <div class="field"><label for="co-notes">Note for the seller <span class="muted">optional</span></label><textarea id="co-notes" maxlength="500" style="min-height:80px"></textarea></div>
+          <div class="field"><label for="co-discount">Discount code <span class="muted">optional</span></label><input id="co-discount" maxlength="40" placeholder="Checked when you place the order"></div>
+          <fieldset style="margin-bottom:16px">
+            <legend>Payment method</legend>
+            <label class="check" style="margin:10px 0"><input type="radio" name="pay-method" value="manual_transfer" checked> Bank transfer to JOVAN</label>
+            <label class="check" id="paystack-option" hidden><input type="radio" name="pay-method" value="paystack"> Pay online with Paystack</label>
+          </fieldset>
+          <div id="pay-details" style="margin-bottom:16px"></div>
+          <div id="checkout-alert" class="alert alert-warn" hidden role="alert"></div>
+          <button class="btn btn-block" type="submit" id="place-order">Place order</button>
+          <p class="small muted center" style="margin-top:10px" id="place-order-note">You will see the account to transfer to, then confirm on the order page.</p>
+        </form>
+      </section>
+      <aside class="summary" id="checkout-summary"></aside>
+    </div>
+  </main>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/checkout.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+import { supabase, envReady } from '../supabase.js';
+import { signIn, signUp, getSession } from '../auth.js';
+import { $, setBusy, toast } from '../ui.js';
+
+const params = new URLSearchParams(location.search);
+const next = params.get('next') || '';
+let mode = params.get('mode') === 'signup' ? 'signup' : 'login';
+
+// Already signed in (or just confirmed an email)? Go straight to the workspace.
+const existing = await getSession().catch(() => null);
+if (existing && envReady) {
+  const { data: existingProfile } = await supabase.from('profiles').select('role').eq('id', existing.user.id).maybeSingle();
+  const home = existingProfile?.role === 'vendor' ? 'vendor-dashboard.html'
+    : existingProfile?.role === 'admin' ? 'admin.html' : 'account.html';
+  location.replace(next || home);
+}
+
+const form = $('#auth-form');
+const message = $('#auth-message');
+const submit = $('#auth-submit');
+const tabs = [document.getElementById('tab-login'), document.getElementById('tab-signup')];
+
+function show(kind, text) {
+  message.hidden = !text;
+  message.className = `alert ${kind}`;
+  message.textContent = text;
+}
+
+function renderMode() {
+  tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+  $('#name-field').hidden = mode !== 'signup';
+  $('#role-field').hidden = mode !== 'signup';
+  submit.textContent = mode === 'login' ? 'Sign in' : 'Create account';
+  $('#password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  show('', '');
+}
+
+tabs.forEach((tab) => tab.addEventListener('click', () => { mode = tab.dataset.mode; renderMode(); }));
+renderMode();
+
+$('#forgot-link').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const email = $('#email').value.trim();
+  if (!email) { show('alert-warn', 'Enter your email first, then choose "Forgot your password".'); return; }
+  if (!envReady) { show('alert-danger', 'This site is not configured yet. See README.'); return; }
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/password-reset.html` });
+  show(error ? 'alert-danger' : 'alert-success', error ? error.message : 'Check your email for the reset link.');
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!envReady) { show('alert-danger', 'This site is not connected to Supabase yet. See README step 1.'); return; }
+  const email = $('#email').value.trim();
+  const password = $('#password').value;
+  if (!email || !password) { show('alert-warn', 'Enter your email and password.'); return; }
+  if (password.length < 10) { show('alert-warn', 'Passwords need at least 10 characters.'); return; }
+
+  setBusy(submit, true, mode === 'login' ? 'Signing in…' : 'Creating account…');
+  try {
+    if (mode === 'login') {
+      await signIn(email, password);
+      const session = await getSession();
+      if (!session) throw new Error('Could not start a session. Confirm your email first.');
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+      const home = profile?.role === 'vendor' ? 'vendor-dashboard.html'
+        : profile?.role === 'admin' ? 'admin.html' : 'account.html';
+      location.href = next || home;
+    } else {
+      const data = await signUp({
+        email, password,
+        fullName: $('#full-name').value.trim(),
+        role: $('#role').value
+      });
+      if (data.session) {
+        location.href = next || ($('#role').value === 'vendor' ? 'vendor-dashboard.html' : 'account.html');
+      } else {
+        show('alert-success', 'Account created. Check your email to confirm your address, then sign in.');
+        mode = 'login';
+        renderMode();
+        toast('Confirmation email sent.', 'success');
+      }
+    }
+  } catch (err) {
+    show('alert-danger', err.message || 'Something went wrong. Try again.');
+  } finally {
+    setBusy(submit, false);
+    submit.textContent = mode === 'login' ? 'Sign in' : 'Create account';
+  }
+});

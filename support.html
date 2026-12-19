@@ -3,289 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Find categorized answers and contact JOVAN support for account, storefront, order, and payment questions.">
-  <link rel="canonical" href="https://jovanon.vercel.app/support.html">
-  <title>Help &amp; Support | JOVAN</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/policies.css">
-  <link rel="stylesheet" href="css/support.css">
+  <title>Support · JOVAN</title>
+  <meta name="description" content="Get help with JOVAN accounts, orders, payments and storefronts.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="index.html">JOVAN</a>
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html">Home</a>
-      <a href="marketplace.html">Marketplace</a>
-      <a href="support.html" aria-current="page">Contact Support</a>
-    </nav>
-  </header>
-  <main class="policy-page support-page">
-    <section class="support-hero">
-      <span class="eyebrow">JOVAN HELP CENTER</span>
-      <h1>Find your next step.</h1>
-      <p>Browse practical answers by topic, search the help guide, or ask JOVAN Concierge. For a question that needs a person, email our support team.</p>
-      <div class="support-contact-actions">
-        <a class="button button-primary" href="mailto:support@jovan.app?subject=JOVAN%20support%20request">Email JOVAN Support <span aria-hidden="true">↗</span></a>
-        <button class="button button-outline" id="support-ask-jovan" type="button">Ask JOVAN Concierge</button>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container section">
+    <div class="grid grid-2" style="align-items:start">
+      <div class="faq">
+        <span class="eyebrow">Support</span>
+        <h1>How can we help?</h1>
+        <p class="lead">Most questions are answered below. If not, send us a message and we will reply by email.</p>
+        <details open><summary>I paid but my order still says pending.</summary><p>Paystack confirms payments automatically, usually within a minute. Refresh the order page. If it is still pending after an hour, send us the order number and the Paystack reference - do not send card details.</p></details>
+        <details><summary>Can you verify my transfer screenshot?</summary><p>No. JOVAN only verifies payments made through its Paystack checkout. Screenshots are never proof of payment. A private transfer to a vendor is outside JOVAN.</p></details>
+        <details><summary>How do I change my store's bank account?</summary><p>Contact support from the email on your vendor account. Bank details are held by Paystack; JOVAN stores only the bank name and last four digits.</p></details>
+        <details><summary>How do I delete my store?</summary><p>Vendor workspace → Settings → Delete my store. Paid order records are kept for accounting and disputes.</p></details>
+        <details><summary>What does commission cost?</summary><p>Category-based commission on successful sales only. See <a href="pricing.html">vendor pricing</a> for the current rates.</p></details>
+        <details><summary>My AI Studio draft looks generic.</summary><p>Without an AI key configured, AI Studio returns a clearly-labelled template draft. Give more detail in the brief - materials, city, who you serve, how you want people to feel - and try another mood.</p></details>
+        <details><summary>A vendor has not delivered my order.</summary><p>Contact the store first using the details on your order. If you cannot reach them, send us your order number and we will help you escalate. JOVAN is not the seller and does not itself deliver goods.</p></details>
       </div>
-      <p class="support-contact-note">Email opens your mail app. Never include your password, one-time code, full card number, or bank login details.</p>
-    </section>
 
-    <section class="support-find" aria-label="Find an answer">
-      <label for="support-search">Search questions and answers</label>
-      <input id="support-search" type="search" autocomplete="off" placeholder="Try “confirm my email” or “publish my store”">
-      <p id="support-result-status" role="status" aria-live="polite"></p>
-      <nav class="support-categories" aria-label="Help categories">
-        <button type="button" class="support-filter active" data-faq-filter="all" aria-pressed="true">All topics</button>
-        <button type="button" class="support-filter" data-faq-filter="account" aria-pressed="false">Account &amp; signup</button>
-        <button type="button" class="support-filter" data-faq-filter="store" aria-pressed="false">Stores &amp; products</button>
-        <button type="button" class="support-filter" data-faq-filter="studio" aria-pressed="false">AI Studio</button>
-        <button type="button" class="support-filter" data-faq-filter="vendor" aria-pressed="false">Vendor fees &amp; payouts</button>
-        <button type="button" class="support-filter" data-faq-filter="orders" aria-pressed="false">Orders &amp; payments</button>
-        <button type="button" class="support-filter" data-faq-filter="customer" aria-pressed="false">Shopping &amp; customer help</button>
-        <button type="button" class="support-filter" data-faq-filter="privacy" aria-pressed="false">Privacy &amp; troubleshooting</button>
-      </nav>
-    </section>
-
-    <div class="support-faqs" id="support-faqs">
-      <section class="support-category" data-faq-category="account">
-        <h2>Account &amp; signup</h2>
-        <details data-faq-item>
-          <summary>How do I create a vendor account?</summary>
-          <p>Choose <strong>Online Vendor</strong> on the sign-up page, enter your name, email, phone, password, business name and category, then accept the vendor fee terms. Confirm your email if asked. After confirmation and sign-in, JOVAN opens your dashboard so you can finish your storefront setup.</p>
-          <a href="auth.html?role=vendor">Create a vendor account ↗</a>
-        </details>
-        <details data-faq-item>
-          <summary>Why do I need to confirm my email?</summary>
-          <p>Email confirmation helps protect your account. Open the link JOVAN sends to your inbox, check spam if it is missing, then sign in. If the link has expired, return to sign-in and request another confirmation email.</p>
-        </details>
-        <details data-faq-item id="email-rate-limit">
-          <summary>Why does sign-up say email rate limit exceeded?</summary>
-          <p>Supabase's built-in email sender allows only 2 emails per project per hour, so a group of new sign-ups can reach the limit. Stop retrying and wait for the quota to reset. The site owner must configure custom SMTP in Supabase Authentication → SMTP Settings and increase the email-send limit in Authentication → Rate Limits. If you already submitted the form, check your inbox before trying again. Never disable email confirmation to work around this limit.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Where do I go after vendor sign-up?</summary>
-          <p>After sign-up with an active session—or after you confirm your email and sign in—vendors are sent to <a href="dashboard.html">Dashboard</a>. Customers can open <a href="customer-dashboard.html">My account</a>. A vendor's new store starts as a draft until its details are complete and it is published.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I log in or reset my password?</summary>
-          <p>Use the email and password on your JOVAN account. If phone sign-in is enabled for your account, you may also sign in with your phone number. Use <a href="password-reset.html">Forgot your password?</a> to request a reset link. Never share your password or authentication code.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How can I delete my vendor account?</summary>
-          <p>Sign in, open Dashboard → Account, enter your current password, and type <strong>DELETE</strong> to confirm. Pending payments, payouts, or disputes must be resolved first. JOVAN confirms deletion only after its secure account service completes the request. Storefronts are retired and uploaded files are removed; transaction records may be retained when required for accounting, refunds, disputes, or legal obligations.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can I browse JOVAN without creating an account?</summary>
-          <p>Yes. You can browse public storefronts and the marketplace without signing in. Sign in when you want to save items, follow stores, manage a vendor storefront, or review your account and orders.</p>
-        </details>
-      </section>
-
-      <section class="support-category" data-faq-category="store">
-        <h2>Stores &amp; products</h2>
-        <details data-faq-item>
-          <summary>How do I create and publish a storefront?</summary>
-          <p>In Dashboard, open <strong>My storefronts</strong>, create or edit your draft, and complete its name, public handle, category, description, and other details. Save it while signed in. JOVAN confirms publication only after the online save succeeds; then customers can open it from your public store link and the marketplace.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I edit a store after it is live?</summary>
-          <p>Open Dashboard → <strong>My storefronts</strong>, choose the store, edit its details, and save. Use <strong>Products</strong> to add or change listings. Confirm the save succeeds, then check the public storefront.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can I add my own product photos, services, or portfolio?</summary>
-          <p>Yes. Use Dashboard → <strong>Products</strong> to add products or services and upload images. Store artwork and portfolio content can be managed from the store editor. Review each listing before saving it to your public storefront.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I choose or change my public store link?</summary>
-          <p>Set the store handle in the store editor. Handles are made from letters, numbers, and hyphens; choose a unique one. Your published store link uses that handle.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I add or change a product price or stock count?</summary>
-          <p>Sign in to your vendor dashboard, open <strong>Products</strong>, choose the listing to edit, update its details, and save. Check the public storefront after the dashboard confirms the update.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can one vendor account manage more than one store?</summary>
-          <p>Yes. Open Dashboard → <strong>My storefronts</strong> to create and manage storefronts linked to your vendor account. Select the store you want to update before editing its public details or products.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Why can’t I see my store on the website yet?</summary>
-          <p>A browser draft is not public until the authenticated cloud save succeeds. Check your connection, sign in to the Supabase account that owns the store, and retry. If Dashboard reports an error, the change was not confirmed as live; contact support with the error text, but leave out passwords and private payment details.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Who can see the contact details on my storefront?</summary>
-          <p>Details you enter as the store’s public contact link are visible to shoppers. Keep payout and bank account information out of public descriptions; JOVAN keeps payout details in protected records and does not publish them as storefront content.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do vendor promotions work?</summary>
-          <p>Open Dashboard → <strong>Promotions</strong> to create or remove a promotional banner for your store. Review its copy, image, and link before saving, then check your public storefront to confirm the published result.</p>
-        </details>
-      </section>
-
-      <section class="support-category" data-faq-category="studio">
-        <h2>AI Studio</h2>
-        <details data-faq-item>
-          <summary>How do I build a storefront from a prompt?</summary>
-          <p>Sign in with a vendor account, open AI Studio, choose a business template, and describe your business. Answer its follow-up questions, review the generated draft, and refine the design before publishing it to your store. Generated copy and policy suggestions need your review.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can I edit an AI-built storefront later?</summary>
-          <p>Yes. Reopen AI Studio to revise the saved storefront design. Use Dashboard → <strong>My storefronts</strong> and <strong>Products</strong> to update the public store profile and listings. Changes become public after the online save succeeds.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How much does AI Studio cost and how many generations do I get?</summary>
-          <p>Free Studio includes 3 actions per month. Studio Plus is ₦9,500 for one month and includes 200 AI questions, storefront drafts or edits, product-copy requests, or captions each UTC day. This is not 200 underlying model tokens. Pay by OPay transfer through the purchase page and submit your transfer reference; an administrator must verify it before access begins. The plan does not auto-renew.</p>
-          <a href="ai-studio-payment.html">Open the Studio Plus payment page ↗</a>
-        </details>
-        <details data-faq-item>
-          <summary>Does AI Studio publish executable website code?</summary>
-          <p>No. It creates an editable storefront design saved to your JOVAN store. Review the preview and details before publishing; it does not deploy arbitrary executable HTML.</p>
-        </details>
-      </section>
-
-      <section class="support-category" data-faq-category="vendor">
-        <h2>Vendor fees &amp; payouts</h2>
-        <details data-faq-item>
-          <summary>Does JOVAN charge vendors a monthly listing fee?</summary>
-          <p>No monthly vendor fee is charged for creating a store or listing products. JOVAN applies the published category commission to each successful, verified Paystack sale from the first order. Paystack processing fees are separate, and JOVAN does not add a separate platform surcharge to the customer’s checkout total.</p>
-          <a href="pricing.html">See the category fee schedule ↗</a>
-        </details>
-        <details data-faq-item>
-          <summary>How is my category commission calculated?</summary>
-          <p>Commission depends on the product category and is calculated for eligible, verified online sales. The rate and commission are recorded with each order. See <a href="pricing.html">Vendor pricing</a> for the current category schedule and terms.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Where do I send a manually confirmed commission?</summary>
-          <p>Only send a manual commission payment after JOVAN confirms the amount due. Transfer it to OPay account <strong>8144438584</strong>, include your business name and the confirmed reference, then email the receipt to <a href="mailto:support@jovan.app?subject=Vendor%20commission%20payment">JOVAN Support</a>. Commission on verified Paystack sales is already deducted from your payout; do not pay it twice.</p>
-        </details>
-        <details data-faq-item id="vendor-payout-account">
-          <summary>Where do I add or update my vendor payout bank details?</summary>
-          <p>Sign in with your vendor account, open the dashboard menu, and choose <strong>Payment Methods</strong>. The verified payout account is a legacy JOVAN payout destination and is separate from the account you give customers for direct payment. Do not enter JOVAN's OPay commission account here.</p>
-          <a href="dashboard.html">Open the vendor dashboard ↗</a>
-        </details>
-        <details data-faq-item>
-          <summary>How do I let customers pay me using my own account?</summary>
-          <p>Sign in, open <a href="dashboard.html">Dashboard → Payment Methods</a>, then under <strong>Customer payment method</strong> choose your own Paystack payment-page link or direct bank transfer and save it. Never enter or share your Paystack secret key. Your payment details are shown only to the customer who places an order, inside that customer's private payment page; they are not published on your storefront. JOVAN records order progress but does not process or independently verify payment.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Why does my vendor account show as Basic vendor?</summary>
-          <p>A <strong>Basic vendor</strong> account was created without completing a verified Paystack merchant signup or without a verified Paystack payout account. It can still create and manage a storefront, but it may not have access to JOVAN-hosted Paystack checkout or eligible vendor payouts. To use your own customer payment method, open <strong>Dashboard → Payment Methods</strong> and add your public Paystack payment-page link or direct bank transfer details. JOVAN never asks for a Paystack secret key.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I protect my vendor dashboard?</summary>
-          <p>After your first secure sign-in, set a 4-digit dashboard PIN. JOVAN asks for it whenever you open the vendor dashboard in a new browser session. The PIN is stored only as a salted server-side hash; it does not replace your account password, email verification, or two-factor authentication.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Do I add payment details while signing up?</summary>
-          <p>No. Create and confirm your vendor account first. Then open the vendor dashboard and choose <strong>Payment Methods</strong>. Save your customer Paystack link or bank transfer details there; any separate legacy verified payout destination is managed in its own section. JOVAN does not ask for customer payment details during signup.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Why does JOVAN ask Paystack to verify my payout account?</summary>
-          <p>Paystack verifies the bank account name before JOVAN can save it as a payout destination. This helps ensure eligible vendor payouts go to the right account. If verification fails, check the selected bank and 10-digit account number; never send those details in a Support message.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do vendor payouts work?</summary>
-          <p>Legacy JOVAN-hosted Paystack orders may have a separate vendor payout flow after order and fulfillment checks. New vendor-managed payments go directly to the vendor's own Paystack or bank account and do not create a JOVAN payout. Check the receiving account directly and contact the store if you need help with a customer payment.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Does JOVAN verify customer payments made to vendors?</summary>
-          <p>No. Vendors can accept payment through their own public Paystack payment-page link or direct bank transfer. Customers submit a payment reference and the vendor checks their own account before marking it received. JOVAN records that vendor confirmation but does not process, hold, or independently verify the payment. Do not send customer payments to JOVAN's commission account.</p>
-        </details>
-      </section>
-
-      <section class="support-category" data-faq-category="orders">
-        <h2>Orders &amp; payments</h2>
-        <details data-faq-item>
-          <summary>Where do I enter my own payment details as a customer?</summary>
-          <p>You do not enter your bank, card, or Paystack details in your JOVAN profile. After you start checkout, JOVAN shows the vendor's own Paystack payment-page link or bank transfer details inside your private order page. Customer instructions are not shown on public storefronts.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I pay a vendor using my own account?</summary>
-          <p>Sign in, add products from one store to your cart, and continue to vendor payment. Follow that vendor's Paystack-link or bank-transfer instructions, then submit the payment reference on the order page. The vendor checks their own account and confirms or rejects the report. JOVAN records order progress but does not process or independently verify the payment.</p>
-          <a href="customer-dashboard.html">Open My account ↗</a>
-        </details>
-        <details data-faq-item>
-          <summary>How do I check an order or delivery status?</summary>
-          <p>Customers can sign in and open <a href="customer-dashboard.html">My account → My orders</a> to review eligible JOVAN Paystack orders. Vendors can review eligible online orders in Dashboard → <strong>Orders</strong>. Keep your payment reference and contact the vendor using their storefront contact link for fulfillment or delivery updates.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How can I tell whether my payment was received?</summary>
-          <p>Open the order page or sign in and check My account → My orders. A status of “payment reported” means the vendor has not reviewed your reference yet. “Vendor confirmed” means the vendor marked the funds received; JOVAN did not independently verify them. Keep your bank or Paystack receipt and contact the vendor if the status does not update.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How do I request help with a payment or refund?</summary>
-          <p>For a vendor payment, contact the store using its public contact details and keep your bank or Paystack reference. JOVAN does not process or verify these transfers and cannot issue a refund from the vendor's account. For historical JOVAN-hosted Paystack orders, keep the payment reference and email <a href="mailto:support@jovan.app?subject=JOVAN%20payment%20help">JOVAN Support</a>; refund requests require review.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can vendors see a customer’s delivery address?</summary>
-          <p>Delivery details are used to fulfill the order and are not public storefront content. Only the customer and authorized participants who need the details for fulfillment should access them. Do not post delivery details in a public review or support chat.</p>
-        </details>
-      </section>
-
-      <section class="support-category" data-faq-category="customer">
-        <h2>Shopping &amp; customer help</h2>
-        <details data-faq-item>
-          <summary>How do I find a store or product?</summary>
-          <p>Use Marketplace search and category filters to find stores, makers, or products. Open a store card to preview its public details, then visit the storefront to review products, services, policies, and its contact link.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can I save a product or follow a store?</summary>
-          <p>Yes. Sign in to follow stores or save products when those controls are available. Open <a href="customer-dashboard.html">My account</a> to review your saved items and followed stores on this browser.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Who should I contact about product details or delivery?</summary>
-          <p>Contact the vendor using the public contact link on their storefront. For a verified Paystack payment issue, include the payment reference when contacting <a href="mailto:support@jovan.app?subject=JOVAN%20order%20help">JOVAN Support</a>.</p>
-        </details>
-      </section>
-
-      <section class="support-category" data-faq-category="privacy">
-        <h2>Privacy &amp; troubleshooting</h2>
-        <details data-faq-item>
-          <summary>What should I do if a dashboard save fails?</summary>
-          <p>Check your connection and confirm you are signed in to the account that owns the store. Retry the save and wait for its success message before sharing the public link. If the error continues, email support with the exact error text and page name; never include passwords, one-time codes, or bank credentials.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Why do my changes not appear on another device?</summary>
-          <p>Only changes confirmed by the online save are shared across devices. A browser-only draft is stored on that device and may not appear elsewhere. Reopen the dashboard, verify the store is online, and save again while signed in to its owner account.</p>
-        </details>
-        <details data-faq-item>
-          <summary>How does JOVAN protect my information?</summary>
-          <p>Public storefront content is separate from private order, account, and payout information. Never put passwords, full card details, or bank login credentials in a storefront, review, email, or chat. Read the <a href="privacy.html">Privacy policy</a> for more detail.</p>
-        </details>
-        <details data-faq-item>
-          <summary>What should I do if I forgot my password?</summary>
-          <p>Open the sign-in page and choose <a href="password-reset.html">Forgot your password?</a>. Follow the reset link sent to your registered email. Never send your password or reset code to a vendor or Support.</p>
-        </details>
-        <details data-faq-item>
-          <summary>Can support answer questions about my specific order or account?</summary>
-          <p>Support can help review a reported JOVAN issue when you provide a safe reference, such as a payment reference or the exact error message. For vendor payout details, sign in and open Dashboard → <strong>Payment Methods</strong>. Never send your password, one-time code, full card number, or bank login information.</p>
-        </details>
-        <details data-faq-item id="deletion-storage-not-configured">
-          <summary>Why did my account deletion request not go through?</summary>
-          <p>JOVAN deletes an account only after its secure server confirms success. If the deletion service is temporarily unavailable, your account has not been deleted; contact JOVAN Support and include the displayed error. This is a site-owner setup issue, not something to enter in Payment Methods. Never send or enter a service-role key in chat or browser code.</p>
-        </details>
-      </section>
+      <form class="card" id="support-form">
+        <h2>Send a message</h2>
+        <div class="field"><label for="sp-name">Your name</label><input id="sp-name" autocomplete="name" required maxlength="100"></div>
+        <div class="field"><label for="sp-email">Email</label><input id="sp-email" type="email" autocomplete="email" required maxlength="200"></div>
+        <div class="field"><label for="sp-subject">Subject</label><input id="sp-subject" required maxlength="140"></div>
+        <div class="field"><label for="sp-message">What happened?</label><textarea id="sp-message" required maxlength="4000" style="min-height:160px"></textarea><span class="hint">Never include card numbers, passwords or full bank details.</span></div>
+        <div id="sp-status" class="alert" hidden role="status"></div>
+        <button class="btn btn-block" type="submit" id="sp-submit">Send message</button>
+        <p class="small muted center" style="margin-top:10px">We reply to the email you give us.</p>
+      </form>
     </div>
-    <p class="support-no-results" id="support-no-results" hidden>No matching answers. Try another search or email <a href="mailto:support@jovan.app?subject=JOVAN%20support%20question">JOVAN Support</a>.</p>
-    <nav class="policy-links" aria-label="Related JOVAN resources">
-      <a href="how-it-works.html">How it works</a>
-      <a href="marketplace.html">Marketplace</a>
-      <a href="pricing.html">Pricing</a>
-      <a href="privacy.html">Privacy</a>
-      <a href="terms.html">Terms</a>
-    </nav>
   </main>
-  <footer class="support-footer">
-    <span>Still need help?</span>
-    <a href="mailto:support@jovan.app?subject=JOVAN%20support%20request">support@jovan.app</a>
-    <span>Do not send passwords, verification codes, or complete payment credentials.</span>
-  </footer>
-  <button class="ai-fab" type="button" aria-label="Open JOVAN Concierge">✳<span>Ask JOVAN</span></button>
-  <div id="ai-widget-root"></div>
+  <div id="app-footer"></div>
   <div id="toast-root" class="toast-root"></div>
-  <script defer src="js/supabase-config.js"></script>
-  <script defer src="js/app.js"></script>
-  <script defer src="js/support.js"></script>
-  <script defer src="js/ai.js"></script>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/support.js"></script>
 </body>
 </html>

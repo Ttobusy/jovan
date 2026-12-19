@@ -3,79 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Review your JOVAN cart and pay securely in Naira.">
-  <title>JOVAN Cart & Checkout</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="manifest" href="site.webmanifest">
+  <title>Your cart · JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap&subset=latin" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/brand-polish.css">
-  <script defer src="js/brand-polish.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
 </head>
-<body class="cart-page">
-  <header class="site-header">
-    <a class="brand" href="index.html">JOVAN</a>
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav" aria-label="Primary navigation">
-      <a href="index.html">Home</a><a href="how-it-works.html">How It Works</a><a href="marketplace.html">Marketplace</a><a href="ai-studio.html">AI Studio</a>
-    </nav>
-    <div class="header-actions">
-      <button class="icon-button notification-trigger" aria-label="Notifications">&#128276;<span class="notification-count"></span></button>
-      <a class="nav-account" href="auth.html">Log in</a>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container">
+    <div class="steps" aria-label="Checkout progress">
+      <span class="step active"><b>1</b> Cart</span>
+      <span class="step"><b>2</b> Delivery</span>
+      <span class="step"><b>3</b> Payment</span>
     </div>
-  </header>
-  <main class="cart-main">
-    <section class="cart-heading">
-      <span class="eyebrow">YOUR JOVAN CART</span>
-      <h1>Everything you found,<br><em>ready in one place.</em></h1>
-      <p>Review quantities and delivery details, then pay the vendor directly using the payment method they have chosen. JOVAN records your order but does not process or independently verify the payment.</p>
-    </section>
-    <section class="cart-top-checkout" aria-label="Checkout action">
-      <div>
-        <span>Cart total</span>
-        <strong id="cart-top-total">₦0</strong>
-        <small id="cart-top-vendor">Add a product to start checkout.</small>
-      </div>
-      <button type="button" class="button button-primary cart-checkout-button" id="cart-checkout" disabled>Continue to vendor payment <span>↗</span></button>
-    </section>
-    <p id="paystack-availability" class="cart-payment-limit" role="status">Checking online payment availability…</p>
-    <section id="cart-payment-result" class="cart-payment-result hidden" role="status"></section>
+    <h1>Your cart</h1>
     <div class="cart-layout">
-      <section class="cart-items-panel" aria-labelledby="cart-items-title">
-        <div class="cart-panel-heading"><div><span class="eyebrow">ITEMS</span><h2 id="cart-items-title">Your selection</h2></div><a class="text-link" href="marketplace.html">Keep shopping ↗</a></div>
-        <div id="cart-items" class="cart-items" aria-live="polite"></div>
-      </section>
-      <aside class="cart-summary-panel" aria-labelledby="cart-summary-title">
-        <span class="eyebrow">CHECKOUT</span>
-        <h2 id="cart-summary-title">Order summary</h2>
-        <dl id="cart-summary" class="cart-summary"></dl>
-        <label class="cart-field">Delivery address<textarea id="cart-delivery" rows="3" placeholder="Enter the address for this order"></textarea></label>
-        <section class="cart-payment-methods" aria-labelledby="cart-payment-method-title">
-          <h3 id="cart-payment-method-title">Vendor payment method</h3>
-          <p id="cart-payment-choice-note" class="cart-payment-limit" role="status">Checking this vendor's customer payment setup…</p>
-        </section>
-        <section class="cart-payment-guide" aria-labelledby="cart-payment-guide-title">
-          <h3 id="cart-payment-guide-title">Your order, directly with the vendor</h3>
-          <p>JOVAN creates a private order record and shows the vendor's own Paystack payment link or bank transfer details after you continue. Submit your payment reference so the vendor can review it.</p>
-          <p class="cart-payment-limit">JOVAN does not process, hold, or independently verify vendor payments. Only the vendor can confirm receipt; check your own bank or Paystack account and contact the store if you need help.</p>
-        </section>
-        <p class="cart-security-note">Your cart is saved to your account. Payment information is shown only in your private order flow and is not public on the storefront. JOVAN shares your order and delivery details with the store to help it fulfill your purchase. Never share passwords or one-time security codes.</p>
-      </aside>
+      <section id="cart-items" aria-live="polite"></section>
+      <aside class="summary" id="cart-summary"></aside>
     </div>
   </main>
-  <footer class="site-footer"><a class="brand" href="index.html">JOVAN</a><span>Independent stores, all in one place.</span><nav aria-label="Footer navigation"><a href="ai-studio.html">AI Studio</a><a href="how-it-works.html">How it works</a><a href="auth.html">Account</a></nav><span>© 2026 JOVAN</span></footer>
-  <div id="notification-root"></div><div id="toast-root" class="toast-root"></div>
-  <button class="ai-fab" type="button" aria-label="Open JOVAN assistant">✳<span>Ask JOVAN</span></button><div id="ai-widget-root"></div>
-  <script defer src="js/supabase-config.js"></script>
-  <script defer src="js/app.js"></script>
-  <script defer src="js/analytics-tracking.js"></script>
-  <script defer src="js/cart.js"></script>
-  <script defer src="js/notifications.js"></script>
-  <script defer src="js/ai.js"></script>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/cart.js"></script>
 </body>
 </html>

@@ -1,9 +1,46 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="JOVAN browser storage and analytics consent information."><title>Cookies &amp; local storage | JOVAN</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/policies.css"></head>
-<body><header class="site-header"><a class="brand" href="index.html">JOVAN</a><nav class="main-nav" aria-label="Primary navigation"><a href="marketplace.html">Marketplace</a><a href="support.html">Support</a></nav></header>
-<main class="policy-page"><span class="eyebrow">YOUR BROWSER / TRANSPARENCY</span><h1>Cookies &amp; local storage.</h1>
-<p>JOVAN's current static website uses browser storage for account session state, storefront drafts, carts, saved items, and preferences. Supabase authentication and the site host may also use browser technologies required to provide their services. Clear browser storage or sign out to remove local state; doing so may remove an unsynced draft.</p>
-<h2>Optional analytics</h2><p>Store-visit and funnel events are sent only after the visitor accepts the analytics consent prompt. Events use a random browser visitor key that is hashed by the server; IP addresses and contact details are not stored in the event table. Declining consent does not block store browsing or checkout. Consent and browser-storage controls are limited in the current implementation; contact support if you need help withdrawing consent.</p>
-<h2>Third-party services</h2><p>Supabase provides account/database services, Paystack provides online payment processing when enabled, and external font or image services may load content. Their own privacy and browser-storage practices apply when used.</p>
-<p>See the <a href="privacy.html">Privacy policy</a>. This notice should be reviewed against the final cookie/consent implementation and Nigerian legal guidance.</p><nav class="policy-links" aria-label="Related policies"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="vendor-agreement.html">Vendor agreement</a><a href="refunds.html">Refunds &amp; disputes</a><a href="acceptable-use.html">Acceptable use</a><a href="buyer-protection.html">Buyer protection</a></nav></main></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookies · JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container section">
+    <article class="prose">
+      <span class="eyebrow">Legal</span>
+      <h1>Cookies &amp; local storage</h1>
+      <p class="muted small">Last updated: 19 December 2026</p>
+      <p>JOVAN uses a small amount of browser storage. There are <strong>no advertising or cross-site tracking cookies</strong>.</p>
+
+      <table>
+        <thead><tr><th>Name</th><th>Type</th><th>Purpose</th><th>Lifetime</th></tr></thead>
+        <tbody>
+          <tr><td>Supabase auth session</td><td>Local storage / cookie</td><td>Keeps you signed in</td><td>Until you sign out or the session expires</td></tr>
+          <tr><td><code>jovan.theme</code></td><td>Local storage</td><td>Remembers light or dark</td><td>Until cleared</td></tr>
+          <tr><td><code>jovan.cart.v1</code></td><td>Local storage</td><td>Keeps your cart on this device</td><td>Until you clear it or check out</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Why only these</h2>
+      <p>They are needed for the site to work (sign-in, cart, theme). We do not set marketing cookies, so there is no cookie-consent banner asking you to accept tracking.</p>
+
+      <h2>Managing them</h2>
+      <p>Clear them in your browser settings at any time - you will be signed out and lose your cart. Blocking all storage may stop sign-in and checkout from working.</p>
+
+      <h2>Contact</h2>
+      <p>[SUPPORT EMAIL] · see also the <a href="privacy.html">Privacy Policy</a>.</p>
+    </article>
+  </main>
+  <div id="app-footer"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+</body>
+</html>

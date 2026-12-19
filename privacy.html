@@ -3,31 +3,76 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="How JOVAN handles account, storefront, order, and support data.">
-  <link rel="canonical" href="https://jovanon.vercel.app/privacy.html">
-  <title>Privacy policy | JOVAN</title>
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/policies.css">
+  <title>Privacy Policy · JOVAN</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
 </head>
-<body>
-  <header class="site-header"><a class="brand" href="index.html">JOVAN</a><nav class="main-nav" aria-label="Primary navigation"><a href="index.html">Home</a><a href="marketplace.html">Marketplace</a><a href="support.html">Support</a></nav></header>
-  <main class="policy-page">
-    <span class="eyebrow">PRIVACY / UPDATED 11 DECEMBER 2026</span>
-    <h1>Your data should stay in your control.</h1>
-    <p>JOVAN stores account profiles, storefront content, saved favorites, cart items, notifications, and order details to operate the marketplace. Supabase provides authenticated account and database services. Browser storage is used for local recovery and may remain on the device until cleared.</p>
-    <h2>What JOVAN collects</h2>
-    <p>Account details may include name, email, phone, role, business details, delivery preferences, and content you publish. Email confirmation is required for account access. Vendors may choose to add a TOTP authenticator for two-factor sign-in. For online vendor accounts, JOVAN stores the account start date used for the 12-day setup reminder. Paystack checkout records may include the customer name, email, phone, delivery location, order items and categories, amount, payment reference, commission rate, provider fee, fulfillment updates, dispute details, and payout history.</p>
-    <h2>How it is used</h2>
-    <p>Data is used to authenticate accounts, publish storefronts, support marketplace and checkout features, preserve store and order records for authorized account access, save carts and favorites, verify Paystack payment events, calculate vendor commission, and send vendor payouts. The vendor workspace provides authorized access to store, order, payout, analytics, and trust records; the customer dashboard provides order history, saved stores, profile details, and a preferred payment method. Paystack receives the information needed to initialize and verify payments and to resolve verified vendor bank accounts and transfer funds. JOVAN does not receive or store card details. Customer payment preferences are stored in Supabase account metadata; customers do not link Paystack credentials or enter bank details in the dashboard. For Paystack payouts, the vendor account number is sent to Paystack for verification and JOVAN stores only the recipient token, bank name, account name, and last four digits. Direct customer transfers are arranged with the vendor outside JOVAN and are not verified or recorded as paid JOVAN orders. Supabase handles password hashing and password-recovery tokens; browser profiles are not used to authenticate passwords.</p>
-    <h2>Verification and optional analytics</h2>
-    <p>Vendors who request a trust badge may submit a phone number, business address, and identity or business document for administrator review. Documents are stored in a private bucket and served through short-lived signed links to authorized reviewers. JOVAN currently has no published automatic deletion schedule for verification evidence; do not submit information that is not needed for the review, and contact support to request access or deletion. Store analytics events are collected only after the visitor accepts the analytics consent prompt. The event record uses a hashed random visitor key and does not store IP addresses or contact details.</p>
-    <h2>Sharing and retention</h2>
-    <p>Public storefront information, public verification tiers, and published reviews are visible to marketplace visitors. Payment orders, delivery addresses, customer phone numbers, payout tokens, dispute details, verification documents, and abuse reports are restricted to the account owner where appropriate and authorized JOVAN server processes or reviewers. Financial and order records may be retained as needed for accounting, fraud prevention, refunds, and legal obligations. Specific retention periods and a complete deletion/export workflow are not yet automated; JOVAN should set and publish those periods before broad production use. Keep browser data for as long as you need local recovery, then clear it if you no longer want it stored on that device.</p>
-    <h2>Your choices</h2>
-    <p>You may ask to access, correct, or export personal information, withdraw optional analytics consent, or request deletion by contacting JOVAN through the <a href="support.html">support page</a>. Vendors can also delete their account from Dashboard → Account after resolving pending payments, payouts, or disputes. Account deletion retires public storefronts and removes uploaded files, but payment, order, and other records may be retained when needed for accounting, refunds, disputes, security, or legal obligations. Self-service data export is not currently available. JOVAN will assess requests against applicable retention and legal obligations.</p>
-    <p>This notice is a practical starting point, not a claim of NDPA compliance. A Nigerian data-protection professional or lawyer should review the lawful basis, processor arrangements, retention schedule, cross-border transfers, data-subject request process, and incident-response plan.</p>
-    <nav class="policy-links" aria-label="Related policies"><a href="terms.html">Terms</a><a href="vendor-agreement.html">Vendor agreement</a><a href="refunds.html">Refunds &amp; disputes</a><a href="acceptable-use.html">Acceptable use</a><a href="cookies.html">Cookies</a><a href="buyer-protection.html">Buyer protection</a></nav>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container section">
+    <article class="prose">
+      <span class="eyebrow">Legal</span>
+      <h1>Privacy Policy</h1>
+      <p class="muted small">Last updated: 19 December 2026</p>
+      <div class="alert alert-warn">Working draft for Nigerian legal review (Nigeria Data Protection Act 2023). Entity, address and email placeholders must be filled - see <code>LEGAL-TODO.md</code>.</div>
+
+      <h2>1. Who is responsible</h2>
+      <p>[LEGAL ENTITY NAME] ("JOVAN") is the data controller for information processed through JOVAN. Contact: [SUPPORT EMAIL], [REGISTERED ADDRESS]. We handle personal data under the Nigeria Data Protection Act 2023 (NDPA) and, where it applies, the GDPR.
+
+      <h2>2. What we collect</h2>
+      <table>
+        <thead><tr><th>Data</th><th>When</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Name, email, phone, password (hashed by Supabase)</td><td>Account creation</td><td>Sign-in, order updates, support</td></tr>
+          <tr><td>Delivery address and order details</td><td>Checkout</td><td>Fulfilment and dispute records</td></tr>
+          <tr><td>Payment reference, amount, channel, status</td><td>Checkout</td><td>Verify payment, refunds, accounting</td></tr>
+          <tr><td>Store details, products, images</td><td>Vendor use</td><td>Run and display your storefront</td></tr>
+          <tr><td>Bank name and last 4 digits, Paystack subaccount code</td><td>Payout setup</td><td>Pay vendors. Full bank details stay with Paystack.</td></tr>
+          <tr><td>AI Studio briefs and drafts</td><td>AI Studio</td><td>Generate and save your storefront drafts</td></tr>
+          <tr><td>Technical logs (IP, user agent, errors)</td><td>Using the site</td><td>Security, abuse prevention, reliability</td></tr>
+        </tbody>
+      </table>
+      <p>We do <strong>not</strong> store card numbers, CVV or full bank account numbers.</p>
+
+      <h2>3. Why we process it (lawful bases)</h2>
+      <ul>
+        <li><strong>Contract:</strong> to run your account, storefront and orders.</li>
+        <li><strong>Legal obligation:</strong> tax, accounting, fraud and payment records.</li>
+        <li><strong>Legitimate interests:</strong> security, moderation, service improvement - balanced against your rights.</li>
+        <li><strong>Consent:</strong> optional marketing emails (you can opt out) and AI features where consent is required.</li>
+      </ul>
+
+      <h2>4. Who we share it with</h2>
+      <p>Only what is needed: <strong>Supabase</strong> (database and auth hosting), <strong>Paystack</strong> (payments and bank payouts), <strong>Vercel</strong> (hosting), <strong>Resend</strong> (transactional email, if enabled), and <strong>Anthropic</strong> (AI Studio prompts, only if an AI key is configured). We may also disclose data where Nigerian law requires it, or to resolve a dispute or chargeback. We do not sell personal data.</p>
+
+      <h2>5. International transfers</h2>
+      <p>Some providers process data outside Nigeria. We rely on lawful transfer mechanisms and contractual safeguards under the NDPA.
+
+      <h2>6. How long we keep it</h2>
+      <p>Account data while your account exists. Order, payment and payout records for [RETENTION PERIOD - e.g. 6 years] for accounting, disputes and legal obligations. AI drafts until you delete them or close your store. Support tickets for [RETENTION PERIOD]. Logs for a short security period.
+
+      <h2>7. Your rights</h2>
+      <p>Under the NDPA (and GDPR where applicable) you may access, correct, delete, restrict or object to processing, request portability, and withdraw consent. Email [SUPPORT EMAIL] - we respond within the legal time limit. You may complain to the Nigeria Data Protection Commission (NDPC) or your local supervisory authority.
+
+      <h2>8. Cookies and local storage</h2>
+      <p>We use essential cookies/local storage for sign-in, your cart and theme preference. Details are on the <a href="cookies.html">cookies page</a>. We do not use advertising trackers.
+
+      <h2>9. Security</h2>
+      <p>We use row-level security, server-only secrets, signed webhook verification and HTTPS. No system is perfectly secure - report problems to [SUPPORT EMAIL] or through <a href="support.html">support</a>.
+
+      <h2>10. Children</h2>
+      <p>JOVAN is not for people under 18. We do not knowingly collect children's data; contact us if one has created an account.
+
+      <h2>11. Changes</h2>
+      <p>We will post any material change here with a new date. Where the law requires it, we will ask for consent.
+    </article>
   </main>
+  <div id="app-footer"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
 </body>
 </html>
