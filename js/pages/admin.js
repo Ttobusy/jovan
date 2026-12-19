@@ -17,6 +17,7 @@ let discounts = [];
 let aiSessions = [];
 let auditLogs = [];
 let commissionCharges = [];
+let authUsers = [];
 
 if (me) {
   init();
@@ -56,6 +57,8 @@ async function loadAll() {
   customers = cu.data || []; payouts = pay.data || []; tickets = sup.data || [];
   discounts = dis.data || []; aiSessions = ai.data || []; auditLogs = aud.data || [];
   commissionCharges = cm.data || [];
+  try { authUsers = (await api('/api/admin?action=list-auth-users', { method: 'POST', body: {} })).users || []; }
+  catch { authUsers = []; }
   renderStats(); renderVendors(); renderOrders(); renderCustomers(); renderPayouts();
   renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderSettings();
 }
@@ -80,7 +83,22 @@ function renderCommission() {
 }
 
 function renderCustomers() {
-  $('#customers-table').innerHTML = !customers.length
+  const unconfirmed = authUsers.filter((u) => !u.email_confirmed_at);
+  const authBlock = authUsers.length
+    ? `<h3 style="margin-top:24px">Sign-in accounts (${authUsers.length}) · ${unconfirmed.length} unconfirmed</h3>
+       <p class="small muted">Use Confirm when someone cannot get their confirmation email.</p>
+       <div class="table-wrap"><table class="data">
+         <thead><tr><th>Email</th><th>Status</th><th>Created</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+         <tbody>${authUsers.map((u) => `<tr>
+           <td>${escapeHtml(u.email || '—')}</td>
+           <td>${u.email_confirmed_at ? '<span class="badge badge-paid">Confirmed</span>' : '<span class="badge badge-pending">Unconfirmed</span>'}</td>
+           <td>${formatDate(u.created_at)}</td>
+           <td>${u.last_sign_in_at ? formatDate(u.last_sign_in_at, true) : 'Never'}</td>
+           <td class="table-actions">${u.email_confirmed_at ? '—' : `<button class="btn btn-sm" data-confirm-email="${u.id}">Confirm</button>`}</td>
+         </tr>`).join('')}</tbody></table></div>`
+    : '';
+
+  $('#customers-table').innerHTML = (!customers.length
     ? emptyState('No accounts yet.', 'Customers appear here when they sign up.')
     : `<div class="table-wrap"><table class="data">
       <thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>Joined</th></tr></thead>
@@ -88,7 +106,12 @@ function renderCustomers() {
         <td>${escapeHtml(c.full_name || 'Unnamed')}</td>
         <td>${escapeHtml(c.phone || '—')}</td>
         <td><span class="badge badge-info">${escapeHtml(c.role)}</span></td>
-        <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody></table></div>`;
+        <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody></table></div>`) + authBlock;
+
+  document.querySelectorAll('[data-confirm-email]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm('Confirm this email address? The person can then sign in.')) return;
+    adminAction('confirm-user-email', { user_id: b.dataset.confirmEmail }, 'Email confirmed.');
+  }));
 }
 
 function renderPayouts() {

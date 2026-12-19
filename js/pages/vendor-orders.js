@@ -53,7 +53,7 @@ function render() {
             <td>${escapeHtml(i.orders?.customer_name || 'Customer')}</td>
             <td><span class="badge ${statusClass(i.orders?.payment_status)}">${statusLabel(i.orders?.payment_status)}</span>
               ${['manual_transfer', 'vendor_direct'].includes(i.orders?.payment_method) && i.orders?.payment_status !== 'success'
-                ? `<div class="small muted">${i.orders?.manual_payment_submitted_at ? 'Transfer submitted' : 'Awaiting transfer'}</div>` : ''}</td>
+                ? `<div class="small muted">${i.orders?.manual_payment_submitted_at ? 'Transfer submitted' : 'Awaiting transfer'}${i.orders?.payment_proof_path ? ' · proof' : ''}</div>` : ''}</td>
             <td><span class="badge ${statusClass(i.fulfillment_status)}">${statusLabel(i.fulfillment_status)}</span></td>
             <td class="num">${formatNaira(i.vendor_net_kobo)}</td>
             <td class="table-actions">

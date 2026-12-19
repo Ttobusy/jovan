@@ -74,10 +74,18 @@ form.addEventListener('submit', async (e) => {
       if (data.session) {
         location.href = next || ($('#role').value === 'vendor' ? 'vendor-dashboard.html' : 'account.html');
       } else {
-        show('alert-success', 'Account created. Check your email to confirm your address, then sign in.');
+        show('alert-success', 'Account created. Confirm your email address, then sign in. If the email does not arrive, resend it below or contact support.');
         mode = 'login';
         renderMode();
-        toast('Confirmation email sent.', 'success');
+        const resend = document.createElement('button');
+        resend.type = 'button';
+        resend.className = 'btn btn-secondary btn-block';
+        resend.textContent = 'Resend confirmation email';
+        resend.addEventListener('click', async () => {
+          const { error: resendError } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${location.origin}/auth.html` } });
+          toast(resendError ? resendError.message : 'Confirmation email resent.', resendError ? 'error' : 'success');
+        });
+        message.after(resend);
       }
     }
   } catch (err) {

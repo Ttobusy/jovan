@@ -170,6 +170,27 @@ export default wrap(async (req, res) => {
         return ok(res, { refunded: true, amount_kobo: recorded });
       });
 
+    case 'list-auth-users':
+      return act(req, res, async ({ db }) => {
+        const { data, error } = await db.auth.admin.listUsers({ page: 1, perPage: 100 });
+        if (error) return fail(res, 400, error.message, 'auth');
+        return ok(res, {
+          users: (data?.users || []).map((u) => ({
+            id: u.id, email: u.email, email_confirmed_at: u.email_confirmed_at || null,
+            created_at: u.created_at, last_sign_in_at: u.last_sign_in_at || null
+          }))
+        });
+      });
+
+    case 'confirm-user-email':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.user_id || ''))) return fail(res, 400, 'Invalid user');
+        const { data, error } = await db.auth.admin.updateUserById(body.user_id, { email_confirm: true });
+        if (error) return fail(res, 400, error.message, 'auth');
+        await audit(req, me.user.id, 'admin.user.email_confirmed', { entity: 'auth.users', entityId: body.user_id, after: { email: data?.user?.email } });
+        return ok(res, { confirmed: true });
+      });
+
     case 'mark-commission-paid':
       return act(req, res, async ({ me, body, db }) => {
         if (!/^[0-9a-f-]{36}$/i.test(String(body.charge_id || ''))) return fail(res, 400, 'Invalid charge');
