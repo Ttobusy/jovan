@@ -38,7 +38,7 @@ function renderMode() {
 tabs.forEach((tab) => tab.addEventListener('click', () => { mode = tab.dataset.mode; renderMode(); }));
 renderMode();
 
-$('#forgot-link').addEventListener('click', async (e) => {
+$('#forgot-link')?.addEventListener('click', async (e) => {
   e.preventDefault();
   const email = $('#email').value.trim();
   if (!email) { show('alert-warn', 'Enter your email first, then choose "Forgot your password".'); return; }

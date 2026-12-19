@@ -84,7 +84,7 @@ async function profile(el) {
       <div class="field"><label for="acc-phone">Phone</label><input id="acc-phone" value="${escapeHtml(me.profile?.phone || '')}" autocomplete="tel" maxlength="20"></div>
       <button class="btn" type="submit" id="save-profile">Save details</button>
       <div class="hr"></div>
-      <button class="btn btn-secondary" type="button" id="reset-pw">Email me a password reset link</button>
+      <a class="btn btn-secondary" href="password-reset.html" id="reset-pw">Change my password</a>
       <button class="btn btn-ghost" type="button" id="sign-out">Sign out</button>
     </form>`;
 
@@ -100,9 +100,6 @@ async function profile(el) {
     btn.textContent = 'Save details';
     toast(error ? error.message : 'Saved.', error ? 'error' : 'success');
   });
-  $('#reset-pw').addEventListener('click', async () => {
-    const { error } = await supabase.auth.resetPasswordForEmail(me.user.email, { redirectTo: `${location.origin}/password-reset.html` });
-    toast(error ? error.message : 'Reset link sent.', error ? 'error' : 'success');
-  });
+  // "Change my password" is a plain link to password-reset.html (signed-in change).
   $('#sign-out').addEventListener('click', async () => { await supabase.auth.signOut(); location.href = 'index.html'; });
 }
