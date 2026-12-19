@@ -163,7 +163,8 @@ async function renderVendorDirect(order, panel) {
         account_number: snap.account_number || '',
         account_name: snap.account_name || '',
         instructions: snap.instructions || 'Use your order number as the transfer description, then upload your proof here.'
-      }, { heading: 'Pay the store directly', amountKobo: order.total_kobo, money: formatNaira })}</div>
+      }, { heading: 'Pay the store directly', amountKobo: order.total_kobo, money: formatNaira })}
+      ${snap.payment_link ? `<p style="margin-top:8px"><a class="btn btn-secondary btn-sm" href="${escapeHtml(snap.payment_link)}" target="_blank" rel="noopener">Pay on the store's payment page ↗</a></p>` : ''}</div>
       <div class="card">
         ${deadline ? `<div class="alert" id="pay-deadline" role="status">Time left to pay: <strong id="pay-countdown">…</strong></div>` : ''}
         ${submitted ? `

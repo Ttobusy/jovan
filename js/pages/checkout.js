@@ -56,7 +56,10 @@ if (me) {
           account_number: vendorAccount.account_number,
           account_name: vendorAccount.account_name,
           instructions: vendorAccount.instructions || `Pay ${vendorName} within ${vendorAccount.hold_minutes} minutes of placing the order, then upload your proof and reference on the order page.`
-        }, { heading: `Pay ${vendorName} directly` });
+        }, { heading: `Pay ${vendorName} directly` })
+        + (vendorAccount.payment_link
+          ? `<p style="margin-top:8px"><a class="btn btn-secondary btn-sm" href="${encodeURI(vendorAccount.payment_link)}" target="_blank" rel="noopener">Pay on ${vendorName}'s payment page ↗</a></p>`
+          : '');
       } else if (method === 'manual_transfer') {
         $('#pay-details').innerHTML = paymentDetailsHtml(jovanDetails, { heading: 'Transfer to this account' });
       } else {

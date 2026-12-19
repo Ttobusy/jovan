@@ -1752,6 +1752,17 @@ revoke all on function public.release_payouts(integer) from public, anon, authen
 grant execute on function public.release_payouts(integer) to service_role;
 
 
+-- ===== 20261219000900_vendor_payment_link.sql =====
+-- JOVAN rebuild · 0009 · optional vendor payment link
+-- Lets a vendor paste a payment page link (e.g. a Paystack payment page made in
+-- the Paystack dashboard) without any API keys. Customers pay there and still
+-- submit a reference + proof that the vendor confirms.
+
+alter table public.vendor_payment_accounts
+  add column payment_link text
+  check (payment_link is null or payment_link ~ '^https://[^[:space:]]{4,300}$');
+
+
 -- ===== seed.sql =====
 -- JOVAN rebuild · seed data
 -- Safe to re-run. Rates and plan prices are starting assumptions the owner can

@@ -122,6 +122,9 @@ function renderCustomerAccount(vpa) {
         <div class="field"><label for="vpa-hold">Payment window (minutes)</label><input id="vpa-hold" type="number" min="5" max="1440" value="${vpa?.hold_minutes ?? 60}"></div>
         <div class="field"><label for="vpa-active">Accepting direct payments</label><select id="vpa-active"><option value="true"${vpa?.active !== false ? ' selected' : ''}>Yes</option><option value="false"${vpa?.active === false ? ' selected' : ''}>No</option></select></div>
       </div>
+      <div class="field"><label for="vpa-link">Payment page link <span class="muted">optional</span></label>
+        <input id="vpa-link" type="url" maxlength="300" placeholder="https://paystack.shop/pay/your-page" value="${escapeHtml(vpa?.payment_link || '')}">
+        <span class="hint">A link customers can pay at (for example a Paystack payment page you created in their dashboard). No API keys needed.</span></div>
       <div class="field"><label for="vpa-instructions">Instructions <span class="muted">optional</span></label><textarea id="vpa-instructions" maxlength="400" style="min-height:70px">${escapeHtml(vpa?.instructions || '')}</textarea></div>
       <button class="btn" type="submit" id="vpa-save">Save payment account</button>
     </form>`;
@@ -138,6 +141,7 @@ function renderCustomerAccount(vpa) {
       account_number: num,
       account_name: $('#vpa-name').value.trim(),
       instructions: $('#vpa-instructions').value.trim() || null,
+      payment_link: $('#vpa-link').value.trim() || null,
       hold_minutes: Number($('#vpa-hold').value) || 60,
       active: $('#vpa-active').value === 'true'
     });

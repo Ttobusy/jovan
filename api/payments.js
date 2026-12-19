@@ -330,7 +330,7 @@ async function initiateVendorDirect(req, res) {
   const dueAt = new Date(Date.now() + acct.hold_minutes * 60000).toISOString();
   const snapshot = {
     bank_name: acct.bank_name, account_number: acct.account_number, account_name: acct.account_name,
-    instructions: acct.instructions, hold_minutes: acct.hold_minutes
+    instructions: acct.instructions, hold_minutes: acct.hold_minutes, payment_link: acct.payment_link || null
   };
   await db.from('orders').update({
     payment_method: 'vendor_direct', payment_due_at: dueAt, vendor_payment_snapshot: snapshot
