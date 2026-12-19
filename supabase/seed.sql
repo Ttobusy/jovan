@@ -18,11 +18,11 @@ insert into public.platform_settings (key, value) values
   ('public_site', jsonb_build_object(
      'name', 'JOVAN',
      'tagline', 'Make your work easy to buy.',
-     'domain', 'https://example.com',
-     'support_email', 'support@example.com',
+     'domain', 'https://jovanon.vercel.app',
+     'support_email', 'orjijenickstar@gmail.com',
      'country', 'NG',
      'currency', 'NGN',
-     '_note', 'PLACEHOLDER domain and email. Replace before launch (OWNER-CHECKLIST.md).'
+     '_note', 'Owner values - update if the domain or support email changes.'
   )),
   ('pricing', jsonb_build_object(
      'currency', 'NGN',

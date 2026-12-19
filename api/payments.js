@@ -277,6 +277,98 @@ async function submitTransfer(req, res) {
   return ok(res, { submitted: true });
 }
 
+async function initiateVendorDirect(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireUser(req, res);
+  if (!me) return;
+  if (!(await rateLimit(req, 'payments:vendor-direct', 10, 60, me.user.id))) {
+    return fail(res, 429, 'Too many attempts. Wait a minute and try again.', 'rate');
+  }
+
+  const body = await readJson(req);
+  const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+  if (!items.length) return fail(res, 400, 'Your cart is empty', 'items');
+  for (const item of items) {
+    if (!item?.product_id || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) {
+      return fail(res, 400, 'Invalid cart item', 'items');
+    }
+  }
+  const address = body.address && typeof body.address === 'object' ? body.address : null;
+  if (!address?.street || !address?.city || !address?.state) {
+    return fail(res, 400, 'Delivery address (street, city, state) is required', 'address');
+  }
+
+  const db = adminClient();
+  const { data: prods } = await db.from('products').select('id, vendor_id').in('id', items.map((i) => i.product_id));
+  const vendorIds = [...new Set((prods || []).map((p) => p.vendor_id))];
+  if (vendorIds.length !== 1) {
+    return fail(res, 400, 'Direct payment works only when the cart is from one store.', 'multi_vendor');
+  }
+  const vendorId = vendorIds[0];
+  const { data: vendor } = await db.from('vendors').select('id, name, status').eq('id', vendorId).maybeSingle();
+  if (!vendor || vendor.status !== 'published') return fail(res, 409, 'This store is not open right now.', 'store');
+  const { data: acct } = await db.from('vendor_payment_accounts').select('*')
+    .eq('vendor_id', vendorId).eq('active', true).maybeSingle();
+  if (!acct) return fail(res, 409, 'This store has not added a payment account yet.', 'no_account');
+
+  const { data: order, error } = await db.rpc('place_order', {
+    p_customer_id: me.user.id,
+    p_email: me.user.email,
+    p_name: body.name || me.profile?.full_name || '',
+    p_phone: body.phone || me.profile?.phone || '',
+    p_address: address,
+    p_items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
+    p_discount_code: body.discount_code || null,
+    p_notes: body.notes ? String(body.notes).slice(0, 500) : null
+  });
+  if (error) return fail(res, 400, error.message, 'order');
+  if (Number(order.total_kobo) <= 0) {
+    await db.rpc('cancel_unpaid_order', { p_order_id: order.id, p_reason: 'nothing to pay' });
+    return fail(res, 400, 'This order has nothing to pay.', 'total');
+  }
+
+  const dueAt = new Date(Date.now() + acct.hold_minutes * 60000).toISOString();
+  const snapshot = {
+    bank_name: acct.bank_name, account_number: acct.account_number, account_name: acct.account_name,
+    instructions: acct.instructions, hold_minutes: acct.hold_minutes
+  };
+  await db.from('orders').update({
+    payment_method: 'vendor_direct', payment_due_at: dueAt, vendor_payment_snapshot: snapshot
+  }).eq('id', order.id);
+  await db.from('payments').insert({
+    order_id: order.id, provider: 'vendor_direct', reference: 'VD-' + order.order_number,
+    amount_kobo: order.total_kobo, status: 'pending'
+  });
+  await emailOrder(db, order.id, 'Order received - pay the store directly',
+    `Transfer the exact total to ${acct.bank_name} ${acct.account_number} (${acct.account_name}) within ${acct.hold_minutes} minutes, then upload your proof and reference on the order page.`);
+  return ok(res, {
+    order_id: order.id, order_number: order.order_number, total_kobo: order.total_kobo,
+    payment_due_at: dueAt, account: snapshot
+  });
+}
+
+async function submitVendorTransfer(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireUser(req, res);
+  if (!me) return;
+  if (!(await rateLimit(req, 'payments:vendor-submit', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many submissions. Try again later.', 'rate');
+  }
+  const body = await readJson(req);
+  if (!/^[0-9a-f-]{36}$/i.test(String(body.order_id || ''))) return fail(res, 400, 'Invalid order', 'order');
+
+  const { error } = await adminClient().rpc('submit_vendor_transfer', {
+    p_order_id: body.order_id,
+    p_customer_id: me.user.id,
+    p_sender_name: String(body.sender_name || ''),
+    p_reference: String(body.reference || ''),
+    p_proof_path: String(body.proof_path || ''),
+    p_note: body.note ? String(body.note).slice(0, 500) : null
+  });
+  if (error) return fail(res, 400, error.message, 'transfer');
+  return ok(res, { submitted: true });
+}
+
 async function release(req, res) {
   const auth = String(req.headers.authorization || '');
   const secret = process.env.CRON_SECRET;
@@ -296,7 +388,9 @@ export default wrap(async (req, res) => {
   switch (getAction(req)) {
     case 'initiate': return initiate(req, res);
     case 'initiate-manual': return initiateManual(req, res);
+    case 'initiate-vendor-direct': return initiateVendorDirect(req, res);
     case 'submit-transfer': return submitTransfer(req, res);
+    case 'submit-vendor-transfer': return submitVendorTransfer(req, res);
     case 'verify': return verify(req, res);
     case 'webhook': return webhook(req, res);
     case 'release': return release(req, res);

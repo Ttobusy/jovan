@@ -170,6 +170,16 @@ export default wrap(async (req, res) => {
         return ok(res, { refunded: true, amount_kobo: recorded });
       });
 
+    case 'mark-commission-paid':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.charge_id || ''))) return fail(res, 400, 'Invalid charge');
+        const { data: charge } = await db.from('commission_charges').select('id, amount_kobo, status, vendor_id').eq('id', body.charge_id).maybeSingle();
+        if (!charge) return fail(res, 404, 'Charge not found');
+        await db.from('commission_charges').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', charge.id);
+        await audit(req, me.user.id, 'admin.commission.paid', { entity: 'commission_charges', entityId: charge.id, before: charge, after: { status: 'paid' } });
+        return ok(res, { charge_id: charge.id });
+      });
+
     case 'release-payouts':
       return act(req, res, async ({ me, db }) => {
         const { data: setting } = await db.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle();

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace https://example.com with the real domain before launch. -->
+<!-- Replace https://jovanon.vercel.app with the real domain before launch. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://example.com/</loc></url>
-  <url><loc>https://example.com/marketplace.html</loc></url>
-  <url><loc>https://example.com/how-it-works.html</loc></url>
-  <url><loc>https://example.com/pricing.html</loc></url>
-  <url><loc>https://example.com/ai-studio.html</loc></url>
-  <url><loc>https://example.com/support.html</loc></url>
-  <url><loc>https://example.com/terms.html</loc></url>
-  <url><loc>https://example.com/privacy.html</loc></url>
-  <url><loc>https://example.com/refunds.html</loc></url>
-  <url><loc>https://example.com/vendor-agreement.html</loc></url>
-  <url><loc>https://example.com/acceptable-use.html</loc></url>
-  <url><loc>https://example.com/cookies.html</loc></url>
-  <url><loc>https://example.com/buyer-protection.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/</loc></url>
+  <url><loc>https://jovanon.vercel.app/marketplace.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/how-it-works.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/pricing.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/ai-studio.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/support.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/terms.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/privacy.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/refunds.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/vendor-agreement.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/acceptable-use.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/cookies.html</loc></url>
+  <url><loc>https://jovanon.vercel.app/buyer-protection.html</loc></url>
 </urlset>

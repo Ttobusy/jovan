@@ -27,76 +27,148 @@ async function init() {
           <td class="num">${formatNaira(p.amount_kobo)}</td>
           <td class="small muted">${escapeHtml(p.paystack_transfer_code || '—')}</td></tr>`).join('')}</tbody>
       </table></div>`;
+    $('#customer-payment-account').innerHTML = '<span class="eyebrow">Customer payment account</span><p class="small muted mb-0">Not editable in demo mode.</p>';
+    $('#commission-due').innerHTML = '<span class="eyebrow">Commission due</span><p class="small muted mb-0">Direct vendor payments create commission charges. None in the demo.</p>';
     return;
   }
 
-  const [{ data: earnings }, { data: payouts }, { data: account }] = await Promise.all([
+  const [{ data: earnings }, { data: payouts }, { data: account }, { data: vpa }, { data: charges }] = await Promise.all([
     supabase.from('vendor_earnings').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle(),
     supabase.from('payouts').select('*').eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(50),
-    supabase.from('vendor_payout_accounts').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle()
+    supabase.from('vendor_payout_accounts').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle(),
+    supabase.from('vendor_payment_accounts').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle(),
+    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, orders(order_number)')
+      .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(100)
   ]);
 
+  const due = (charges || []).filter((c) => c.status === 'due').reduce((n, c) => n + Number(c.amount_kobo), 0);
   $('#payout-stats').innerHTML = `
     <div class="stat"><span>Unsettled</span><strong>${formatNaira(earnings?.unsettled_kobo || 0)}</strong></div>
     <div class="stat"><span>Lifetime sales</span><strong>${formatNaira(earnings?.lifetime_kobo || 0)}</strong></div>
-    <div class="stat"><span>Open items</span><strong>${earnings?.unsettled_items || 0}</strong></div>
+    <div class="stat"><span>Commission due</span><strong>${formatNaira(due)}</strong></div>
     <div class="stat"><span>Settlements</span><strong>${payouts?.length || 0}</strong></div>`;
 
+  renderPaystackAccount(account);
+  renderCustomerAccount(vpa);
+  renderCharges(charges || []);
+  renderSettlements(payouts || []);
+}
+
+function renderPaystackAccount(account) {
   if (ctx.vendor.paystack_subaccount_code) {
     $('#payout-account').innerHTML = `
       <span class="eyebrow">Payout account</span>
       <h3>Connected</h3>
       <p class="small">${account ? `${escapeHtml(account.bank_name)} ····${escapeHtml(account.account_last4)} · ${escapeHtml(account.account_name)}` : 'Your Paystack subaccount is connected.'}</p>
       <p><span class="badge badge-paid">Ready for split payments</span></p>
-      <p class="small muted">To change bank details, contact support. Bank details are held by Paystack, never stored in full by JOVAN.</p>`;
-  } else {
-    $('#payout-account').innerHTML = `
-      <span class="eyebrow">Payout account</span>
-      <h3>Set up your bank account</h3>
-      <p class="small muted">You need this before customers can pay online. JOVAN stores only the bank name and last four digits.</p>
-      <form id="payout-form">
-        <div class="field"><label for="bank">Bank</label><select id="bank" required><option value="">Loading banks…</option></select></div>
-        <div class="field"><label for="acct-no">Account number</label><input id="acct-no" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="0123456789"></div>
-        <div class="field"><label for="acct-name">Account name</label><input id="acct-name" required maxlength="100" placeholder="Exactly as your bank shows"></div>
-        <button class="btn" type="submit" id="save-account">Save payout account</button>
-      </form>`;
+      <p class="small muted">To change bank details, contact support. Full bank details are held by Paystack, never stored by JOVAN.</p>`;
+    return;
+  }
+  $('#payout-account').innerHTML = `
+    <span class="eyebrow">Payout account (Paystack)</span>
+    <h3>Set up your bank account</h3>
+    <p class="small muted">Required for online Paystack checkout. JOVAN stores only the bank name and last four digits.</p>
+    <form id="payout-form">
+      <div class="field"><label for="bank">Bank</label><select id="bank" required><option value="">Loading banks…</option></select></div>
+      <div class="field"><label for="acct-no">Account number</label><input id="acct-no" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="0123456789"></div>
+      <div class="field"><label for="acct-name">Account name</label><input id="acct-name" required maxlength="100" placeholder="Exactly as your bank shows"></div>
+      <button class="btn" type="submit" id="save-account">Save payout account</button>
+    </form>`;
 
-    let banks = [];
-    try { banks = (await api('/api/vendor?action=banks')).banks; } catch (err) { toast(err.message, 'error'); }
+  let banks = [];
+  api('/api/vendor?action=banks').then((r) => {
+    banks = r.banks;
     $('#bank').innerHTML = banks.length
       ? banks.map((b) => `<option value="${escapeHtml(b.code)}" data-name="${escapeHtml(b.name)}">${escapeHtml(b.name)}</option>`).join('')
       : '<option value="">No banks available</option>';
+  }).catch((err) => toast(err.message, 'error'));
 
-    $('#payout-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = $('#save-account');
-      setBusy(btn, true, 'Connecting…');
-      try {
-        await api('/api/vendor?action=create-subaccount', {
-          method: 'POST',
-          body: {
-            bank_code: $('#bank').value,
-            bank_name: $('#bank').selectedOptions[0]?.dataset.name || 'Bank',
-            account_number: $('#acct-no').value,
-            account_name: $('#acct-name').value.trim()
-          }
-        });
-        toast('Payout account connected.', 'success');
-        setTimeout(() => location.reload(), 700);
-      } catch (err) {
-        toast(err.message, 'error');
-        setBusy(btn, false);
-        btn.textContent = 'Save payout account';
-      }
+  $('#payout-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#save-account');
+    setBusy(btn, true, 'Connecting…');
+    try {
+      await api('/api/vendor?action=create-subaccount', {
+        method: 'POST',
+        body: {
+          bank_code: $('#bank').value,
+          bank_name: $('#bank').selectedOptions[0]?.dataset.name || 'Bank',
+          account_number: $('#acct-no').value,
+          account_name: $('#acct-name').value.trim()
+        }
+      });
+      toast('Payout account connected.', 'success');
+      setTimeout(() => location.reload(), 700);
+    } catch (err) {
+      toast(err.message, 'error');
+      setBusy(btn, false);
+      btn.textContent = 'Save payout account';
+    }
+  });
+}
+
+function renderCustomerAccount(vpa) {
+  $('#customer-payment-account').innerHTML = `
+    <span class="eyebrow">Customer payment account (direct payment)</span>
+    <h3>Where customers send money when they pay you directly</h3>
+    <p class="small muted">Shown to customers at checkout for single-store orders. Only you and signed-in customers can read it. The order keeps a snapshot, so later edits do not change old orders.</p>
+    <form id="vpa-form">
+      <div class="grid grid-2">
+        <div class="field"><label for="vpa-bank">Bank name</label><input id="vpa-bank" required maxlength="60" value="${escapeHtml(vpa?.bank_name || '')}" placeholder="Opay, GTBank…"></div>
+        <div class="field"><label for="vpa-number">Account number</label><input id="vpa-number" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" value="${escapeHtml(vpa?.account_number || '')}"></div>
+      </div>
+      <div class="field"><label for="vpa-name">Account name</label><input id="vpa-name" required maxlength="100" value="${escapeHtml(vpa?.account_name || '')}"></div>
+      <div class="grid grid-2">
+        <div class="field"><label for="vpa-hold">Payment window (minutes)</label><input id="vpa-hold" type="number" min="5" max="1440" value="${vpa?.hold_minutes ?? 60}"></div>
+        <div class="field"><label for="vpa-active">Accepting direct payments</label><select id="vpa-active"><option value="true"${vpa?.active !== false ? ' selected' : ''}>Yes</option><option value="false"${vpa?.active === false ? ' selected' : ''}>No</option></select></div>
+      </div>
+      <div class="field"><label for="vpa-instructions">Instructions <span class="muted">optional</span></label><textarea id="vpa-instructions" maxlength="400" style="min-height:70px">${escapeHtml(vpa?.instructions || '')}</textarea></div>
+      <button class="btn" type="submit" id="vpa-save">Save payment account</button>
+    </form>`;
+
+  $('#vpa-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#vpa-save');
+    const num = $('#vpa-number').value.trim();
+    if (!/^[0-9]{10}$/.test(num)) return toast('Enter a 10-digit account number.', 'error');
+    setBusy(btn, true, 'Saving…');
+    const { error } = await supabase.from('vendor_payment_accounts').upsert({
+      vendor_id: ctx.vendor.id,
+      bank_name: $('#vpa-bank').value.trim(),
+      account_number: num,
+      account_name: $('#vpa-name').value.trim(),
+      instructions: $('#vpa-instructions').value.trim() || null,
+      hold_minutes: Number($('#vpa-hold').value) || 60,
+      active: $('#vpa-active').value === 'true'
     });
-  }
+    setBusy(btn, false);
+    btn.textContent = 'Save payment account';
+    toast(error ? error.message : 'Payment account saved.', error ? 'error' : 'success');
+  });
+}
 
-  $('#payouts-list').innerHTML = !payouts?.length
+function renderCharges(charges) {
+  $('#commission-due').innerHTML = `
+    <span class="eyebrow">Commission due to JOVAN</span>
+    <p class="small muted">When a customer pays you directly, you hold the money, so JOVAN's commission becomes a charge. JOVAN support arranges collection.</p>
+    ${!charges.length
+      ? '<p class="small muted mb-0">Nothing due.</p>'
+      : `<div class="table-wrap"><table class="data">
+          <thead><tr><th>Order</th><th class="num">Commission</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>${charges.map((c) => `<tr>
+            <td>${escapeHtml(c.orders?.order_number || '—')}</td>
+            <td class="num">${formatNaira(c.amount_kobo)}</td>
+            <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' ? 'badge-info' : 'badge-pending'}">${escapeHtml(c.status)}</span></td>
+            <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody>
+        </table></div>`}`;
+}
+
+function renderSettlements(payouts) {
+  $('#payouts-list').innerHTML = !payouts.length
     ? emptyState('No settlements yet.', 'After an order is delivered and the release window passes, your settlement appears here.')
     : `<div class="table-wrap"><table class="data">
         <thead><tr><th>Date</th><th>Status</th><th class="num">Amount</th><th>Transfer code</th></tr></thead>
-        <tbody>${payouts.map((p) => `
-          <tr><td>${formatDate(p.created_at)}</td>
+        <tbody>${payouts.map((p) => `<tr><td>${formatDate(p.created_at)}</td>
           <td><span class="badge ${statusClass(p.status)}">${statusLabel(p.status)}</span></td>
           <td class="num">${formatNaira(p.amount_kobo)}</td>
           <td class="small muted">${escapeHtml(p.paystack_transfer_code || '—')}</td></tr>`).join('')}</tbody>

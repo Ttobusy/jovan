@@ -60,7 +60,7 @@ person's data in a notice.
 > We found a problem that may have affected your account on [DATE]. [One plain
 > sentence about what happened.] We have [what we did]. You should [change your
 > password / check your bank statement / nothing further]. We are sorry. If you
-> have questions, reply to this email or contact [SUPPORT EMAIL].
+> have questions, reply to this email or contact orjijenickstar@gmail.com.
 
 ## After
 

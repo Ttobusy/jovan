@@ -2,7 +2,7 @@
 
 ## Reporting
 
-Do not open a public issue for a vulnerability. Email **[SUPPORT EMAIL]** with
+Do not open a public issue for a vulnerability. Email **orjijenickstar@gmail.com** with
 the page, steps to reproduce, and impact. We aim to acknowledge within 2
 business days. Do not test against real customers, orders, or money.
 

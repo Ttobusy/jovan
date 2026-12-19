@@ -116,6 +116,8 @@ async function renderPaymentPanel(order) {
   if (!panel) return;
   const details = await fetchPaymentDetails();
 
+  if (order.payment_method === 'vendor_direct') return renderVendorDirect(order, panel);
+
   if (order.payment_method !== 'manual_transfer') {
     panel.innerHTML = '<div class="alert alert-warn">Payment is still pending for this order. If you were charged, wait a minute and refresh - Paystack confirms automatically.</div>';
     return;
@@ -141,6 +143,108 @@ async function renderPaymentPanel(order) {
       </div>
     </div>`;
 
+  bindManualForm(order);
+}
+
+async function renderVendorDirect(order, panel) {
+  const snap = order.vendor_payment_snapshot || {};
+  const deadline = order.payment_due_at ? new Date(order.payment_due_at) : null;
+  const submitted = Boolean(order.manual_payment_submitted_at);
+  let proofUrl = '';
+  if (order.payment_proof_path) {
+    const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(order.payment_proof_path, 3600);
+    proofUrl = data?.signedUrl || '';
+  }
+
+  panel.innerHTML = `
+    <div class="grid grid-2" style="margin-top:16px">
+      <div>${paymentDetailsHtml({
+        bank_name: snap.bank_name || '',
+        account_number: snap.account_number || '',
+        account_name: snap.account_name || '',
+        instructions: snap.instructions || 'Use your order number as the transfer description, then upload your proof here.'
+      }, { heading: 'Pay the store directly', amountKobo: order.total_kobo, money: formatNaira })}</div>
+      <div class="card">
+        ${deadline ? `<div class="alert" id="pay-deadline" role="status">Time left to pay: <strong id="pay-countdown">…</strong></div>` : ''}
+        ${submitted ? `
+          <h2 style="font-size:1.2rem" class="mt-0">Proof submitted</h2>
+          <p class="small">Sender: <strong>${escapeHtml(order.manual_payment_sender || '')}</strong><br>
+            Reference: <strong>${escapeHtml(order.manual_payment_ref || '')}</strong><br>
+            Submitted ${formatDate(order.manual_payment_submitted_at, true)}</p>
+          ${proofUrl ? `<a class="btn btn-sm btn-secondary" href="${escapeHtml(proofUrl)}" target="_blank" rel="noopener">View your proof</a>` : ''}
+          <div class="alert" style="margin-top:10px">Waiting for the store to confirm. Your order is marked paid once they do.</div>`
+        : `<h2 style="font-size:1.2rem" class="mt-0">Already paid?</h2>
+           <form id="vendor-transfer-form">
+             <div class="field"><label for="vt-file">Payment screenshot</label>
+               <input id="vt-file" type="file" accept="image/jpeg,image/png,image/webp" required>
+               <span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
+             <div class="field"><label for="vt-sender">Name on the transfer</label><input id="vt-sender" required maxlength="100"></div>
+             <div class="field"><label for="vt-ref">Transfer reference / session ID</label><input id="vt-ref" required maxlength="80"></div>
+             <div class="field"><label for="vt-note">Note <span class="muted">optional</span></label><textarea id="vt-note" maxlength="500" style="min-height:60px"></textarea></div>
+             <button class="btn btn-block" type="submit" id="vt-submit">I have paid - submit proof</button>
+           </form>`}
+      </div>
+    </div>`;
+
+  if (deadline) {
+    const el = $('#pay-countdown');
+    const tick = () => {
+      const ms = deadline.getTime() - Date.now();
+      if (!el) return;
+      if (ms <= 0) {
+        el.textContent = 'closed';
+        $('#pay-deadline')?.classList.add('alert-danger');
+        $('#vt-submit')?.setAttribute('disabled', '');
+        return;
+      }
+      const m = Math.floor(ms / 60000);
+      const sec = Math.floor((ms % 60000) / 1000);
+      el.textContent = `${m}m ${String(sec).padStart(2, '0')}s`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  $('#vendor-transfer-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = $('#vt-file').files[0];
+    if (!file) return toast('Choose your payment screenshot.', 'error');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('Use a JPEG, PNG or WebP image.', 'error');
+    if (file.size > 5 * 1024 * 1024) return toast('The screenshot must be under 5MB.', 'error');
+
+    const btn = $('#vt-submit');
+    setBusy(btn, true, 'Submitting…');
+    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-50);
+    const proofPath = `${me.user.id}/${order.id}/${crypto.randomUUID()}-${safe}`;
+    const { error: upErr } = await supabase.storage.from('payment-proofs').upload(proofPath, file, { upsert: false });
+    if (upErr) {
+      toast(upErr.message, 'error');
+      setBusy(btn, false);
+      btn.textContent = 'I have paid - submit proof';
+      return;
+    }
+    try {
+      await api('/api/payments?action=submit-vendor-transfer', {
+        method: 'POST',
+        body: {
+          order_id: order.id,
+          sender_name: $('#vt-sender').value.trim(),
+          reference: $('#vt-ref').value.trim(),
+          proof_path: proofPath,
+          note: $('#vt-note').value.trim()
+        }
+      });
+      toast('Proof submitted. The store will confirm it.', 'success');
+      setTimeout(() => location.reload(), 800);
+    } catch (err) {
+      toast(err.message, 'error');
+      setBusy(btn, false);
+      btn.textContent = 'I have paid - submit proof';
+    }
+  });
+}
+
+async function bindManualForm(order) {
   $('#transfer-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('#tr-submit');

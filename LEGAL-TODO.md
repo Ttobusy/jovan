@@ -4,20 +4,27 @@ These documents are honest working drafts, not legal advice. A Nigerian lawyer
 must review them before launch. This file lists every placeholder and every
 question they need to answer.
 
-## Placeholders to fill (search for `[` in the HTML)
+## Values currently filled in (provisional - confirm with counsel)
 
-| Placeholder | Where | Owner value |
+| Field | Current value | Status |
 |---|---|---|
-| `[LEGAL ENTITY NAME]` | terms, privacy, vendor agreement, buyer protection | Registered company name |
-| `[REGISTERED ADDRESS]` | terms, privacy, refunds, buyer protection | CAC registered address |
-| `[SUPPORT EMAIL]` | every legal page, support, SECURITY.md | Real support inbox |
-| `[DOMAIN]` | terms | Production domain |
-| `[JURISDICTION]` | terms, vendor agreement | e.g. Abuja, FCT |
-| `[RETENTION PERIOD]` | privacy | Accounting/records period |
-| `[X] business days` | refunds, buyer protection, support | Your service promise |
-| `[LEGAL ADVISER CONTACT]` | INCIDENT.md | Counsel to call |
+| Support email | `orjijenickstar@gmail.com` | Real inbox - replace with an official support address if you create one |
+| Domain | `https://jovanon.vercel.app` | Live domain |
+| Jurisdiction | the Federal Capital Territory, Abuja | Assumed from the JOVAN brand (Abuja) - confirm |
+| Retention | six years | Common accounting practice - confirm |
+| Service window | five business days | Our promise - adjust to what you can keep |
+| Legal entity | **JOVAN** (trading name) | The CAC-registered company name and RC number must replace this |
+| Registered address | **Abuja, Nigeria** (city only) | The exact registered address must replace this |
 
-`js/env.js` and `.env.example` also contain placeholder domain/email values.
+`[LEGAL ADVISER CONTACT]` remains in INCIDENT.md until a lawyer is appointed.
+The two remaining bracket patterns (`[a-z0-9-]`, `[A-Za-z0-9_-]`) are code, not
+placeholders.
+
+## Still required before launch
+
+1. CAC company name, RC number and full registered address (if a company exists).
+2. An official support email address on your own domain.
+3. Counsel's sign-off on the questions below.
 
 ## Documents that need review
 

@@ -16,6 +16,7 @@ let tickets = [];
 let discounts = [];
 let aiSessions = [];
 let auditLogs = [];
+let commissionCharges = [];
 
 if (me) {
   init();
@@ -36,7 +37,7 @@ function init() {
 }
 
 async function loadAll() {
-  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud] = await Promise.all([
+  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
     supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref').order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
@@ -47,14 +48,35 @@ async function loadAll() {
     supabase.from('support_tickets').select('id, name, email, subject, message, status, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('discount_codes').select('*').order('created_at', { ascending: false }).limit(100),
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
-    supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100)
+    supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
   customers = cu.data || []; payouts = pay.data || []; tickets = sup.data || [];
   discounts = dis.data || []; aiSessions = ai.data || []; auditLogs = aud.data || [];
+  commissionCharges = cm.data || [];
   renderStats(); renderVendors(); renderOrders(); renderCustomers(); renderPayouts();
-  renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderSettings();
+  renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderSettings();
+}
+
+function renderCommission() {
+  $('#commission-table').innerHTML = !commissionCharges.length
+    ? emptyState('No commission charges.', 'They are created when a vendor confirms a direct payment.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Store</th><th>Order</th><th class="num">Commission</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>${commissionCharges.map((c) => `<tr>
+        <td>${escapeHtml(c.vendors?.name || '—')}</td>
+        <td>${escapeHtml(c.orders?.order_number || '—')}</td>
+        <td class="num">${formatNaira(c.amount_kobo)}</td>
+        <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' ? 'badge-info' : 'badge-pending'}">${escapeHtml(c.status)}</span></td>
+        <td>${formatDate(c.created_at)}</td>
+        <td class="table-actions">${c.status === 'due' ? `<button class="btn btn-sm" data-commission-paid="${c.id}">Mark paid</button>` : '—'}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  document.querySelectorAll('[data-commission-paid]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm('Only mark this paid after you have collected the commission from the vendor. Continue?')) return;
+    adminAction('mark-commission-paid', { charge_id: b.dataset.commissionPaid }, 'Commission marked paid.');
+  }));
 }
 
 function renderCustomers() {
@@ -222,13 +244,13 @@ function renderOrders() {
         <td>${escapeHtml(o.customer_name || 'Customer')}</td>
         <td><span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
         <td><span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span>
-          ${o.payment_method === 'manual_transfer' ? `<div class="small muted">${o.manual_payment_submitted_at ? `Transfer: ${escapeHtml(o.manual_payment_sender || 'submitted')}` : 'Transfer: not submitted'}</div>` : ''}</td>
+          ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) ? `<div class="small muted">${o.payment_method === 'vendor_direct' ? 'Direct to vendor · ' : ''}${o.manual_payment_submitted_at ? `Transfer: ${escapeHtml(o.manual_payment_sender || 'submitted')}` : 'Transfer: not submitted'}</div>` : ''}</td>
         <td class="num">${formatNaira(o.total_kobo)}</td>
         <td>${formatDate(o.created_at)}</td>
         <td class="table-actions">
-          ${o.payment_status === 'success' && o.payment_method === 'manual_transfer' ? `<button class="btn btn-sm btn-danger" data-refund-transfer="${o.id}">Record refund</button>` : ''}
-          ${o.payment_status === 'success' && o.payment_method !== 'manual_transfer' ? `<button class="btn btn-sm btn-danger" data-refund="${o.id}">Refund</button>` : ''}
-          ${o.payment_method === 'manual_transfer' && o.payment_status !== 'success' && o.manual_payment_submitted_at
+          ${o.payment_status === 'success' && ['manual_transfer', 'vendor_direct'].includes(o.payment_method) ? `<button class="btn btn-sm btn-danger" data-refund-transfer="${o.id}">Record refund</button>` : ''}
+          ${o.payment_status === 'success' && o.payment_method === 'paystack' ? `<button class="btn btn-sm btn-danger" data-refund="${o.id}">Refund</button>` : ''}
+          ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status !== 'success' && o.manual_payment_submitted_at
             ? `<button class="btn btn-sm" data-confirm-transfer="${o.id}">Confirm transfer</button>
                <button class="btn btn-sm btn-ghost" data-reject-transfer="${o.id}">Reject</button>` : ''}
         </td>

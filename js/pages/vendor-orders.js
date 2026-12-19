@@ -33,7 +33,7 @@ async function init() {
   }
 
   const { data, error } = await supabase.from('order_items')
-    .select('id, title_snapshot, quantity, line_total_kobo, vendor_net_kobo, fulfillment_status, created_at, orders(id, order_number, customer_name, customer_email, customer_phone, delivery_address, payment_status, status, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref)')
+    .select('id, title_snapshot, quantity, line_total_kobo, vendor_net_kobo, fulfillment_status, created_at, orders(id, order_number, customer_name, customer_email, customer_phone, delivery_address, payment_status, status, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path)')
     .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false });
   if (error) return toast(error.message, 'error');
   items = data || [];
@@ -52,7 +52,7 @@ function render() {
             <td>${escapeHtml(i.title_snapshot)} × ${i.quantity}</td>
             <td>${escapeHtml(i.orders?.customer_name || 'Customer')}</td>
             <td><span class="badge ${statusClass(i.orders?.payment_status)}">${statusLabel(i.orders?.payment_status)}</span>
-              ${i.orders?.payment_method === 'manual_transfer' && i.orders?.payment_status !== 'success'
+              ${['manual_transfer', 'vendor_direct'].includes(i.orders?.payment_method) && i.orders?.payment_status !== 'success'
                 ? `<div class="small muted">${i.orders?.manual_payment_submitted_at ? 'Transfer submitted' : 'Awaiting transfer'}</div>` : ''}</td>
             <td><span class="badge ${statusClass(i.fulfillment_status)}">${statusLabel(i.fulfillment_status)}</span></td>
             <td class="num">${formatNaira(i.vendor_net_kobo)}</td>
@@ -79,7 +79,7 @@ function render() {
   }));
 }
 
-function detail(id) {
+async function detail(id) {
   const i = items.find((x) => x.id === id);
   const o = i?.orders || {};
   const address = o.delivery_address || {};
@@ -93,20 +93,26 @@ function detail(id) {
       ${escapeHtml(o.customer_phone || '')}</p>
     <h3>Delivery address</h3>
     <p>${escapeHtml([address.street, address.city, address.state, address.landmark].filter(Boolean).join(', ') || 'Not provided')}</p>
-    ${o.payment_method === 'manual_transfer' && o.payment_status !== 'success' ? `
+    ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status !== 'success' ? `
       <h3>Bank transfer</h3>
       ${o.manual_payment_submitted_at
         ? `<p class="small">Sender: <strong>${escapeHtml(o.manual_payment_sender || '')}</strong><br>
              Reference: <strong>${escapeHtml(o.manual_payment_ref || '')}</strong><br>
-             Submitted ${formatDate(o.manual_payment_submitted_at, true)}</p>`
+             Submitted ${formatDate(o.manual_payment_submitted_at, true)}</p>
+           ${o.payment_proof_path ? '<p><a class="btn btn-sm btn-secondary" id="view-proof" href="#" target="_blank" rel="noopener">View payment proof</a></p>' : ''}`
         : '<p class="small muted">The customer has not submitted transfer details yet.</p>'}
       <button class="btn btn-sm" type="button" data-confirm-transfer="${escapeHtml(o.id)}">Confirm transfer received</button>
-      <p class="tiny muted">Only confirm after the money is in the JOVAN account. This marks the whole order paid.</p>` : ''}
+      <p class="tiny muted">Only confirm after the money is in ${o.payment_method === 'vendor_direct' ? 'your account' : 'the JOVAN account'}. This marks the whole order paid.</p>` : ''}
     <h3>Item</h3>
     <div class="order-line"><span>${escapeHtml(i.title_snapshot)} × ${i.quantity}</span><strong>${formatNaira(i.line_total_kobo)}</strong></div>
     <div class="order-line"><span>Your share after JOVAN commission</span><strong>${formatNaira(i.vendor_net_kobo)}</strong></div>
     <p class="small muted" style="margin-top:12px">Paystack split payments settle your share at checkout. JOVAN records the settlement after delivery.</p>`;
   $('#order-dialog').showModal();
+
+  if (o.payment_proof_path) {
+    const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(o.payment_proof_path, 3600);
+    if (data?.signedUrl) document.querySelector('#view-proof')?.setAttribute('href', data.signedUrl);
+  }
 
   document.querySelectorAll('[data-confirm-transfer]').forEach((b) => b.addEventListener('click', async () => {
     if (!confirm('Confirm the transfer is in the JOVAN account?')) return;

@@ -4,6 +4,7 @@ import { requireUser } from '../auth.js';
 import { $, escapeHtml, setBusy, toast } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { fetchPaymentDetails, paymentDetailsHtml } from '../payment-details.js';
+import { supabase } from '../supabase.js';
 
 const STATES = ['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT - Abuja','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
 $('#co-state').innerHTML = '<option value="">Choose a state</option>' + STATES.map((s) => `<option>${s}</option>`).join('');
@@ -28,19 +29,51 @@ if (me) {
       <div class="summary-line"><span>Delivery</span><span class="muted small">Added by the store</span></div>
       <div class="summary-line summary-total"><span>Subtotal</span><span class="money">${formatNaira(cartTotal())}</span></div>`;
 
-    const details = await fetchPaymentDetails();
-    $('#pay-details').innerHTML = paymentDetailsHtml(details, { heading: 'Transfer to this account' });
+    const jovanDetails = await fetchPaymentDetails();
+
+    // Direct-to-vendor is possible only when the whole cart is from one store
+    // that has published a payment account.
+    const cartItems = getCart();
+    const vendorIds = [...new Set(cartItems.map((i) => i.vendorId).filter(Boolean))];
+    let vendorAccount = null;
+    let vendorName = '';
+    if (vendorIds.length === 1 && supabase) {
+      const { data } = await supabase.from('vendor_payment_accounts')
+        .select('*').eq('vendor_id', vendorIds[0]).eq('active', true).maybeSingle();
+      vendorAccount = data;
+      vendorName = cartItems.find((i) => i.vendorId === vendorIds[0])?.vendorName || 'the store';
+      if (vendorAccount) $('#vendor-direct-option').hidden = false;
+    }
 
     const pub = window.JOVAN_ENV?.PAYSTACK_PUBLIC_KEY || '';
     const paystackConfigured = Boolean(pub && !pub.includes('xxx'));
     $('#paystack-option').hidden = !paystackConfigured;
 
+    const renderDetails = (method) => {
+      if (method === 'vendor_direct' && vendorAccount) {
+        $('#pay-details').innerHTML = paymentDetailsHtml({
+          bank_name: vendorAccount.bank_name,
+          account_number: vendorAccount.account_number,
+          account_name: vendorAccount.account_name,
+          instructions: vendorAccount.instructions || `Pay ${vendorName} within ${vendorAccount.hold_minutes} minutes of placing the order, then upload your proof and reference on the order page.`
+        }, { heading: `Pay ${vendorName} directly` });
+      } else if (method === 'manual_transfer') {
+        $('#pay-details').innerHTML = paymentDetailsHtml(jovanDetails, { heading: 'Transfer to this account' });
+      } else {
+        $('#pay-details').innerHTML = '';
+      }
+    };
+    renderDetails('manual_transfer');
+
     document.querySelectorAll('input[name="pay-method"]').forEach((radio) => radio.addEventListener('change', () => {
-      const manual = document.querySelector('input[name="pay-method"]:checked')?.value !== 'paystack';
-      $('#place-order').textContent = manual ? 'Place order' : 'Place order and pay';
-      $('#place-order-note').textContent = manual
-        ? 'You will see the account to transfer to, then confirm on the order page.'
-        : 'You will be sent to Paystack to pay securely.';
+      const method = document.querySelector('input[name="pay-method"]:checked')?.value || 'manual_transfer';
+      renderDetails(method);
+      $('#place-order').textContent = method === 'paystack' ? 'Place order and pay' : 'Place order';
+      $('#place-order-note').textContent = method === 'paystack'
+        ? 'You will be sent to Paystack to pay securely.'
+        : method === 'vendor_direct'
+          ? 'You will see the store account, a time limit, and a place to upload your proof.'
+          : 'You will see the account to transfer to, then confirm on the order page.';
     }));
 
     $('#checkout-form').addEventListener('submit', placeOrder);
@@ -91,9 +124,8 @@ async function placeOrder(e) {
       notes: $('#co-notes').value.trim(),
       discount_code: $('#co-discount').value.trim() || null
     };
-    const result = await api(`/api/payments?action=${method === 'paystack' ? 'initiate' : 'initiate-manual'}`, {
-      method: 'POST', body: payload
-    });
+    const action = method === 'paystack' ? 'initiate' : method === 'vendor_direct' ? 'initiate-vendor-direct' : 'initiate-manual';
+    const result = await api(`/api/payments?action=${action}`, { method: 'POST', body: payload });
     clearCart();
     if (method === 'paystack') location.href = result.authorization_url;
     else location.href = `order.html?id=${encodeURIComponent(result.order_id)}&pay=1`;
