@@ -1,5 +1,6 @@
-// Ask JOVAN - a small support concierge that answers from JOVAN's help topics.
-// It is deliberately local: no API key, no account data, no invented answers.
+// Ask JOVAN - a floating support concierge available on every page.
+// It answers from JOVAN help topics only: no API key, no account access,
+// and it says so when it does not know.
 import { escapeHtml } from './ui.js';
 
 const TOPICS = [
@@ -12,12 +13,12 @@ const TOPICS = [
   {
     id: 'confirm-email', title: 'Confirmation email',
     keys: ['confirm', 'confirmation email', 'verify email', 'email not confirmed', 'confirmation link'],
-    answer: 'Email delivery is currently having problems, so the confirmation email may not arrive. Your account can still be confirmed by an admin - send support your email address. Once confirmed you sign in normally.',
+    answer: 'Email delivery is currently having problems, so the confirmation email may not arrive. An admin can confirm your address for you - send support your email. Once confirmed you sign in normally.',
     links: [['Contact support', 'support.html']]
   },
   {
     id: 'pay', title: 'Paying for an order',
-    keys: ['how do i pay', 'payment', 'pay', 'transfer', 'checkout', 'opay', 'account number'],
+    keys: ['how do i pay', 'payment', 'pay', 'transfer', 'checkout', 'account number'],
     answer: 'At checkout you pay the store directly by bank transfer: the account is shown, and after sending it you upload your screenshot and transfer reference on the order page. If Paystack is enabled you can also pay online. Never send money outside a JOVAN order page.',
     links: [['How it works', 'how-it-works.html#payment']]
   },
@@ -30,7 +31,7 @@ const TOPICS = [
   {
     id: 'proof', title: 'Screenshot and reference',
     keys: ['screenshot', 'proof', 'reference', 'receipt'],
-    answer: 'For direct bank transfers, your screenshot and transfer reference are recorded with the order and reviewed by the store. They are not proof by themselves - the store confirms the money arrived. For Paystack payments, JOVAN never accepts a screenshot; it verifies automatically.',
+    answer: 'For direct bank transfers, your screenshot and transfer reference are recorded with the order and reviewed by the store. They are not proof by themselves - the store confirms the money arrived. For Paystack payments, JOVAN never accepts a screenshot: the payment is verified automatically.',
     links: []
   },
   {
@@ -42,7 +43,7 @@ const TOPICS = [
   {
     id: 'commission', title: 'Commission and fees',
     keys: ['commission', 'fee', 'percentage', 'charges', 'how much does jovan take'],
-    answer: 'JOVAN takes category-based commission (7-22%) only on successful sales - see <a href="pricing.html">Pricing</a>. When a customer pays you directly, you hold the money, so the commission becomes a charge in your Payouts page, paid to the JOVAN commission account. The account is commission-only: never send customer order money there.',
+    answer: 'JOVAN takes category-based commission (7-22%) only on successful sales - see <a href="pricing.html">Pricing</a>. When a customer pays you directly, you hold the money, so the commission becomes a charge in your Payouts page, paid to the JOVAN commission account. That account is commission-only: never send customer order money there.',
     links: [['Pricing and rates', 'pricing.html'], ['Payouts', 'vendor-payouts.html']]
   },
   {
@@ -84,59 +85,85 @@ const TOPICS = [
   {
     id: 'report', title: 'Report a store',
     keys: ['report', 'scam', 'fake', 'abuse', 'fraud'],
-    answer: 'Use the support form below with the store link, order number and what happened. For anything urgent, also contact your bank. Never share card numbers or passwords.',
+    answer: 'Use the support form with the store link, order number and what happened. For anything urgent, also contact your bank. Never share card numbers or passwords.',
     links: [['Acceptable use', 'acceptable-use.html']]
   },
   {
     id: 'contact', title: 'Contacting a person',
     keys: ['contact', 'support', 'human', 'email', 'talk to someone'],
-    answer: 'Send a message with the form below, or email orjijenickstar@gmail.com. We reply by email, usually within one business day. Your message also appears in the JOVAN admin inbox.',
-    links: [['Send a message', '#support-form']]
+    answer: 'Send a message on the support page, or email orjijenickstar@gmail.com. We reply by email, usually within one business day. Your message also appears in the JOVAN admin inbox.',
+    links: [['Send a message', 'support.html#support-form']]
   }
 ];
 
 const SUGGESTIONS = ['How do I sign up?', 'How do I pay?', 'My order is pending', 'Open a store', 'Commission', 'I cannot get the confirmation email', 'Refunds'];
 
-export function initConcierge() {
-  const log = document.getElementById('concierge-log');
-  const form = document.getElementById('concierge-form');
-  const input = document.getElementById('concierge-input');
-  const chips = document.getElementById('concierge-suggestions');
-  if (!log || !form) return;
+const SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2 7 6.5 2-6.5 2-2 7-2-7-6.5-2 6.5-2z"/></svg>';
 
+export function initConciergeWidget() {
+  if (document.getElementById('concierge-fab')) return;
+
+  const fab = document.createElement('button');
+  fab.id = 'concierge-fab';
+  fab.type = 'button';
+  fab.className = 'concierge-fab';
+  fab.setAttribute('aria-label', 'Ask JOVAN');
+  fab.setAttribute('aria-expanded', 'false');
+  fab.setAttribute('aria-controls', 'concierge-panel');
+  fab.innerHTML = `${SPARK}<span>Ask JOVAN</span>`;
+
+  const panel = document.createElement('section');
+  panel.id = 'concierge-panel';
+  panel.className = 'concierge-panel';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Ask JOVAN');
+  panel.innerHTML = `
+    <div class="concierge-head">
+      <div><span class="eyebrow" style="margin:0">Ask JOVAN</span><div class="small muted">Answers from JOVAN help topics</div></div>
+      <button class="icon-btn" type="button" data-concierge-close aria-label="Close Ask JOVAN">×</button>
+    </div>
+    <div class="concierge-log" aria-live="polite"></div>
+    <div class="concierge-sugg" aria-label="Suggested questions"></div>
+    <form class="concierge-form">
+      <input aria-label="Your question for the JOVAN concierge" placeholder="Ask about paying, orders, stores…" autocomplete="off" maxlength="300">
+      <button class="btn btn-sm" type="submit">Ask</button>
+    </form>`;
+
+  document.body.append(fab, panel);
+
+  const log = panel.querySelector('.concierge-log');
+  const form = panel.querySelector('form');
+  const input = form.querySelector('input');
+  const chips = panel.querySelector('.concierge-sugg');
   const transcript = [];
 
-  function bubble(who, html) {
+  const bubble = (who, html) => {
     const el = document.createElement('div');
-    el.style.cssText = who === 'user'
-      ? 'justify-self:end;max-width:85%;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:14px 14px 4px 14px;font-size:.9rem'
-      : 'justify-self:start;max-width:92%;background:var(--surface-2);padding:12px 14px;border-radius:14px 14px 14px 4px;font-size:.9rem';
+    el.className = `concierge-msg ${who}`;
     el.innerHTML = html;
     log.appendChild(el);
     log.scrollTop = log.scrollHeight;
-    return el;
-  }
+  };
 
-  function links(list) {
-    if (!list?.length) return '';
-    return `<div class="cluster" style="margin-top:8px">${list.map(([label, href]) =>
-      `<a class="btn btn-sm btn-secondary" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join('')}</div>`;
-  }
+  const links = (list) => list?.length
+    ? `<div class="cluster" style="margin-top:8px">${list.map(([label, href]) =>
+        `<a class="btn btn-sm btn-secondary" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join('')}</div>`
+    : '';
 
-  function match(question) {
+  const match = (question) => {
     const q = question.toLowerCase();
-    let best = null;
-    let bestScore = 0;
+    let best = null, bestScore = 0;
     for (const topic of TOPICS) {
       let score = 0;
       for (const key of topic.keys) if (q.includes(key)) score += key.length;
       if (score > bestScore) { bestScore = score; best = topic; }
     }
     return bestScore >= 3 ? best : null;
-  }
+  };
 
-  function ask(question) {
-    const q = question.trim();
+  const ask = (question) => {
+    const q = String(question || '').trim();
     if (!q) return;
     bubble('user', escapeHtml(q));
     input.value = '';
@@ -145,37 +172,31 @@ export function initConcierge() {
     setTimeout(() => {
       if (topic) {
         bubble('bot', `<strong>${escapeHtml(topic.title)}</strong><p style="margin:6px 0 0">${topic.answer}</p>${links(topic.links)}`);
-        transcript.push({ a: topic.title });
       } else {
         bubble('bot', `I don't have an answer for that yet. Send it to support and a person will reply by email.
-          <div style="margin-top:8px"><button class="btn btn-sm btn-secondary" type="button" data-escalate>Send this to support</button></div>`);
+          <div style="margin-top:8px"><a class="btn btn-sm btn-secondary" href="support.html">Go to support</a></div>`);
       }
-    }, 220);
-  }
+    }, 200);
+  };
+
+  const open = () => {
+    panel.hidden = false;
+    fab.setAttribute('aria-expanded', 'true');
+    input.focus();
+  };
+  const close = () => {
+    panel.hidden = true;
+    fab.setAttribute('aria-expanded', 'false');
+    fab.focus();
+  };
+
+  fab.addEventListener('click', () => (panel.hidden ? open() : close()));
+  panel.querySelector('[data-concierge-close]').addEventListener('click', close);
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   chips.innerHTML = SUGGESTIONS.map((s) => `<button class="chip" type="button">${escapeHtml(s)}</button>`).join('');
-  chips.addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
-    if (btn) ask(btn.textContent);
-  });
+  chips.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    ask(input.value);
-  });
-
-  log.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-escalate]')) return;
-    const last = [...transcript].reverse().find((t) => t.q)?.q || 'Support question';
-    const subject = document.getElementById('sp-subject');
-    const message = document.getElementById('sp-message');
-    if (subject) subject.value = last.slice(0, 140);
-    if (message) {
-      message.value = `Question: ${last}\n\n(Asked through the JOVAN concierge. Add any order number or details here.)`;
-      message.focus();
-      message.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  });
-
-  bubble('bot', 'Hello. Ask me about signing up, paying, orders, stores or commission. I answer from JOVAN help topics - for your account, send a message on the right.');
+  bubble('bot', 'Hello. Ask me about signing up, paying, orders, stores or commission. For your own account, use the support page.');
 }
