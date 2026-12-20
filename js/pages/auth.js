@@ -38,6 +38,39 @@ function renderMode() {
 tabs.forEach((tab) => tab.addEventListener('click', () => { mode = tab.dataset.mode; renderMode(); }));
 renderMode();
 
+// Honour ?role=vendor from every entry link.
+if (params.get('role') === 'vendor') $('#role').value = 'vendor';
+
+// Show / hide password
+$('#toggle-password').addEventListener('click', () => {
+  const input = $('#password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  const btn = $('#toggle-password');
+  btn.textContent = show ? 'Hide' : 'Show';
+  btn.setAttribute('aria-pressed', String(show));
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+
+// Strength hint
+$('#password').addEventListener('input', () => {
+  const value = $('#password').value;
+  const score = [value.length >= 10, value.length >= 14, /[a-z]/.test(value) && /[A-Z]/.test(value), /\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
+  const label = !value ? 'At least 10 characters.' : score <= 2 ? 'Weak - add length, numbers or symbols.' : score === 3 ? 'Fair - a bit longer would be stronger.' : 'Strong.';
+  const hint = $('#password-hint');
+  hint.textContent = label;
+  hint.style.color = !value || score >= 4 ? '' : score <= 2 ? 'var(--rust)' : 'var(--ochre)';
+  $('#password').setAttribute('aria-invalid', String(Boolean(value) && value.length < 10));
+});
+
+// Inline validation
+$('#email').addEventListener('blur', () => {
+  const bad = Boolean($('#email').value) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#email').value);
+  $('#email').setAttribute('aria-invalid', String(bad));
+  $('#email-error').hidden = !bad;
+});
+$('#email').addEventListener('input', () => { $('#email').setAttribute('aria-invalid', 'false'); $('#email-error').hidden = true; });
+
 $('#forgot-link')?.addEventListener('click', async (e) => {
   e.preventDefault();
   const email = $('#email').value.trim();

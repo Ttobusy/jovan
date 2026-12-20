@@ -1,0 +1,13 @@
+{
+  "name": "JOVAN - Nigerian marketplace",
+  "short_name": "JOVAN",
+  "description": "Storefronts and a marketplace for independent Nigerian businesses. Naira prices, verified payments.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2e9",
+  "theme_color": "#241a16",
+  "icons": [
+    { "src": "/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

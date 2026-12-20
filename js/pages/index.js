@@ -1,6 +1,6 @@
 import { supabase } from '../supabase.js';
 import { $, emptyState } from '../ui.js';
-import { storeCard, productCard, bindQuickAdd } from '../components.js';
+import { storeCard, productCard, bindQuickAdd, skeletons } from '../components.js';
 import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
 
 // Motion is always on. There is no toggle and no animations page.
@@ -19,6 +19,20 @@ if (!reduce && 'IntersectionObserver' in window) {
 }
 
 bindQuickAdd();
+
+// Loading skeletons - never show an empty directory while data loads.
+$('#home-stores').innerHTML = Array.from({ length: 3 }, () => `
+  <div class="store-card" aria-hidden="true">
+    <div class="skeleton" style="width:56px;height:56px;border-radius:999px;flex:none"></div>
+    <div style="flex:1"><div class="skeleton" style="height:14px;width:55%"></div><div class="skeleton" style="height:12px;width:85%;margin-top:6px"></div></div>
+  </div>`).join('');
+$('#home-products').innerHTML = skeletons(8);
+
+function paintProof(stores, products) {
+  if (!stores || !products) return;
+  if (stores > 0) { $('#proof-stores').textContent = `${stores} store${stores === 1 ? '' : 's'}`; $('#proof-stores').hidden = false; }
+  if (products > 0) { $('#proof-products').textContent = `${products} product${products === 1 ? '' : 's'}`; $('#proof-products').hidden = false; }
+}
 
 function paintStores(stores) {
   $('#home-stores').innerHTML = stores?.length
@@ -42,18 +56,22 @@ function paintRange(rates) {
 if (isDemo()) {
   paintStores(DEMO_VENDORS);
   paintProducts(DEMO_PRODUCTS);
+  paintProof(DEMO_VENDORS.length, DEMO_PRODUCTS.length);
   paintRange([700, 2200]);
 } else if (!supabase) {
   const note = (what) => emptyState(`Connect Supabase to show ${what}.`, 'Add your project URL and anon key to js/env.js, apply the migrations, then reload (see README).');
   $('#home-stores').innerHTML = note('stores');
   $('#home-products').innerHTML = note('products');
 } else {
-  const [{ data: stores }, { data: products }, { data: cats }] = await Promise.all([
+  const [{ data: stores }, { data: products }, { data: cats }, { count: storeCount }, { count: productCount }] = await Promise.all([
     supabase.from('public_vendors').select('*').order('featured_until', { ascending: false, nullsFirst: false }).limit(3),
     supabase.from('public_products').select('*').order('created_at', { ascending: false }).limit(8),
-    supabase.from('categories').select('commission_bps').eq('active', true)
+    supabase.from('categories').select('commission_bps').eq('active', true),
+    supabase.from('public_vendors').select('id', { count: 'exact', head: true }),
+    supabase.from('public_products').select('id', { count: 'exact', head: true })
   ]);
   paintStores(stores);
   paintProducts(products);
+  paintProof(storeCount || 0, productCount || 0);
   paintRange(cats?.map((c) => c.commission_bps));
 }

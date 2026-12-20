@@ -1,6 +1,7 @@
 // Header behaviour: theme, mobile menu, cart count, account link, sign out.
 import { cartCount, onCartChange } from './cart.js';
 import { currentUser, signOut } from './auth.js';
+import { escapeHtml } from './ui.js';
 
 export function initTheme() {
   let theme = 'light';
@@ -49,8 +50,14 @@ export async function initHeader() {
     if (me) {
       const home = me.profile?.role === 'vendor' ? 'vendor-dashboard.html'
         : me.profile?.role === 'admin' ? 'admin.html' : 'account.html';
+      const first = (me.profile?.full_name || '').trim().split(/\s+/)[0] || 'Account';
       accountLink.href = home;
-      accountLink.setAttribute('aria-label', 'Go to your dashboard');
+      accountLink.classList.add('nav-account');
+      accountLink.innerHTML = escapeHtml(first);
+      accountLink.setAttribute('aria-label', `Go to your dashboard as ${first}`);
+      document.querySelector('[data-create-store]')?.setAttribute('hidden', '');
+    } else {
+      document.querySelector('[data-create-store]')?.removeAttribute('hidden');
     }
   }
 }

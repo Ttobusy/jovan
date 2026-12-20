@@ -14,6 +14,10 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
+  <link rel="canonical" href="https://jovanon.vercel.app/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="JOVAN · Make your work easy to buy">
+  <meta name="twitter:description" content="A Nigerian marketplace and storefront builder for independent businesses. Open a store free, sell in Naira, get paid through verified Paystack checkout.">
 </head>
 <body data-shell="public">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -26,13 +30,14 @@
         <h1 class="display" data-reveal>Make your work<br><em>easy to buy.</em></h1>
         <p class="lead" data-reveal data-reveal-delay="1">Build a storefront, list your products with Naira prices, and share one link. Paystack checkout, verified payments, and a workspace that keeps the whole order in one place.</p>
         <div class="hero-actions" data-reveal data-reveal-delay="2">
-          <a class="btn" href="auth.html?mode=signup&role=vendor">Create my store</a>
-          <a class="btn btn-secondary" href="marketplace.html">Shop stores</a>
+          <a class="btn" href="auth.html?mode=signup&role=vendor">I want to sell</a>
+          <a class="btn btn-secondary" href="marketplace.html">I want to shop</a>
         </div>
         <div class="hero-meta" data-reveal data-reveal-delay="3">
           <span><b class="tick">✓</b> No monthly vendor fee</span>
           <span><b class="tick">✓</b> Naira-first checkout</span>
-          <span><b class="tick">✓</b> Edit your store any time</span>
+          <span id="proof-stores" hidden></span>
+          <span id="proof-products" hidden></span>
         </div>
       </div>
     </section>

@@ -2,6 +2,8 @@ import { supabase } from '../supabase.js';
 import { $, escapeHtml, emptyState } from '../ui.js';
 import { productCard, storeCard, skeletons, bindQuickAdd } from '../components.js';
 import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
+import { currentUser } from '../auth.js';
+import { parseNairaInput } from '../money.js';
 
 const params = new URLSearchParams(location.search);
 const demo = isDemo();
@@ -21,6 +23,24 @@ $('#search-form').addEventListener('submit', (e) => {
 });
 $('#sort').addEventListener('change', () => { sort = $('#sort').value; refresh(true); });
 $('#load-more').addEventListener('click', () => { page += 1; loadProducts(false); });
+$('#apply-filters').addEventListener('click', () => refresh(true));
+['#min-price', '#max-price'].forEach((sel) => $(sel).addEventListener('keydown', (e) => { if (e.key === 'Enter') refresh(true); }));
+$('#in-stock').addEventListener('change', () => refresh(true));
+
+loadFollowing();
+
+async function loadFollowing() {
+  if (!supabase || demo) return;
+  const me = await currentUser().catch(() => null);
+  if (!me) return;
+  const { data: follows } = await supabase.from('store_follows').select('vendor_id').eq('customer_id', me.user.id);
+  const ids = (follows || []).map((f) => f.vendor_id);
+  if (!ids.length) return;
+  const { data: vendors } = await supabase.from('public_vendors').select('*').in('id', ids);
+  if (!vendors?.length) return;
+  $('#following-row').hidden = false;
+  $('#following-stores').innerHTML = vendors.map(storeCard).join('');
+}
 
 function refresh(reset) {
   if (demo) return paintDemo();
@@ -67,14 +87,21 @@ async function loadProducts(reset) {
   let q = supabase.from('public_products').select('*', { count: 'exact' }).range(page * PAGE, page * PAGE + PAGE - 1);
   if (query) q = q.ilike('title', `%${query.replace(/[%_]/g, '')}%`);
   if (category) q = q.eq('category_slug', category);
+  const min = parseNairaInput($('#min-price').value);
+  const max = parseNairaInput($('#max-price').value);
+  if (min !== null) q = q.gte('price_kobo', min);
+  if (max !== null) q = q.lte('price_kobo', max);
+  if ($('#in-stock').checked) q = q.gt('stock', 0);
   q = sort === 'price-asc' ? q.order('price_kobo', { ascending: true })
     : sort === 'price-desc' ? q.order('price_kobo', { ascending: false })
     : q.order('created_at', { ascending: false });
 
   const { data, count, error } = await q;
   if (error) {
-    $('#product-grid').innerHTML = emptyState('The marketplace could not load.', 'Check your connection and try again.');
-    $('#result-count').textContent = 'Could not load products.';
+    $('#product-grid').innerHTML = emptyState('We could not reach the marketplace.', 'Check your connection and try again.')
+      + '<p class="center"><button class="btn btn-sm btn-secondary" type="button" data-retry>Try again</button></p>';
+    $('#result-count').textContent = 'Listings could not be refreshed.';
+    document.querySelector('[data-retry]')?.addEventListener('click', () => loadProducts(true));
     return;
   }
   const html = (data || []).map(productCard).join('');

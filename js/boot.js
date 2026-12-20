@@ -7,3 +7,10 @@ initTheme();
 initLayout();
 initCopy();
 initHeader().catch((err) => console.warn('Header init:', err));
+
+// Offline shell (skipped on file:// previews).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('Service worker:', err.message));
+  });
+}

@@ -103,8 +103,13 @@ async function renderDashboard({ me, vendor }) {
     [vendor.status === 'published', 'Publish your store', 'vendor-storefront.html'],
     [false, 'Try AI Studio for a fresh storefront', 'ai-studio.html']
   ];
+  const doneCount = steps.filter(([done]) => done).length;
   $('#next-steps').innerHTML = `
     <span class="eyebrow">Next steps</span>
+    <div class="between" style="margin-top:6px"><span class="small muted">${doneCount} of ${steps.length} complete</span><span class="small">${Math.round((doneCount / steps.length) * 100)}%</span></div>
+    <div style="height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:6px 0 10px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((doneCount / steps.length) * 100)}">
+      <div style="height:100%;width:${(doneCount / steps.length) * 100}%;background:var(--terracotta)"></div>
+    </div>
     <ul style="list-style:none;padding:0;margin:8px 0 0">
       ${steps.map(([done, label, href]) => `
         <li style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">

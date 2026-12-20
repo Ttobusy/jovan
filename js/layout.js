@@ -3,10 +3,12 @@
 import { withDemo, isDemo } from './demo-data.js';
 
 const PUBLIC_NAV = [
+  ['index.html', 'Home'],
   ['marketplace.html', 'Marketplace'],
   ['how-it-works.html', 'How it works'],
+  ['ai-studio.html', 'AI Studio'],
   ['pricing.html', 'Pricing'],
-  ['ai-studio.html', 'AI Studio']
+  ['support.html', 'Support']
 ];
 
 const WORKSPACE_NAV = {
@@ -59,6 +61,7 @@ function publicHeader() {
         <button class="icon-btn" type="button" aria-label="Toggle colour theme" data-theme-toggle>◐</button>
         <a class="icon-btn" href="${withDemo('cart.html')}" aria-label="Cart">🛒<span class="cart-count" data-cart-count hidden></span></a>
         <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Account" data-account-link>👤</a>
+        <a class="btn btn-sm" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a>
       </div>
     </div>
   </header>`;
@@ -126,6 +129,11 @@ function publicFooter() {
 }
 
 export function initLayout() {
+  // Installable app metadata, injected once on every page.
+  if (!document.querySelector('link[rel="manifest"]')) {
+    document.head.insertAdjacentHTML('beforeend',
+      '<link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#241a16">');
+  }
   const header = document.getElementById('app-header');
   const footer = document.getElementById('app-footer');
   const shell = document.body.dataset.shell || 'public';
