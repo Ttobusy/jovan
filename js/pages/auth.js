@@ -89,7 +89,14 @@ form.addEventListener('submit', async (e) => {
       }
     }
   } catch (err) {
-    show('alert-danger', err.message || 'Something went wrong. Try again.');
+    const msg = err.message || 'Something went wrong. Try again.';
+    if (/confirmation email|sending.*email|smtp/i.test(msg)) {
+      show('alert-danger', 'Your account was not created because the confirmation email could not be sent. JOVAN email delivery is temporarily down - contact support or try again later.');
+    } else if (/email not confirmed/i.test(msg)) {
+      show('alert-warn', 'Confirm your email address first. If the email never arrived, contact support - an admin can confirm your account.');
+    } else {
+      show('alert-danger', msg);
+    }
   } finally {
     setBusy(submit, false);
     submit.textContent = mode === 'login' ? 'Sign in' : 'Create account';
