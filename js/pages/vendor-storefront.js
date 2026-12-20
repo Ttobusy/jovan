@@ -3,12 +3,7 @@ import { $, escapeHtml, formatDate, setBusy, statusClass, statusLabel, toast, em
 import { formatNaira, parseNairaInput } from '../money.js';
 import { vendorContext, getCategories } from './vendor-common.js';
 
-const PRESETS = {
-  paper:   { label: 'Paper',   paper: '#f7f2e9', ink: '#241a16', soft: '#f0e8da', accent: '#a64f30' },
-  ink:     { label: 'Ink',     paper: '#161311', ink: '#f5ede2', soft: '#2c2520', accent: '#e3bd74' },
-  market:  { label: 'Market',  paper: '#f4f1e8', ink: '#1f2a22', soft: '#e7e9dd', accent: '#2f5d46' },
-  minimal: { label: 'Minimal', paper: '#fbfbf9', ink: '#111111', soft: '#f0f0ec', accent: '#111111' }
-};
+import { PRESETS, themePalette } from '../theme.js';
 
 const ctx = await vendorContext();
 if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
@@ -37,8 +32,8 @@ async function init() {
   $('#sf-category').innerHTML = categories.map((c) => `<option value="${c.id}"${c.id === vendor.category_id ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
   $('#sf-delivery').value = vendor.delivery_fee_kobo ? vendor.delivery_fee_kobo / 100 : '';
   $('#sf-free').value = vendor.free_delivery_threshold_kobo ? vendor.free_delivery_threshold_kobo / 100 : '';
-  $('#sf-accent').value = theme.accent;
   $('#sf-headline').value = theme.headline || '';
+  syncColorInputs();
 
   renderPresets();
   renderStatus();
@@ -49,11 +44,19 @@ async function init() {
     const btn = e.target.closest('[data-preset]');
     if (!btn) return;
     theme.preset = btn.dataset.preset;
+    theme.palette = {};
     theme.accent = PRESETS[theme.preset].accent;
-    $('#sf-accent').value = theme.accent;
+    syncColorInputs();
     renderPresets(); renderPreview();
   });
-  $('#sf-accent').addEventListener('input', () => { theme.accent = $('#sf-accent').value; renderPreview(); });
+  for (const key of ['accent', 'paper', 'ink', 'surface']) {
+    $('#sf-' + key)?.addEventListener('input', () => {
+      const value = $('#sf-' + key).value;
+      if (key === 'accent') theme.accent = value;
+      else theme.palette = { ...(theme.palette || {}), [key]: value };
+      renderPreview();
+    });
+  }
   $('#sf-headline').addEventListener('input', renderPreview);
   $('#sf-name').addEventListener('input', renderPreview);
   $('#sf-tagline').addEventListener('input', renderPreview);
@@ -84,8 +87,15 @@ function renderStatus() {
 }
 
 function palette() {
-  const p = PRESETS[theme.preset] || PRESETS.paper;
-  return { ...p, accent: theme.accent || p.accent };
+  return themePalette(theme);
+}
+
+function syncColorInputs() {
+  const p = palette();
+  for (const key of ['accent', 'paper', 'ink', 'surface']) {
+    const input = $('#sf-' + key);
+    if (input) input.value = p[key];
+  }
 }
 
 function renderPreview() {

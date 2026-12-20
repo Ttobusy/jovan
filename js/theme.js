@@ -3,7 +3,10 @@ export const PRESETS = {
   paper:   { label: 'Paper',   paper: '#f7f2e9', surface: '#fffdf8', ink: '#241a16', muted: '#6b5b52', soft: '#f0e8da', accent: '#a64f30' },
   ink:     { label: 'Ink',     paper: '#161311', surface: '#211c18', ink: '#f5ede2', muted: '#b8a99d', soft: '#2c2520', accent: '#e3bd74' },
   market:  { label: 'Market',  paper: '#f4f1e8', surface: '#fffdf5', ink: '#1f2a22', muted: '#5d6b61', soft: '#e7e9dd', accent: '#2f5d46' },
-  minimal: { label: 'Minimal', paper: '#fbfbf9', surface: '#ffffff', ink: '#111111', muted: '#666666', soft: '#f0f0ec', accent: '#111111' }
+  minimal: { label: 'Minimal', paper: '#fbfbf9', surface: '#ffffff', ink: '#111111', muted: '#666666', soft: '#f0f0ec', accent: '#111111' },
+  harmattan: { label: 'Harmattan', paper: '#f3e7cf', surface: '#fff9ec', ink: '#2b1d12', muted: '#725b45', soft: '#eaddc2', accent: '#9c4a2a' },
+  clay: { label: 'Clay', paper: '#f6ece4', surface: '#fffaf5', ink: '#2a1a14', muted: '#75584c', soft: '#eeddd1', accent: '#a64f30' },
+  midnight: { label: 'Midnight', paper: '#10151c', surface: '#172029', ink: '#e9eef4', muted: '#a3b1bf', soft: '#202b36', accent: '#e3bd74' }
 };
 
 export function themePalette(theme = {}) {

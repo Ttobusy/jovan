@@ -45,6 +45,7 @@ async function init() {
 
   const featured = vendor.featured_until && new Date(vendor.featured_until) > new Date();
   root.innerHTML = `
+    <div id="store-theme">
     <section class="store-hero" id="store-hero">
       <div class="container">
         <div class="cluster" style="gap:20px">
@@ -85,10 +86,11 @@ async function init() {
           ? `<div class="product-grid">${products.map(productCard).join('')}</div>`
           : emptyState('Nothing listed yet.', 'This store has not published products. Follow it to check back.')}
       </div>
+    </div>
     </div>`;
 
-  const hero = $('#store-hero');
-  if (hero) applyTheme(hero, vendor.theme || {});
+  const themed = $('#store-theme');
+  if (themed) applyTheme(themed, vendor.theme || {});
   bindQuickAdd();
 
   const followBtn = $('#follow-btn');
