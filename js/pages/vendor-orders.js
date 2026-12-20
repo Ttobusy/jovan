@@ -6,9 +6,9 @@ import { vendorContext } from './vendor-common.js';
 import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
+const demo = Boolean(ctx?.demo);
 if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
-const demo = Boolean(ctx?.demo);
 let items = [];
 let filter = 'all';
 

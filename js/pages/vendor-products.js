@@ -5,9 +5,8 @@ import { vendorContext, getCategories, slugify } from './vendor-common.js';
 import { DEMO_PRODUCTS } from '../demo-data.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(ctx); else if (ctx) location.replace('vendor-dashboard.html');
-
 const demo = Boolean(ctx?.demo);
+if (ctx?.vendor) init(ctx); else if (ctx) location.replace('vendor-dashboard.html');
 
 let products = [];
 let categories = [];
