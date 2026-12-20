@@ -1,4 +1,4 @@
-// Ask JOVAN - a floating support concierge available on every page.
+// JOVAN concierge - a floating support assistant available on every page.
 // It answers from JOVAN help topics only: no API key, no account access,
 // and it says so when it does not know.
 import { escapeHtml } from './ui.js';
@@ -107,21 +107,21 @@ export function initConciergeWidget() {
   fab.id = 'concierge-fab';
   fab.type = 'button';
   fab.className = 'concierge-fab';
-  fab.setAttribute('aria-label', 'Ask JOVAN');
+  fab.setAttribute('aria-label', 'JOVAN concierge');
   fab.setAttribute('aria-expanded', 'false');
   fab.setAttribute('aria-controls', 'concierge-panel');
-  fab.innerHTML = `${SPARK}<span>Ask JOVAN</span>`;
+  fab.innerHTML = `${SPARK}<span>JOVAN concierge</span>`;
 
   const panel = document.createElement('section');
   panel.id = 'concierge-panel';
   panel.className = 'concierge-panel';
   panel.hidden = true;
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Ask JOVAN');
+  panel.setAttribute('aria-label', 'JOVAN concierge');
   panel.innerHTML = `
     <div class="concierge-head">
-      <div><span class="eyebrow" style="margin:0">Ask JOVAN</span><div class="small muted">Answers from JOVAN help topics</div></div>
-      <button class="icon-btn" type="button" data-concierge-close aria-label="Close Ask JOVAN">×</button>
+      <div><span class="eyebrow" style="margin:0">JOVAN concierge</span><div class="small muted">Answers from JOVAN help topics</div></div>
+      <button class="icon-btn" type="button" data-concierge-close aria-label="Close JOVAN concierge">×</button>
     </div>
     <div class="concierge-log" aria-live="polite"></div>
     <div class="concierge-sugg" aria-label="Suggested questions"></div>
@@ -198,5 +198,5 @@ export function initConciergeWidget() {
   chips.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 
-  bubble('bot', 'Hello. Ask me about signing up, paying, orders, stores or commission. For your own account, use the support page.');
+  bubble('bot', 'Hello, I am the JOVAN concierge. Ask me about signing up, paying, orders, stores or commission. For your own account, use the support page.');
 }
