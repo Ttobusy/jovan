@@ -1,6 +1,9 @@
 import { api } from '../api.js';
 import { currentUser } from '../auth.js';
 import { $, setBusy } from '../ui.js';
+import { initConcierge } from '../concierge.js';
+
+initConcierge();
 
 const me = await currentUser().catch(() => null);
 if (me) {
