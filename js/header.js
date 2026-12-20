@@ -52,7 +52,7 @@ export async function initHeader() {
     if (me) {
       const home = me.profile?.role === 'vendor' ? 'vendor-dashboard.html'
         : me.profile?.role === 'admin' ? 'admin.html' : 'account.html';
-      const first = (me.profile?.full_name || '').trim().split(/\s+/)[0] || 'Account';
+      const first = (me.profile?.full_name || '').trim().split(/\s+/)[0] || 'Dashboard';
       accountLink.href = home;
       accountLink.classList.add('nav-account');
       accountLink.innerHTML = escapeHtml(first);

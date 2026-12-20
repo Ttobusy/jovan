@@ -60,7 +60,7 @@ function publicHeader() {
       <div class="header-actions">
         <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">⚙</a>
         <a class="icon-btn" href="${withDemo('cart.html')}" aria-label="Cart">🛒<span class="cart-count" data-cart-count hidden></span></a>
-        <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Account" data-account-link>👤</a>
+        <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Sign in" data-account-link>👤</a>
         <a class="btn btn-sm" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a>
       </div>
     </div>
@@ -78,7 +78,7 @@ function workspaceHeader(role) {
       </nav>
       <div class="header-actions">
         <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">⚙</a>
-        <a class="icon-btn" href="${withDemo('account.html')}" aria-label="Account">👤</a>
+        <a class="icon-btn" href="${withDemo('account.html')}" aria-label="Dashboard">👤</a>
         <button class="icon-btn" type="button" aria-label="Sign out" data-signout>⎋</button>
       </div>
     </div>
