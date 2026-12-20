@@ -37,7 +37,37 @@
         </div>
         <h2 style="margin-top:32px">Recent orders</h2>
         <div id="recent-orders"></div>
+
+        <section id="danger-zone-section" style="margin-top:32px">
+          <h2>Danger zone</h2>
+          <div class="grid grid-2">
+            <div class="card">
+              <h3 class="mt-0">Close my store</h3>
+              <p class="small muted">Removes your storefront, products, AI drafts and plan records. Paid order records are kept. Your account stays and becomes a customer account.</p>
+              <button class="btn btn-secondary" type="button" id="close-store">Delete my store</button>
+            </div>
+            <div class="card" style="border-color:color-mix(in srgb, var(--rust) 40%, var(--line))">
+              <h3 class="mt-0">Delete my account</h3>
+              <p class="small muted">Deletes your sign-in account, store and uploads. Order and payment records may be kept for accounting and disputes. This cannot be undone.</p>
+              <button class="btn btn-danger" type="button" id="delete-account">Delete my account</button>
+            </div>
+          </div>
+        </section>
       </section>
+
+      <dialog class="modal" id="account-dialog" aria-labelledby="account-dialog-title">
+        <form id="account-form" method="dialog">
+          <h2 id="account-dialog-title">Delete my account</h2>
+          <p class="small muted">This deletes your account and store. Type <strong>DELETE MY ACCOUNT</strong> and enter your password.</p>
+          <div class="field"><label for="acct-confirm">Confirmation</label><input id="acct-confirm" autocomplete="off" required></div>
+          <div class="field"><label for="acct-password">Password</label><input id="acct-password" type="password" autocomplete="current-password" required></div>
+          <div id="acct-error" class="alert alert-danger" hidden role="alert"></div>
+          <div class="cluster" style="justify-content:flex-end">
+            <button class="btn btn-ghost" type="button" id="acct-cancel">Cancel</button>
+            <button class="btn btn-danger" type="submit" id="acct-submit">Delete my account</button>
+          </div>
+        </form>
+      </dialog>
     </main>
   </div>
   <div id="toast-root" class="toast-root"></div>

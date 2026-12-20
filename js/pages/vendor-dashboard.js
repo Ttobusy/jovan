@@ -1,4 +1,5 @@
 import { supabase } from '../supabase.js';
+import { api } from '../api.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext, mountStoreSetup } from './vendor-common.js';
@@ -9,6 +10,10 @@ if (ctx) {
   if (!ctx.vendor) {
     $('#page-title').textContent = 'Open your store';
     await mountStoreSetup($('#store-setup'), ctx.me);
+    // Account deletion must be reachable even before a store exists.
+    const danger = document.querySelector('#danger-zone-section');
+    if (danger) { danger.hidden = false; document.querySelector('.app-main').appendChild(danger); }
+    bindDangerZone(null);
   } else if (ctx.demo) {
     renderDemo(ctx);
   } else {
@@ -18,6 +23,8 @@ if (ctx) {
 
 function renderDemo({ vendor }) {
   $('#page-title').textContent = vendor.name;
+  const danger = document.querySelector('#danger-zone-section');
+  if (danger) danger.hidden = true;
   $('#head-actions').innerHTML = `
     <a class="btn btn-secondary btn-sm" href="store.html?slug=${encodeURIComponent(vendor.slug)}&demo=1" target="_blank" rel="noopener">View demo store ↗</a>
     <span class="badge badge-info">Demo data · nothing is saved</span>`;
@@ -134,4 +141,48 @@ async function renderDashboard({ me, vendor }) {
           </tr>`).join('')}</tbody>
       </table></div>
       <p class="small" style="margin-top:12px"><a href="vendor-orders.html">See all orders →</a></p>`;
+
+  bindDangerZone(vendor);
+}
+
+function bindDangerZone(vendor) {
+  const closeCard = $('#close-store')?.closest('.card');
+  if (!vendor && closeCard) closeCard.hidden = true;
+  $('#close-store')?.addEventListener('click', async () => {
+    if (!confirm('Delete your store? This cannot be undone.')) return;
+    try {
+      await api('/api/vendor?action=delete-store', { method: 'POST', body: { confirm: 'DELETE MY STORE' } });
+      toast('Store deleted.', 'success');
+      setTimeout(() => { location.href = 'account.html'; }, 800);
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  $('#delete-account')?.addEventListener('click', () => $('#account-dialog').showModal());
+  $('#acct-cancel')?.addEventListener('click', () => $('#account-dialog').close());
+  $('#account-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = $('#acct-error');
+    errBox.hidden = true;
+    if ($('#acct-confirm').value.trim() !== 'DELETE MY ACCOUNT') {
+      errBox.hidden = false;
+      errBox.textContent = 'Type DELETE MY ACCOUNT exactly.';
+      return;
+    }
+    const btn = $('#acct-submit');
+    btn.disabled = true;
+    btn.textContent = 'Deleting…';
+    try {
+      await api('/api/account?action=delete-account', {
+        method: 'POST',
+        body: { confirm: 'DELETE MY ACCOUNT', password: $('#acct-password').value }
+      });
+      await supabase.auth.signOut();
+      location.href = 'index.html?account_deleted=1';
+    } catch (err) {
+      errBox.hidden = false;
+      errBox.textContent = err.message;
+      btn.disabled = false;
+      btn.textContent = 'Delete my account';
+    }
+  });
 }
