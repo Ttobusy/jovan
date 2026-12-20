@@ -1,4 +1,4 @@
-import { supabase } from '../supabase.js';
+import { api } from '../api.js';
 import { currentUser } from '../auth.js';
 import { $, setBusy } from '../ui.js';
 
@@ -28,11 +28,19 @@ $('#support-form').addEventListener('submit', async (e) => {
   }
 
   setBusy(btn, true, 'Sending…');
-  const { error } = await supabase.from('support_tickets').insert(payload);
-  setBusy(btn, false);
-  btn.textContent = 'Send message';
-  status.hidden = false;
-  status.className = `alert ${error ? 'alert-danger' : 'alert-success'}`;
-  status.textContent = error ? error.message : 'Message sent. We reply by email, usually within one business day.';
-  if (!error) e.target.reset();
+  try {
+    await api('/api/support', { method: 'POST', body: payload });
+    setBusy(btn, false);
+    btn.textContent = 'Send message';
+    status.hidden = false;
+    status.className = 'alert alert-success';
+    status.textContent = 'Message sent. We reply by email, usually within one business day.';
+    e.target.reset();
+  } catch (err) {
+    setBusy(btn, false);
+    btn.textContent = 'Send message';
+    status.hidden = false;
+    status.className = 'alert alert-danger';
+    status.textContent = err.message;
+  }
 });

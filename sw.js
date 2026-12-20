@@ -1,6 +1,6 @@
 // JOVAN service worker: offline shell. HTML is network-first (never stale),
 // static assets are cached and refreshed in the background.
-const CACHE = 'jovan-shell-v2';
+const CACHE = 'jovan-shell-v3';
 const SHELL = ['/offline.html', '/css/jovan.css', '/js/env.js', '/js/boot.js', '/js/layout.js', '/js/header.js', '/js/ui.js', '/assets/favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -27,15 +27,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network first so a fresh deploy is never hidden behind a stale cache;
+  // the cache is only the offline fallback.
   if (/\.(css|js|svg|png|jpg|jpeg|webp|woff2)$/.test(url.pathname)) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        const network = fetch(req).then((res) => {
-          if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
-          return res;
-        }).catch(() => cached);
-        return cached || network;
-      })
+      fetch(req).then((res) => {
+        if (res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
+        return res;
+      }).catch(() => caches.match(req))
     );
   }
 });
