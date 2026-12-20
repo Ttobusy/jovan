@@ -58,7 +58,7 @@ function publicHeader() {
       <button class="icon-btn menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" data-menu-toggle>☰</button>
       <nav class="main-nav" aria-label="Primary" data-main-nav>${links}</nav>
       <div class="header-actions">
-        <button class="icon-btn" type="button" aria-label="Toggle colour theme" data-theme-toggle>◐</button>
+        <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">⚙</a>
         <a class="icon-btn" href="${withDemo('cart.html')}" aria-label="Cart">🛒<span class="cart-count" data-cart-count hidden></span></a>
         <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Account" data-account-link>👤</a>
         <a class="btn btn-sm" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a>
@@ -77,7 +77,7 @@ function workspaceHeader(role) {
         <a href="${withDemo(role === 'admin' ? 'admin.html' : 'vendor-dashboard.html')}" aria-current="page">${role === 'admin' ? 'Admin console' : 'Vendor workspace'}</a>
       </nav>
       <div class="header-actions">
-        <button class="icon-btn" type="button" aria-label="Toggle colour theme" data-theme-toggle>◐</button>
+        <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">⚙</a>
         <a class="icon-btn" href="${withDemo('account.html')}" aria-label="Account">👤</a>
         <button class="icon-btn" type="button" aria-label="Sign out" data-signout>⎋</button>
       </div>
@@ -120,6 +120,7 @@ function publicFooter() {
         <a href="pricing.html">Pricing</a>
         <a href="how-it-works.html">How it works</a>
         <a href="support.html">Support</a>
+        <a href="settings.html">Settings</a>
         <a href="terms.html">Terms</a>
         <a href="privacy.html">Privacy</a>
         <a href="vendor-agreement.html">Vendor agreement</a>

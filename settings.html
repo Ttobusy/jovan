@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · JOVAN</title>
+  <meta name="description" content="Appearance, account, notifications, privacy and language settings for JOVAN. No account needed to change the theme.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container section">
+    <div class="page-head">
+      <div><span class="eyebrow">Your preferences</span><h1>Settings</h1></div>
+      <span class="badge badge-info">Works without an account</span>
+    </div>
+
+    <div class="grid grid-2" style="align-items:start">
+      <section class="card" id="appearance" aria-labelledby="appearance-title">
+        <h2 id="appearance-title">Appearance</h2>
+        <p class="small muted">Pick a palette. Your choice is saved on this device and applies to every page.</p>
+        <div class="theme-grid" id="theme-grid" role="group" aria-label="Colour theme"></div>
+      </section>
+
+      <section class="card" id="account" aria-labelledby="account-title">
+        <h2 id="account-title">Account</h2>
+        <div id="account-settings" aria-live="polite"><div class="skeleton" style="height:60px"></div></div>
+      </section>
+
+      <section class="card" id="notifications" aria-labelledby="notifications-title">
+        <h2 id="notifications-title">Notifications</h2>
+        <p class="small muted">Order, payment and store updates appear in your JOVAN account. Email copies depend on your address settings; there is no marketing email.</p>
+        <a class="btn btn-sm btn-secondary" href="account.html" data-requires-account>View notifications</a>
+      </section>
+
+      <section class="card" id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy &amp; data</h2>
+        <p class="small muted">This device stores your cart, theme and sign-in session. JOVAN does not use advertising trackers. Read the <a href="privacy.html">privacy policy</a> and <a href="cookies.html">storage list</a>.</p>
+        <button class="btn btn-sm btn-secondary" type="button" id="clear-local">Clear cart, theme and demo data on this device</button>
+        <p class="tiny muted" style="margin-top:8px">This does not sign you out or delete your account.</p>
+      </section>
+
+      <section class="card" id="language" aria-labelledby="language-title">
+        <h2 id="language-title">Language</h2>
+        <div class="field" style="margin-bottom:0">
+          <label for="language-select">Site language</label>
+          <select id="language-select" disabled><option>English (Nigeria)</option></select>
+          <span class="hint">More languages will come when they are translated - not machine-dumped.</span>
+        </div>
+      </section>
+
+      <section class="card" id="about" aria-labelledby="about-title">
+        <h2 id="about-title">About</h2>
+        <p class="small muted">JOVAN · a Nigerian marketplace and storefront builder. Naira first, independent stores, made by TREVS DESIGN.</p>
+        <div class="cluster">
+          <a class="btn btn-sm btn-secondary" href="design-system.html">Design system</a>
+          <a class="btn btn-sm btn-secondary" href="terms.html">Terms</a>
+          <a class="btn btn-sm btn-secondary" href="support.html">Support</a>
+        </div>
+        <p class="tiny muted" style="margin-top:12px">Settings are stored on this device only.</p>
+      </section>
+    </div>
+  </main>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/settings.js"></script>
+</body>
+</html>

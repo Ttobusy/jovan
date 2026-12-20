@@ -4,9 +4,11 @@ import { currentUser, signOut } from './auth.js';
 import { escapeHtml } from './ui.js';
 
 export function initTheme() {
-  let theme = 'light';
-  try { theme = localStorage.getItem('jovan.theme') || 'light'; } catch { /* ignore */ }
-  document.documentElement.dataset.theme = theme;
+  // theme-init.js already applied the palette in <head>; resolve "system" once more if needed.
+  const choice = document.documentElement.getAttribute('data-theme-choice') || 'system';
+  if (choice === 'system') {
+    document.documentElement.dataset.theme = (window.matchMedia?.('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
 }
 
 function toggleTheme() {

@@ -53,6 +53,39 @@
   --shadow-2: 0 8px 30px rgba(0, 0, 0, .45);
 }
 
+/* Named palettes - all built from JOVAN's paper, ink, terracotta and gold. */
+[data-theme="harmattan"] {
+  --paper: #f3e7cf; --surface: #fff9ec; --surface-2: #eaddc2;
+  --ink: #2b1d12; --ink-muted: #725b45; --line: #d8c3a2;
+  --terracotta: #9c4a2a; --terracotta-strong: #7d381d; --gold: #c99a3c;
+  --forest: #3f6248; --ochre: #a76f12; --rust: #8f2a1c; --info: #2d4e6b;
+  --shadow-1: 0 1px 2px rgba(43, 29, 18, .08), 0 2px 8px rgba(43, 29, 18, .06);
+  --shadow-2: 0 8px 30px rgba(43, 29, 18, .16);
+}
+[data-theme="market"] {
+  --paper: #eef0e6; --surface: #fbfdf7; --surface-2: #e2e7d7;
+  --ink: #1e2a20; --ink-muted: #5a685b; --line: #cdd6c2;
+  --terracotta: #a64f30; --terracotta-strong: #8a3f24; --gold: #c9a24d;
+  --forest: #2f5d46; --ochre: #9a6c14; --rust: #94301f; --info: #2d4e6b;
+  --shadow-1: 0 1px 2px rgba(30, 42, 32, .08), 0 2px 8px rgba(30, 42, 32, .06);
+  --shadow-2: 0 8px 30px rgba(30, 42, 32, .16);
+}
+[data-theme="clay"] {
+  --paper: #f6ece4; --surface: #fffaf5; --surface-2: #eeddd1;
+  --ink: #2a1a14; --ink-muted: #75584c; --line: #ddc3b4;
+  --terracotta: #a64f30; --terracotta-strong: #8a3f24; --gold: #d7aa5b;
+  --forest: #35604a; --ochre: #a8731c; --rust: #9b2d1f; --info: #33506b;
+}
+[data-theme="midnight"] {
+  --paper: #10151c; --surface: #172029; --surface-2: #202b36;
+  --ink: #e9eef4; --ink-muted: #a3b1bf; --line: #2d3a47;
+  --terracotta: #e3bd74; --terracotta-strong: #f0d094; --gold: #e3bd74;
+  --forest: #6fb894; --ochre: #e0a84a; --rust: #f08a7a; --info: #7fb0d6;
+  --on-primary: #1c120e;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .25);
+  --shadow-2: 0 8px 30px rgba(0, 0, 0, .5);
+}
+
 /* ── Base ──────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -465,6 +498,20 @@ html.motion-ready [data-reveal-delay="3"] { transition-delay: .24s; }
 .prose li { margin-bottom: 6px; }
 .prose table { width: 100%; border-collapse: collapse; margin-block: var(--s-4); font-size: .9rem; }
 .prose th, .prose td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+
+/* ── Settings: theme picker ─────────────────────────────────────────── */
+.theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.theme-card {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: var(--r-md); padding: 10px; font-size: .875rem;
+  transition: border-color .12s var(--ease), box-shadow .12s var(--ease);
+}
+.theme-card:hover { border-color: var(--ink-muted); }
+.theme-card[aria-pressed="true"] { border-color: var(--terracotta); box-shadow: 0 0 0 2px color-mix(in srgb, var(--terracotta) 25%, transparent); }
+.theme-swatch { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin-bottom: 8px; border: 1px solid var(--line); }
+.theme-swatch span { flex: 1; }
+@media (min-width: 640px) { .theme-grid { grid-template-columns: repeat(3, 1fr); } }
 
 /* ── Ask JOVAN concierge ───────────────────────────────────────────── */
 .concierge-fab {
