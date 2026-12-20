@@ -95,6 +95,14 @@ function clearCustomVars() {
   for (const def of TOKEN_DEFS) document.documentElement.style.removeProperty(def.css);
 }
 
+const CUSTOM_NAME_KEY = 'jovan.customThemeName';
+function loadName() {
+  try { return localStorage.getItem(CUSTOM_NAME_KEY) || 'My JOVAN theme'; } catch { return 'My JOVAN theme'; }
+}
+function saveName(name) {
+  try { localStorage.setItem(CUSTOM_NAME_KEY, (name || 'My JOVAN theme').slice(0, 30)); } catch { /* storage blocked */ }
+}
+
 const choice = () => {
   try { return localStorage.getItem('jovan.theme') || 'system'; } catch { return 'system'; }
 };
@@ -112,7 +120,7 @@ function themeList() {
     { id: 'market', label: 'Market', note: 'Sage and clay', colors: ['#eef0e6', '#2f5d46', '#a64f30'] },
     { id: 'clay', label: 'Clay', note: 'Soft terracotta', colors: ['#f6ece4', '#eeddd1', '#a64f30'] },
     { id: 'midnight', label: 'Midnight', note: 'Navy and gold', colors: ['#10151c', '#202b36', '#e3bd74'] },
-    { id: 'custom', label: 'Custom', note: 'Your own colours', colors: [c.paper, c.ink, c.accent] }
+    { id: 'custom', label: 'Custom', note: loadName(), colors: [c.paper, c.ink, c.accent] }
   ];
 }
 
@@ -158,6 +166,11 @@ function renderEditor() {
             </div>`).join('')}
         </div>
       </fieldset>`).join('')}
+    <div class="field" style="margin-bottom:8px">
+      <label for="ct-name">Theme name</label>
+      <input id="ct-name" maxlength="30" value="${escapeHtml(loadName())}" placeholder="My JOVAN theme">
+      <span class="hint">Shown on the Custom card.</span>
+    </div>
     <div id="ct-contrast" class="small" role="status" style="margin-bottom:8px"></div>
     <div class="card card-flat" style="margin-bottom:12px">
       <span class="eyebrow">Preview</span>
@@ -171,7 +184,10 @@ function renderEditor() {
       </div>
       <div class="field" style="margin:0"><label for="ct-preview-input">Input</label><input id="ct-preview-input" placeholder="Type here"></div>
     </div>
-    <button class="btn btn-sm btn-secondary" type="button" id="ct-reset">Reset to JOVAN colours</button>`;
+    <div class="cluster">
+      <button class="btn btn-sm" type="button" id="ct-save">Save as my theme</button>
+      <button class="btn btn-sm btn-secondary" type="button" id="ct-reset">Reset to JOVAN colours</button>
+    </div>`;
 
   for (const def of TOKEN_DEFS) {
     $(`#ct-${def.key}`).addEventListener('input', () => {
@@ -186,6 +202,19 @@ function renderEditor() {
       updateContrast();
     });
   }
+  $('#ct-name').addEventListener('input', () => {
+    saveName($('#ct-name').value);
+    renderThemeCards();
+    paint();
+  });
+  $('#ct-save').addEventListener('click', () => {
+    saveCustom(loadCustom());
+    saveName($('#ct-name').value);
+    try { localStorage.setItem('jovan.theme', 'custom'); } catch { /* storage blocked */ }
+    renderThemeCards();
+    paint();
+    toast('Saved. This is your theme until you change it.', 'success');
+  });
   $('#ct-reset').addEventListener('click', () => {
     saveCustom({ ...CUSTOM_DEFAULT });
     renderThemeCards();
