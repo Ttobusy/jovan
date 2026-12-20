@@ -1,17 +1,44 @@
 import { currentUser } from '../auth.js';
 import { $, escapeHtml, toast } from '../ui.js';
 
-const CUSTOM_DEFAULT = { paper: '#f7f2e9', ink: '#241a16', accent: '#a64f30' };
-const CUSTOM_PROPS = ['--paper', '--ink', '--terracotta', '--on-primary'];
+// ── Colour roles ─────────────────────────────────────────────────────────
+// Every editable slot says where it is used, grouped by purpose.
+const TOKEN_GROUPS = [
+  { title: 'Backgrounds', items: [
+    ['paper', '--paper', 'Page background', 'The page itself'],
+    ['surface', '--surface', 'Cards and inputs', 'Panels, forms, dialogs'],
+    ['surface2', '--surface-2', 'Recessed areas', 'Table stripes, wells, chips']
+  ] },
+  { title: 'Text', items: [
+    ['ink', '--ink', 'Main text', 'Headings and body copy'],
+    ['inkMuted', '--ink-muted', 'Secondary text', 'Hints, captions, meta'],
+    ['onPrimary', '--on-primary', 'Text on primary buttons', 'Must contrast with the accent']
+  ] },
+  { title: 'Lines', items: [
+    ['line', '--line', 'Borders and dividers', 'Card edges, table lines']
+  ] },
+  { title: 'Brand and actions', items: [
+    ['accent', '--terracotta', 'Primary buttons and links', 'The JOVAN action colour'],
+    ['accentStrong', '--terracotta-strong', 'Button hover', 'A darker accent'],
+    ['gold', '--gold', 'Featured and accents', 'Badges, highlights']
+  ] },
+  { title: 'Status', items: [
+    ['forest', '--forest', 'Success / paid', 'Green'],
+    ['ochre', '--ochre', 'Warning / pending', 'Amber'],
+    ['rust', '--rust', 'Danger / failed', 'Red'],
+    ['info', '--info', 'Information', 'Blue']
+  ] }
+];
 
-// ── Custom palette helpers ────────────────────────────────────────────────
-function loadCustom() {
-  try {
-    const c = JSON.parse(localStorage.getItem('jovan.customTheme') || '{}');
-    return c && c.paper && c.ink && c.accent ? { ...CUSTOM_DEFAULT, ...c } : { ...CUSTOM_DEFAULT };
-  } catch { return { ...CUSTOM_DEFAULT }; }
-}
+const TOKEN_DEFS = TOKEN_GROUPS.flatMap((g) => g.items.map(([key, css, label, hint]) => ({ key, css, label, hint })));
+const CUSTOM_DEFAULT = {
+  paper: '#f7f2e9', surface: '#fffdf8', surface2: '#f0e8da',
+  ink: '#241a16', inkMuted: '#6b5b52', onPrimary: '#fffaf3',
+  line: '#e2d6c4', accent: '#a64f30', accentStrong: '#8a3f24', gold: '#d7aa5b',
+  forest: '#2f5d46', ochre: '#b0791f', rust: '#9b2d1f', info: '#2d4e6b'
+};
 
+// ── Colour maths ────────────────────────────────────────────────────────
 function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return [0, 0, 0];
@@ -30,25 +57,42 @@ function contrast(a, b) {
   const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
   return (hi + 0.05) / (lo + 0.05);
 }
-function onPrimary(accent) {
-  return contrast(accent, '#fffaf3') >= contrast(accent, '#1c120e') ? '#fffaf3' : '#1c120e';
+function bestOn(background) {
+  return contrast(background, '#fffaf3') >= contrast(background, '#1c120e') ? '#fffaf3' : '#1c120e';
 }
 
-function saveCustom(base) {
-  const value = { ...base, onPrimary: onPrimary(base.accent) };
-  try { localStorage.setItem('jovan.customTheme', JSON.stringify(value)); } catch { /* storage blocked */ }
-  return value;
+// ── Custom palette storage ──────────────────────────────────────────────
+function loadCustom() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('jovan.customTheme') || '{}');
+    const merged = { ...CUSTOM_DEFAULT };
+    for (const def of TOKEN_DEFS) {
+      if (/^#[0-9a-f]{6}$/i.test(stored[def.key] || '')) merged[def.key] = stored[def.key];
+    }
+    return merged;
+  } catch { return { ...CUSTOM_DEFAULT }; }
 }
+
+function saveCustom(tokens) {
+  const clean = { ...tokens };
+  for (const def of TOKEN_DEFS) {
+    if (!/^#[0-9a-f]{6}$/i.test(clean[def.key] || '')) clean[def.key] = CUSTOM_DEFAULT[def.key];
+  }
+  try {
+    localStorage.setItem('jovan.customTheme', JSON.stringify(clean));
+    const vars = {};
+    for (const def of TOKEN_DEFS) vars[def.css] = clean[def.key];
+    localStorage.setItem('jovan.customVars', JSON.stringify(vars));
+  } catch { /* storage blocked */ }
+  return clean;
+}
+
 function applyCustomVars() {
-  const c = loadCustom();
-  const root = document.documentElement;
-  root.style.setProperty('--paper', c.paper);
-  root.style.setProperty('--ink', c.ink);
-  root.style.setProperty('--terracotta', c.accent);
-  root.style.setProperty('--on-primary', c.onPrimary || onPrimary(c.accent));
+  const tokens = loadCustom();
+  for (const def of TOKEN_DEFS) document.documentElement.style.setProperty(def.css, tokens[def.key]);
 }
 function clearCustomVars() {
-  for (const p of CUSTOM_PROPS) document.documentElement.style.removeProperty(p);
+  for (const def of TOKEN_DEFS) document.documentElement.style.removeProperty(def.css);
 }
 
 const choice = () => {
@@ -86,52 +130,78 @@ function updateContrast() {
   const el = $('#ct-contrast');
   if (!el) return;
   const c = loadCustom();
-  const ratio = contrast(c.ink, c.paper);
-  const aa = ratio >= 4.5;
-  el.innerHTML = `Text on background: <strong>${ratio.toFixed(1)}:1</strong> - ${aa
-    ? 'passes AA.'
-    : 'below AA (4.5:1). Try darker text or a lighter background.'}`;
-  el.style.color = aa ? 'var(--forest)' : 'var(--rust)';
-}
-
-function syncEditor() {
-  const c = loadCustom();
-  if (!$('#ct-paper')) return;
-  $('#ct-paper').value = c.paper;
-  $('#ct-ink').value = c.ink;
-  $('#ct-accent').value = c.accent;
-  updateContrast();
+  const checks = [
+    ['Main text on page', contrast(c.ink, c.paper)],
+    ['Main text on cards', contrast(c.ink, c.surface)],
+    ['Button text on accent', contrast(c.onPrimary, c.accent)]
+  ];
+  el.innerHTML = checks.map(([label, ratio]) => {
+    const pass = ratio >= 4.5;
+    return `<div style="color:${pass ? 'var(--forest)' : 'var(--rust)'}">${escapeHtml(label)}: ${ratio.toFixed(1)}:1 ${pass ? '✓ AA' : '✗ below AA (4.5:1)'}</div>`;
+  }).join('');
 }
 
 function renderEditor() {
   const c = loadCustom();
   $('#custom-editor').innerHTML = `
     <h3 style="margin-top:16px">Custom palette</h3>
-    <p class="small muted" style="margin-bottom:8px">Pick three colours - shades and button text are worked out for you.</p>
-    <div class="grid grid-2">
-      <div class="field"><label for="ct-paper">Background</label><input id="ct-paper" type="color" value="${c.paper}" style="min-height:44px;padding:4px"></div>
-      <div class="field"><label for="ct-ink">Text</label><input id="ct-ink" type="color" value="${c.ink}" style="min-height:44px;padding:4px"></div>
-      <div class="field"><label for="ct-accent">Accent (buttons)</label><input id="ct-accent" type="color" value="${c.accent}" style="min-height:44px;padding:4px"></div>
+    <p class="small muted">Choose a colour for each role. Everything updates instantly - no save needed.</p>
+    ${TOKEN_GROUPS.map((group) => `
+      <fieldset style="margin-bottom:12px">
+        <legend>${escapeHtml(group.title)}</legend>
+        <div class="grid grid-2">
+          ${group.items.map(([key, , label, hint]) => `
+            <div class="field" style="margin-bottom:8px">
+              <label for="ct-${key}">${escapeHtml(label)}</label>
+              <input id="ct-${key}" type="color" value="${c[key]}" style="min-height:42px;padding:4px">
+              ${hint ? `<span class="tiny muted">${escapeHtml(hint)}</span>` : ''}
+            </div>`).join('')}
+        </div>
+      </fieldset>`).join('')}
+    <div id="ct-contrast" class="small" role="status" style="margin-bottom:8px"></div>
+    <div class="card card-flat" style="margin-bottom:12px">
+      <span class="eyebrow">Preview</span>
+      <p style="margin:4px 0">Main text with <a href="#">a link</a> and <span class="muted">secondary text</span>.</p>
+      <div class="cluster" style="margin-block:8px">
+        <button class="btn btn-sm" type="button">Primary</button>
+        <button class="btn btn-sm btn-secondary" type="button">Secondary</button>
+        <span class="badge badge-paid">Paid</span>
+        <span class="badge badge-pending">Pending</span>
+        <span class="badge badge-failed">Failed</span>
+      </div>
+      <div class="field" style="margin:0"><label for="ct-preview-input">Input</label><input id="ct-preview-input" placeholder="Type here"></div>
     </div>
-    <p class="small" id="ct-contrast" role="status"></p>
     <button class="btn btn-sm btn-secondary" type="button" id="ct-reset">Reset to JOVAN colours</button>`;
 
-  for (const key of ['paper', 'ink', 'accent']) {
-    $(`#ct-${key}`).addEventListener('input', () => {
-      saveCustom({ ...loadCustom(), [key]: $(`#ct-${key}`).value });
+  for (const def of TOKEN_DEFS) {
+    $(`#ct-${def.key}`).addEventListener('input', () => {
+      const tokens = { ...loadCustom(), [def.key]: $(`#ct-${def.key}`).value };
+      if (def.key === 'accent') {
+        tokens.onPrimary = bestOn(tokens.accent);
+        const op = $('#ct-onPrimary');
+        if (op) op.value = tokens.onPrimary;
+      }
+      saveCustom(tokens);
       if (choice() === 'custom') applyCustomVars();
-      renderThemeCards();
-      paint();
       updateContrast();
     });
   }
   $('#ct-reset').addEventListener('click', () => {
     saveCustom({ ...CUSTOM_DEFAULT });
-    renderEditor();
     renderThemeCards();
+    renderEditor();
     paint();
     toast('Custom palette reset.', 'success');
   });
+  updateContrast();
+}
+
+function syncEditor() {
+  const c = loadCustom();
+  for (const def of TOKEN_DEFS) {
+    const input = $(`#ct-${def.key}`);
+    if (input) input.value = c[def.key];
+  }
   updateContrast();
 }
 
@@ -152,7 +222,9 @@ function paint() {
 }
 
 function setTheme(id) {
-  if (id === 'custom' && !localStorage.getItem('jovan.customTheme')) saveCustom({ ...CUSTOM_DEFAULT });
+  if (id === 'custom') {
+    try { if (!localStorage.getItem('jovan.customTheme')) saveCustom({ ...CUSTOM_DEFAULT }); } catch { /* storage blocked */ }
+  }
   try { localStorage.setItem('jovan.theme', id); } catch { /* storage blocked */ }
   paint();
   const label = themeList().find((t) => t.id === id)?.label || id;
@@ -167,7 +239,6 @@ $('#theme-grid').addEventListener('click', (e) => {
 });
 paint();
 
-// Follow the system choice live while "System" is selected.
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
   if (choice() === 'system') paint();
 });
@@ -201,7 +272,7 @@ if (me) {
 $('#clear-local').addEventListener('click', () => {
   if (!confirm('Clear your cart, theme choice and demo data on this device? You stay signed in.')) return;
   try {
-    for (const key of ['jovan.cart.v1', 'jovan.theme', 'jovan.customTheme', 'jovan.demo']) localStorage.removeItem(key);
+    for (const key of ['jovan.cart.v1', 'jovan.theme', 'jovan.customTheme', 'jovan.customVars', 'jovan.demo']) localStorage.removeItem(key);
     sessionStorage.removeItem('jovan.demo');
   } catch { /* storage blocked */ }
   toast('Local data cleared.', 'success');

@@ -9,13 +9,13 @@
   }
   if (choice === 'custom') {
     try {
-      var c = JSON.parse(localStorage.getItem('jovan.customTheme') || 'null');
-      if (c && c.paper && c.ink && c.accent) {
-        var root = document.documentElement;
-        root.style.setProperty('--paper', c.paper);
-        root.style.setProperty('--ink', c.ink);
-        root.style.setProperty('--terracotta', c.accent);
-        root.style.setProperty('--on-primary', c.onPrimary || '#fffaf3');
+      var vars = JSON.parse(localStorage.getItem('jovan.customVars') || 'null');
+      if (vars) {
+        for (var prop in vars) {
+          if (Object.prototype.hasOwnProperty.call(vars, prop) && /^--[a-z0-9-]+$/.test(prop)) {
+            document.documentElement.style.setProperty(prop, String(vars[prop]).slice(0, 60));
+          }
+        }
       }
     } catch (e) { /* ignore bad custom palette */ }
   }
