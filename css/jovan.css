@@ -86,6 +86,16 @@
   --shadow-2: 0 8px 30px rgba(0, 0, 0, .5);
 }
 
+/* Visitor-made palette. --paper, --ink, --terracotta and --on-primary are set
+   inline by Settings; everything else is derived from them. */
+[data-theme="custom"] {
+  --surface: color-mix(in srgb, var(--paper) 96%, var(--ink) 4%);
+  --surface-2: color-mix(in srgb, var(--paper) 91%, var(--ink) 9%);
+  --ink-muted: color-mix(in srgb, var(--ink) 64%, var(--paper) 36%);
+  --line: color-mix(in srgb, var(--paper) 82%, var(--ink) 18%);
+  --terracotta-strong: color-mix(in srgb, var(--terracotta) 84%, #000 16%);
+}
+
 /* ── Base ──────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
