@@ -1,11 +1,13 @@
-import { anonClient, adminClient } from './supabase.js';
+import { adminClient } from './supabase.js';
 import { fail } from './http.js';
 
 export async function getAuthUser(req) {
   const header = String(req.headers.authorization || '');
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) return null;
-  const { data, error } = await anonClient().auth.getUser(token);
+  // Validate the user's JWT with the server client. This does not trust the
+  // token's contents - GoTrue verifies its signature and expiry.
+  const { data, error } = await adminClient().auth.getUser(token);
   if (error || !data?.user) return null;
   return data.user;
 }
