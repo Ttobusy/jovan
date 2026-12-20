@@ -93,10 +93,148 @@ const TOPICS = [
     keys: ['contact', 'support', 'human', 'email', 'talk to someone'],
     answer: 'Send a message on the support page, or email orjijenickstar@gmail.com. We reply by email, usually within one business day. Your message also appears in the JOVAN admin inbox.',
     links: [['Send a message', 'support.html#support-form']]
+  },
+  {
+    id: 'buy', title: 'Placing an order',
+    keys: ['how do i buy', 'how to order', 'place an order', 'add to cart', 'buy something'],
+    answer: 'Open a product from the <a href="marketplace.html">marketplace</a> or a store link, add it to your cart, then check out with your delivery details. You pay the store directly by transfer (screenshot + reference) or, when enabled, through Paystack. Your order page keeps the record.',
+    links: [['Marketplace', 'marketplace.html'], ['Your cart', 'cart.html']]
+  },
+  {
+    id: 'delivery-fee', title: 'Delivery fees',
+    keys: ['delivery fee', 'shipping cost', 'how much is delivery', 'cost of delivery'],
+    answer: 'Each store sets its own delivery fee, and it is added to your order total. If a store offers free delivery over an amount, that is applied automatically. The exact fee is on your order once it is placed.',
+    links: []
+  },
+  {
+    id: 'address', title: 'Changing your delivery address',
+    keys: ['change address', 'delivery address', 'wrong address', 'update my address'],
+    answer: 'Contact the store as soon as possible with your order number - once an order is with a courier the address cannot change. There is no address editor for placed orders yet, so support can help if the store cannot.',
+    links: [['Contact support', 'support.html']]
+  },
+  {
+    id: 'cancel-order', title: 'Cancelling an order',
+    keys: ['cancel order', 'cancel my order', 'do not want it'],
+    answer: 'Message the store first with your order number. If you have already paid, it becomes a refund request (see the <a href="refunds.html">refund policy</a>). JOVAN support can help if the store does not respond.',
+    links: [['Refund policy', 'refunds.html']]
+  },
+  {
+    id: 'discount', title: 'Discount codes',
+    keys: ['discount', 'coupon', 'promo code', 'voucher'],
+    answer: 'Enter the code at checkout. It is checked when the order is created, so an invalid or used-up code stops the order with a message. Codes can come from a store or from JOVAN.',
+    links: []
+  },
+  {
+    id: 'follow', title: 'Following and saving',
+    keys: ['follow store', 'saved', 'wishlist', 'favourite'],
+    answer: 'Open a store and use Follow. Your followed stores appear on the marketplace and in <a href="account.html">your account</a>. There is no separate wishlist yet - following a store is how you keep up with it.',
+    links: [['Marketplace', 'marketplace.html']]
+  },
+  {
+    id: 'reviews', title: 'Reviews and ratings',
+    keys: ['review', 'rating', 'stars', 'leave a review'],
+    answer: 'Only verified buyers can review, from the order page after payment. JOVAN checks each review before it is public, so a new review shows as pending. Vendors cannot delete a review they dislike.',
+    links: [['My orders', 'account.html']]
+  },
+  {
+    id: 'storefront', title: 'Editing your storefront',
+    keys: ['store link', 'customise store', 'store design', 'theme', 'storefront editor', 'my store page'],
+    answer: 'In <a href="vendor-storefront.html">Storefront</a> you can change your store name, link, tagline, story, logo, colours and headline. Changing the link breaks old links, so update your socials if you do. AI Studio can draft a new look.',
+    links: [['Storefront', 'vendor-storefront.html'], ['AI Studio', 'ai-studio.html']]
+  },
+  {
+    id: 'product-photos', title: 'Product photos',
+    keys: ['upload image', 'product photo', 'image not showing', 'picture'],
+    answer: 'Use JPEG, PNG or WebP up to 5MB each, and the first image becomes the cover. If an image does not show, check it uploaded in Products and try again - unsupported types are rejected with a message.',
+    links: [['Products', 'vendor-products.html']]
+  },
+  {
+    id: 'out-of-stock', title: 'Stock and sold out',
+    keys: ['out of stock', 'stock', 'sold out', 'quantity left'],
+    answer: 'Stock is set per product by the store and goes down with each order. A sold-out item cannot be added to the cart until the store restocks it. If stock looks wrong, the store can correct it in Products.',
+    links: []
+  },
+  {
+    id: 'multi-store', title: 'Buying from several stores',
+    keys: ['multiple stores', 'different store', 'multi vendor', 'several vendors'],
+    answer: 'Your cart can hold items from several stores, but paying a store directly only works when the cart is from one store (you transfer to that store). With Paystack enabled a mixed cart can be paid online. Otherwise, place one order per store.',
+    links: []
+  },
+  {
+    id: 'plans', title: 'Pro and Featured plans',
+    keys: ['pro plan', 'featured', 'upgrade', 'subscription'],
+    answer: 'Pro and Featured are optional: Pro adds AI credits, advanced analytics and priority support; Featured highlights your store. They are currently assigned by JOVAN after payment - open <a href="pricing.html">Pricing</a> to see them and contact support to upgrade.',
+    links: [['Pricing', 'pricing.html']]
+  },
+  {
+    id: 'ai-credits', title: 'AI credits',
+    keys: ['ai credit', 'limit', 'usage', 'how many drafts'],
+    answer: 'AI Studio includes 5 drafts a month on the free plan and 20 on Pro. Your remaining credits are shown in the studio and in <a href="vendor-settings.html">Settings</a>. Credits reset each month.',
+    links: [['AI Studio', 'ai-studio.html']]
+  },
+  {
+    id: 'change-email', title: 'Changing your email',
+    keys: ['change email', 'update email', 'my email address'],
+    answer: 'Changing the email on your account needs a confirmation link, and email delivery is currently down - contact support and we will help. Vendors can update contact details on their store separately.',
+    links: [['Contact support', 'support.html']]
+  },
+  {
+    id: 'safety', title: 'Staying safe',
+    keys: ['safe', 'scam', 'phishing', 'is this legit', 'fraud'],
+    answer: 'Pay only inside a JOVAN order page, never share your password, card number, OTP or bank login, and treat "pay me on WhatsApp first" as a warning sign. JOVAN never asks for your card details or your password.',
+    links: [['Buyer protection', 'buyer-protection.html'], ['Acceptable use', 'acceptable-use.html']]
+  },
+  {
+    id: 'coverage', title: 'Where you can shop',
+    keys: ['which state', 'where do you deliver', 'coverage', 'do you deliver to', 'city'],
+    answer: 'Stores are independent, so coverage depends on the store and the courier it uses - check with the store before ordering. JOVAN does not publish a fixed state list and does not deliver goods itself.',
+    links: [['Marketplace', 'marketplace.html']]
+  },
+  {
+    id: 'vendor-requirements', title: 'What you need to sell',
+    keys: ['what do i need to sell', 'requirements', 'need a company', 'cac'],
+    answer: 'Be 18+, give real contact details, and add a payout account. You do not need a registered company to open a store, but you must obey Nigerian consumer, tax and product rules for what you sell.',
+    links: [['Vendor agreement', 'vendor-agreement.html'], ['Open a store', 'vendor-dashboard.html']]
+  },
+  {
+    id: 'tax', title: 'Tax and VAT',
+    keys: ['tax', 'vat', 'receipt for tax'],
+    answer: 'Each vendor is responsible for their own tax on sales; JOVAN charges commission and its own tax treatment is being confirmed with advisers. Ask your accountant about VAT and record keeping - JOVAN keeps your order records for you.',
+    links: [['Vendor agreement', 'vendor-agreement.html']]
+  },
+  {
+    id: 'hidden-store', title: 'My store is not showing',
+    keys: ['store not showing', 'not in marketplace', 'hidden store', 'invisible'],
+    answer: 'A store appears in the marketplace only when it is published and it has active products. Check <a href="vendor-storefront.html">Storefront</a> for your status and <a href="vendor-products.html">Products</a> for active listings.',
+    links: [['Storefront', 'vendor-storefront.html']]
+  },
+  {
+    id: 'escrow', title: 'Does JOVAN hold my money?',
+    keys: ['escrow', 'hold money', 'protected by jovan', 'where is my money'],
+    answer: 'No. JOVAN is not an escrow or a bank. For direct payments the money goes straight to the store; for Paystack payments Paystack processes it. JOVAN keeps the order record and helps with disputes, but does not hold customer money.',
+    links: [['Buyer protection', 'buyer-protection.html']]
+  },
+  {
+    id: 'order-status', title: 'My status looks wrong',
+    keys: ['delivered but', 'status not updated', 'wrong status', 'still processing'],
+    answer: 'The store updates fulfilment (processing, shipped, delivered) as it works. If it looks wrong, contact the store with your order number; JOVAN support can step in if they do not respond.',
+    links: [['My orders', 'account.html'], ['Contact support', 'support.html']]
+  },
+  {
+    id: 'order-number', title: 'Your order number',
+    keys: ['order number', 'jv number', 'how do i find my order'],
+    answer: 'It looks like JV261219-A1B2C3 and is on your order page and in My account. Keep it - support and the store use it to find your record.',
+    links: [['My orders', 'account.html']]
+  },
+  {
+    id: 'currency', title: 'Currency',
+    keys: ['currency', 'dollar', 'usd', 'other money'],
+    answer: 'JOVAN prices and pays in Nigerian Naira (NGN) only. Card payments are still charged in Naira by your bank.',
+    links: []
   }
 ];
 
-const SUGGESTIONS = ['How do I sign up?', 'How do I pay?', 'My order is pending', 'Open a store', 'Commission', 'I cannot get the confirmation email', 'Refunds'];
+const SUGGESTIONS = ['How do I buy?', 'How do I pay?', 'My order is pending', 'Open a store', 'Commission', 'Delivery fee', 'Can I cancel my order?', 'Leaving a review', 'Pro plan', 'I cannot get the confirmation email'];
 
 const SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2 7 6.5 2-6.5 2-2 7-2-7-6.5-2 6.5-2z"/></svg>';
 
