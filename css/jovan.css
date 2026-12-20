@@ -509,6 +509,20 @@ html.motion-ready [data-reveal-delay="3"] { transition-delay: .24s; }
 .prose table { width: 100%; border-collapse: collapse; margin-block: var(--s-4); font-size: .9rem; }
 .prose th, .prose td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
 
+/* ── Theme invitation quote ─────────────────────────────────────────── */
+.theme-quote {
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: var(--s-5);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, var(--surface)), var(--surface));
+  display: grid; gap: 4px;
+}
+.theme-quote .theme-quote-line {
+  font-family: var(--font-display); font-size: clamp(1.4rem, 3vw, 2rem);
+  line-height: 1.1; margin: 0; color: var(--ink);
+}
+.theme-quote p { margin: 0; color: var(--ink-muted); }
+.theme-quote .smiley { color: var(--terracotta); font-size: 1.15em; }
+
 /* ── Settings: theme picker ─────────────────────────────────────────── */
 .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .theme-card {

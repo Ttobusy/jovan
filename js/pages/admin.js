@@ -47,7 +47,7 @@ async function loadAll() {
     supabase.from('profiles').select('id, full_name, phone, role, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('payouts').select('id, vendor_id, amount_kobo, status, paystack_transfer_code, created_at, vendors(name)').order('created_at', { ascending: false }).limit(100),
     supabase.from('support_tickets').select('id, name, email, subject, message, status, created_at').order('created_at', { ascending: false }).limit(100),
-    supabase.from('discount_codes').select('*').order('created_at', { ascending: false }).limit(100),
+    supabase.from('discount_codes').select('*, vendors(name)').order('created_at', { ascending: false }).limit(100),
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100)
@@ -155,9 +155,10 @@ function renderDiscounts() {
   $('#discounts-table').innerHTML = !discounts.length
     ? emptyState('No discount codes.', 'Create one above.')
     : `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Code</th><th>Discount</th><th class="num">Uses</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Code</th><th>Made by</th><th>Discount</th><th class="num">Uses</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
       <tbody>${discounts.map((d) => `<tr>
-        <td><strong>${escapeHtml(d.code)}</strong>${d.vendor_id ? '<div class="small muted">vendor code</div>' : ''}</td>
+        <td><strong>${escapeHtml(d.code)}</strong></td>
+        <td>${d.vendor_id ? escapeHtml(d.vendors?.name || 'A vendor') : '<span class="badge badge-info">JOVAN</span>'}</td>
         <td>${d.kind === 'percent' ? `${d.value}%` : formatNaira(d.value)}</td>
         <td class="num">${d.uses}${d.max_uses ? ` / ${d.max_uses}` : ''}</td>
         <td><span class="badge ${d.active ? 'badge-paid' : 'badge-failed'}">${d.active ? 'Active' : 'Off'}</span></td>

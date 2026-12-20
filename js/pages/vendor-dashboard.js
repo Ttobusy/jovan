@@ -58,7 +58,8 @@ async function renderDashboard({ me, vendor }) {
     ${vendor.status === 'published'
       ? `<a class="btn btn-secondary btn-sm" href="store.html?slug=${encodeURIComponent(vendor.slug)}" target="_blank" rel="noopener">View store ↗</a>`
       : `<button class="btn btn-sm" id="publish-store" type="button">Publish store</button>`}
-    <a class="btn btn-secondary btn-sm" href="vendor-products.html">Add product</a>`;
+    <a class="btn btn-secondary btn-sm" href="vendor-products.html">Add product</a>
+    <a class="btn btn-secondary btn-sm" href="vendor-marketing.html">Promo codes</a>`;
 
   $('#publish-store')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
