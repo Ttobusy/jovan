@@ -44,7 +44,7 @@ function currentFile() {
 }
 
 function brand(href) {
-  return `<a class="brand" href="${href}">JOVAN<span class="dot">.</span></a>`;
+  return `<a class="brand" href="${href}"><img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">JOVAN<span class="dot">.</span></a>`;
 }
 
 function publicHeader() {

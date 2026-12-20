@@ -160,8 +160,21 @@ p { margin: 0 0 var(--s-4); }
 }
 .site-header .container { display: flex; align-items: center; gap: var(--s-5); min-height: var(--header-h); }
 .brand {
+  display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--font-display); font-size: 1.35rem; font-weight: 600;
   letter-spacing: .08em; color: var(--ink); text-decoration: none; white-space: nowrap;
+}
+.brand-mark { width: 26px; height: 26px; flex: none; }
+header .brand { view-transition-name: jv-brand; }
+
+/* Chrome-style cross-page transition (progressive enhancement). */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: jv-fade-out .16s ease both; }
+::view-transition-new(root) { animation: jv-fade-in .22s ease both; }
+@keyframes jv-fade-out { to { opacity: 0; } }
+@keyframes jv-fade-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 .brand:hover { color: var(--ink); }
 .brand .dot { color: var(--terracotta); }
@@ -399,6 +412,20 @@ dialog.modal[open] { animation: sheet-in .2s var(--ease); }
 }
 .sidebar a:hover { background: var(--surface-2); color: var(--ink); }
 .sidebar a[aria-current="page"] { background: color-mix(in srgb, var(--terracotta) 10%, transparent); color: var(--terracotta); font-weight: 600; }
+.sidebar nav { position: relative; }
+.sidebar .nav-indicator {
+  position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 0;
+  border-radius: var(--r-sm); pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--terracotta) 10%, transparent);
+  border-left: 2px solid var(--terracotta);
+  transition: transform .22s var(--ease), height .22s var(--ease), opacity .2s var(--ease);
+}
+.sidebar nav a { position: relative; z-index: 1; }
+.sidebar nav a[aria-current="page"] { background: transparent; }
+.sidebar nav .nav-label, .sidebar nav .small { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .nav-indicator { transition: none; }
+}
 .app-main { padding: var(--s-4) var(--s-4) var(--s-8); min-width: 0; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-5); }
 .page-head h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); margin: 0; }

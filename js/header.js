@@ -45,8 +45,10 @@ export async function initHeader() {
 
   paintCart();
   onCartChange(paintCart);
+  initVerticalTabs();
 
   const accountLink = document.querySelector('[data-account-link]');
+  // Chrome-style sliding indicator on the vertical workspace tabs.
   if (accountLink) {
     const me = await currentUser().catch(() => null);
     if (me) {
@@ -62,4 +64,33 @@ export async function initHeader() {
       document.querySelector('[data-create-store]')?.removeAttribute('hidden');
     }
   }
+}
+
+function initVerticalTabs() {
+  const nav = document.querySelector('.sidebar nav');
+  if (!nav || nav.querySelector('.nav-indicator')) return;
+
+  const indicator = document.createElement('span');
+  indicator.className = 'nav-indicator';
+  indicator.setAttribute('aria-hidden', 'true');
+  nav.prepend(indicator);
+
+  const links = [...nav.querySelectorAll('a')].filter((a) => a.target !== '_blank');
+  const moveTo = (link) => {
+    if (!link) return;
+    indicator.style.transform = `translateY(${link.offsetTop}px)`;
+    indicator.style.height = `${link.offsetHeight}px`;
+    indicator.style.opacity = '1';
+  };
+
+  moveTo(nav.querySelector('a[aria-current="page"]') || links[0]);
+  links.forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    moveTo(a);
+    if (a.getAttribute('aria-current') === 'page') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    setTimeout(() => { window.location.href = a.href; }, 170);
+  }));
+  window.addEventListener('resize', () => moveTo(nav.querySelector('a[aria-current="page"]') || links[0]));
 }
