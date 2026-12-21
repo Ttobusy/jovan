@@ -116,7 +116,7 @@ function renderCustomerAccount(vpa) {
     <form id="vpa-form">
       <div class="grid grid-2">
         <div class="field"><label for="vpa-bank">Bank name</label><input id="vpa-bank" required maxlength="60" value="${escapeHtml(vpa?.bank_name || '')}" placeholder="Opay, GTBank…"></div>
-        <div class="field"><label for="vpa-number">Account number</label><input id="vpa-number" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" value="${escapeHtml(vpa?.account_number || '')}"></div>
+        <div class="field"><label for="vpa-number">Account number</label><input id="vpa-number" required pattern="[0-9]{10,11}" maxlength="11" inputmode="numeric" value="${escapeHtml(vpa?.account_number || '')}"><span class="hint">10-digit bank account or 11-digit wallet number.</span></div>
       </div>
       <div class="field"><label for="vpa-name">Account name</label><input id="vpa-name" required maxlength="100" value="${escapeHtml(vpa?.account_name || '')}"></div>
       <div class="grid grid-2">
@@ -134,7 +134,7 @@ function renderCustomerAccount(vpa) {
     e.preventDefault();
     const btn = $('#vpa-save');
     const num = $('#vpa-number').value.trim();
-    if (!/^[0-9]{10}$/.test(num)) return toast('Enter a 10-digit account number.', 'error');
+    if (!/^[0-9]{10,11}$/.test(num)) return toast('Enter a 10 or 11-digit account number.', 'error');
     setBusy(btn, true, 'Saving…');
     const { error } = await supabase.from('vendor_payment_accounts').upsert({
       vendor_id: ctx.vendor.id,
