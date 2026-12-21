@@ -452,7 +452,6 @@ function renderOrders() {
         <td class="table-actions">
           ${o.payment_proof_path ? `<button class="btn btn-sm btn-secondary" data-proof="${o.id}">Proof</button>` : ''}
           ${o.payment_status === 'success' && ['manual_transfer', 'vendor_direct'].includes(o.payment_method) ? `<button class="btn btn-sm btn-danger" data-refund-transfer="${o.id}">Record refund</button>` : ''}
-          ${o.payment_status === 'success' && o.payment_method === 'paystack' ? `<button class="btn btn-sm btn-danger" data-refund="${o.id}">Refund</button>` : ''}
           ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status !== 'success' && o.manual_payment_submitted_at
             ? `<button class="btn btn-sm" data-confirm-transfer="${o.id}">Confirm transfer</button>
                <button class="btn btn-sm btn-ghost" data-reject-transfer="${o.id}">Reject</button>` : ''}
