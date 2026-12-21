@@ -1073,4 +1073,8 @@ body.has-shop-tabs { padding-bottom: 64px; }
 @media (prefers-reduced-motion: reduce) {
   .tour-progress span, .tour-overlay { transition: none; }
   .tour-content.animate { animation: none; }
+}@keyframes tour-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tour-content.animate { animation: tour-fade .12s ease; }
+  .tour-overlay { transition: opacity .12s linear; }
 }

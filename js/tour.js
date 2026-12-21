@@ -56,9 +56,8 @@ export function startTour({ id, uid, steps, force = false }) {
     if (seen) markSeen(id, uid);
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', place);
-    if (reduce) { overlay.remove(); return; }
     overlay.classList.add('is-closing');
-    setTimeout(() => overlay.remove(), 180);
+    setTimeout(() => overlay.remove(), reduce ? 120 : 180);
   };
 
   function place() {
@@ -87,11 +86,11 @@ export function startTour({ id, uid, steps, force = false }) {
     progressBar.style.width = `${((index + 1) / list.length) * 100}%`;
     next.focus();
 
-    if (!reduce) {
-      content.classList.remove('animate');
-      void content.offsetWidth; // restart the animation
-      content.classList.add('animate');
-    }
+    // Always animate: full motion normally, a short fade when the visitor
+    // prefers reduced motion (the CSS decides).
+    content.classList.remove('animate');
+    void content.offsetWidth; // restart the animation
+    content.classList.add('animate');
   }
 
   function onKey(e) {
