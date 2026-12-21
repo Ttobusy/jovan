@@ -19,7 +19,7 @@ const TOPICS = [
   {
     id: 'pay', title: 'Paying for an order',
     keys: ['how do i pay', 'payment', 'pay', 'transfer', 'checkout', 'account number'],
-    answer: 'At checkout you pay the store directly by bank transfer: the account is shown, and after sending it you upload your screenshot and transfer reference on the order page. If Paystack is enabled you can also pay online. Never send money outside a JOVAN order page.',
+    answer: 'At checkout you pay the store directly by bank transfer: the account is shown, and after sending it you upload your screenshot and transfer reference on the order page. Card payment is not available at the moment. Never send money outside a JOVAN order page.',
     links: [['How it works', 'how-it-works.html#payment']]
   },
   {
@@ -31,7 +31,7 @@ const TOPICS = [
   {
     id: 'proof', title: 'Screenshot and reference',
     keys: ['screenshot', 'proof', 'reference', 'receipt'],
-    answer: 'For direct bank transfers, your screenshot and transfer reference are recorded with the order and reviewed by the store. They are not proof by themselves - the store confirms the money arrived. For Paystack payments, JOVAN never accepts a screenshot: the payment is verified automatically.',
+    answer: 'For direct bank transfers, your screenshot and transfer reference are recorded with the order and reviewed by the store. They are not proof by themselves - the store confirms the money arrived. A screenshot alone never marks an order paid.',
     links: []
   },
   {
@@ -55,7 +55,7 @@ const TOPICS = [
   {
     id: 'refund', title: 'Refunds and returns',
     keys: ['refund', 'return', 'money back', 'cancel order'],
-    answer: 'Contact the store first with your order number. If that does not solve it, send support the order number, what happened and photos. Refunds are recorded by JOVAN and sent back from the JOVAN account or through Paystack. See the <a href="refunds.html">refund policy</a>.',
+    answer: 'Contact the store first with your order number. If that does not solve it, send support the order number, what happened and photos. Refunds are recorded by JOVAN and sent back from the JOVAN account. See the <a href="refunds.html">refund policy</a>.',
     links: [['Refund policy', 'refunds.html'], ['Buyer protection', 'buyer-protection.html']]
   },
   {
@@ -97,7 +97,7 @@ const TOPICS = [
   {
     id: 'buy', title: 'Placing an order',
     keys: ['how do i buy', 'how to order', 'place an order', 'add to cart', 'buy something'],
-    answer: 'Open a product from the <a href="marketplace.html">marketplace</a> or a store link, add it to your cart, then check out with your delivery details. You pay the store directly by transfer (screenshot + reference) or, when enabled, through Paystack. Your order page keeps the record.',
+    answer: 'Open a product from the <a href="marketplace.html">marketplace</a> or a store link, add it to your cart, then check out with your delivery details. You pay the store directly by transfer (screenshot + reference) . Your order page keeps the record.',
     links: [['Marketplace', 'marketplace.html'], ['Your cart', 'cart.html']]
   },
   {
@@ -157,7 +157,7 @@ const TOPICS = [
   {
     id: 'multi-store', title: 'Buying from several stores',
     keys: ['multiple stores', 'different store', 'multi vendor', 'several vendors'],
-    answer: 'Your cart can hold items from several stores, but paying a store directly only works when the cart is from one store (you transfer to that store). With Paystack enabled a mixed cart can be paid online. Otherwise, place one order per store.',
+    answer: 'Your cart can hold items from several stores, but paying a store directly only works when the cart is from one store (you transfer to that store). Place one order per store otherwise.',
     links: []
   },
   {
@@ -211,7 +211,7 @@ const TOPICS = [
   {
     id: 'escrow', title: 'Does JOVAN hold my money?',
     keys: ['escrow', 'hold money', 'protected by jovan', 'where is my money'],
-    answer: 'No. JOVAN is not an escrow or a bank. For direct payments the money goes straight to the store; for Paystack payments Paystack processes it. JOVAN keeps the order record and helps with disputes, but does not hold customer money.',
+    answer: 'No. JOVAN is not an escrow or a bank. For direct payments the money goes straight to the store. JOVAN keeps the order record and helps with disputes, but does not hold customer money.',
     links: [['Buyer protection', 'buyer-protection.html']]
   },
   {
@@ -229,7 +229,19 @@ const TOPICS = [
   {
     id: 'currency', title: 'Currency',
     keys: ['currency', 'dollar', 'usd', 'other money'],
-    answer: 'JOVAN prices and pays in Nigerian Naira (NGN) only. Card payments are still charged in Naira by your bank.',
+    answer: 'JOVAN prices and pays in Nigerian Naira (NGN) only.',
+    links: []
+  },
+  {
+    id: 'bundles', title: 'Pro and Featured bundles',
+    keys: ['bundle', 'pro plan', 'featured plan', 'subscription', 'payment code', 'jb-'],
+    answer: 'Open <a href="bundle.html">Bundles</a> to request Pro or Featured. Pay the amount shown into the JOVAN account (Opay 08144438584, account name HADASSAH), then submit your screenshot, transfer reference and the amount you sent. JOVAN issues a code like <strong>JB-355F67AF</strong> - give it to JOVAN. Access switches on after the payment is matched, and your end date and weekly reminders appear on your dashboard.',
+    links: [['Bundles', 'bundle.html'], ['Pricing', 'pricing.html']]
+  },
+  {
+    id: 'card', title: 'Card payments',
+    keys: ['card', 'debit card', 'mastercard', 'visa'],
+    answer: 'Card payments are not available at the moment. You pay a store by bank transfer inside the order page. Never send card numbers or PINs to anyone, including JOVAN.',
     links: []
   }
 ];

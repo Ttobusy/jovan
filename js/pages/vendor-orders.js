@@ -153,6 +153,19 @@ function renderBulk() {
 
 // ── Controls ────────────────────────────────────────────────────────────
 function bindControls() {
+  $('#code-check').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = $('#code-input').value.trim().replace(/[%_]/g, '');
+    if (q.length < 3) return toast('Enter at least 3 characters of the code.', 'error');
+    if (demo) return toast('Code checking needs your real store.', 'error');
+    const { data, error } = await supabase.from('orders')
+      .select('id').or(`order_number.ilike.%${q}%,manual_payment_ref.ilike.%${q}%`).limit(1);
+    if (error) return toast(error.message, 'error');
+    if (!data?.length) return toast('No order matches that code.', 'error');
+    if (!state.groups.find((g) => g.order.id === data[0].id)) return toast('That order is not in your list.', 'error');
+    openDetail(data[0].id);
+  });
+
   document.querySelectorAll('#order-tabs [data-tab]').forEach((b) => b.addEventListener('click', () => {
     state.tab = b.dataset.tab; state.page = 0;
     document.querySelectorAll('#order-tabs [data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));

@@ -91,6 +91,8 @@ async function submitBundlePayment(req, res) {
 
   const proofPath = String(body.proof_path || '').trim().slice(0, 500);
   if (proofPath.length < 3) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
+  const amountSent = Number.isInteger(body.amount_kobo) && body.amount_kobo > 0 ? body.amount_kobo : null;
+  if (!amountSent) return fail(res, 400, 'Enter the amount you sent', 'amount');
 
   // The code is derived from the subscription id: unique, stable and easy to read.
   const code = 'JB-' + sub.id.replace(/-/g, '').slice(0, 8).toUpperCase();
@@ -100,6 +102,7 @@ async function submitBundlePayment(req, res) {
     submitted_reference: reference,
     submitted_note: body.note ? String(body.note).slice(0, 300) : null,
     submitted_proof_path: proofPath,
+    submitted_amount_kobo: amountSent,
     payment_code: code
   }).eq('id', sub.id);
   if (error) return fail(res, 400, error.message, 'bundle');

@@ -68,7 +68,7 @@ async function loadAll() {
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at, after').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, payment_code, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, submitted_amount_kobo, payment_code, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
@@ -298,11 +298,17 @@ async function openReport(kind, id) {
     const b = bundles.find((x) => x.id === id);
     if (!b) return;
     title = `${String(b.plan).charAt(0).toUpperCase() + String(b.plan).slice(1)} bundle`;
-    html = field('Account', escapeHtml(b.profiles?.full_name || 'Account'))
+    const warnings =
+      (b.payment_code && b.status !== 'pending'
+        ? `<div class="alert alert-warn" style="margin-bottom:8px">This code is <strong>${escapeHtml(b.status)}</strong> - do not accept another payment for it.</div>` : '')
+      + (b.submitted_amount_kobo && b.submitted_amount_kobo !== b.amount_kobo
+        ? `<div class="alert alert-danger" style="margin-bottom:8px">Amount sent (${formatNaira(b.submitted_amount_kobo)}) differs from the bundle price (${formatNaira(b.amount_kobo)}). Check before granting access.</div>` : '');
+    html = warnings + field('Account', escapeHtml(b.profiles?.full_name || 'Account'))
       + field('Amount', formatNaira(b.amount_kobo))
       + field('Status', `<span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span>`)
       + field('Requested', formatDate(b.created_at, true))
       + field('Payment code', b.payment_code ? copyBtn(b.payment_code) : 'Not issued yet')
+      + field('Amount sent', b.submitted_amount_kobo ? formatNaira(b.submitted_amount_kobo) : 'Not submitted')
       + field('Reference', b.submitted_reference ? copyBtn(b.submitted_reference) : 'Not submitted')
       + field('Submitted', b.submitted_at ? formatDate(b.submitted_at, true) : '—')
       + field('Proof', proofBtn(b.submitted_proof_path))
