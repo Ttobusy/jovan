@@ -5,6 +5,7 @@ import { formatNaira } from '../money.js';
 import { vendorContext, mountStoreSetup } from './vendor-common.js';
 import { DEMO_ORDERS, DEMO_EARNINGS } from '../demo-data.js';
 import { startTour } from '../tour.js';
+import { mountBundleBanner } from '../bundle.js';
 
 const VENDOR_TOUR = [
   { selector: '.sidebar', title: 'Your workspace', body: 'Every tool lives here - Home, Orders, Products, Customers, Payments, Marketing, Analytics and Online store. Settings is pinned at the bottom.' },
@@ -25,6 +26,7 @@ function startVendorTour(me, force = false) {
 
 const ctx = await vendorContext();
 if (ctx) {
+  mountBundleBanner('#bundle-banner').catch(() => null);
   if (!ctx.vendor) {
     $('#page-title').textContent = 'Open your store';
     await mountStoreSetup($('#store-setup'), ctx.me);

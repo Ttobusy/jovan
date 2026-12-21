@@ -38,9 +38,43 @@ async function deleteAccount(req, res) {
   return ok(res, { deleted: true });
 }
 
+async function requestBundle(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireUser(req, res);
+  if (!me) return;
+  if (!(await rateLimit(req, 'account:bundle', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many requests. Try again later.', 'rate');
+  }
+  const body = await readJson(req);
+  const plan = ['pro', 'featured'].includes(body.plan) ? body.plan : null;
+  if (!plan) return fail(res, 400, 'Choose a bundle', 'plan');
+
+  const db = adminClient();
+  const { data: existing } = await db.from('subscriptions')
+    .select('id, status').eq('account_id', me.user.id).in('status', ['active', 'pending']).limit(1);
+  if (existing?.length) {
+    return fail(res, 409, existing[0].status === 'active' ? 'You already have an active bundle.' : 'Your bundle request is already waiting for JOVAN.', 'exists');
+  }
+
+  const { data: setting } = await db.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle();
+  const planData = setting?.value?.plans?.[plan];
+  const amount = Number(planData?.price_kobo || 0);
+  if (!amount) return fail(res, 409, 'This bundle has no price set. Contact support.', 'price');
+  const benefits = Array.isArray(planData?.includes) ? planData.includes : [];
+
+  const { data: sub, error } = await db.from('subscriptions').insert({
+    account_id: me.user.id, plan, status: 'pending', amount_kobo: amount,
+    benefits, current_period_start: new Date().toISOString(),
+    current_period_end: new Date().toISOString()
+  }).select('id, plan, amount_kobo').single();
+  if (error) return fail(res, 400, error.message, 'bundle');
+  return ok(res, { subscription: sub });
+}
+
 export default wrap(async (req, res) => {
   switch (getAction(req)) {
     case 'delete-account': return deleteAccount(req, res);
+    case 'request-bundle': return requestBundle(req, res);
     default: return fail(res, 404, 'Unknown account action', 'action');
   }
 });

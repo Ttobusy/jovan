@@ -18,6 +18,7 @@ let aiSessions = [];
 let auditLogs = [];
 let commissionCharges = [];
 let authUsers = [];
+let bundles = [];
 
 if (me) {
   init();
@@ -38,7 +39,7 @@ function init() {
 }
 
 async function loadAll() {
-  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm] = await Promise.all([
+  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm, bs] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
     supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path').order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
@@ -50,17 +51,46 @@ async function loadAll() {
     supabase.from('discount_codes').select('*, vendors(name)').order('created_at', { ascending: false }).limit(100),
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100),
-    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100)
+    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
   customers = cu.data || []; payouts = pay.data || []; tickets = sup.data || [];
   discounts = dis.data || []; aiSessions = ai.data || []; auditLogs = aud.data || [];
   commissionCharges = cm.data || [];
+  bundles = bs.data || [];
   try { authUsers = (await api('/api/admin?action=list-auth-users', { method: 'POST', body: {} })).users || []; }
   catch { authUsers = []; }
   renderStats(); renderVendors(); renderOrders(); renderCustomers(); renderPayouts();
-  renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderSettings();
+  renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderBundles(); renderSettings();
+}
+
+function renderBundles() {
+  $('#bundles-table').innerHTML = !bundles.length
+    ? emptyState('No bundle activity yet.', 'Requests appear here when an account asks for Pro or Featured.')
+    : `<div class="table-wrap"><table class="data">
+      <thead><tr><th>Account</th><th>Bundle</th><th class="num">Amount</th><th>Status</th><th>Ends</th><th>Requested</th><th>Actions</th></tr></thead>
+      <tbody>${bundles.map((b) => `<tr>
+        <td>${escapeHtml(b.profiles?.full_name || 'Account')}</td>
+        <td><span class="badge badge-info">${escapeHtml(b.plan)}</span></td>
+        <td class="num">${formatNaira(b.amount_kobo)}</td>
+        <td><span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span></td>
+        <td>${b.current_period_end && b.status === 'active' ? formatDate(b.current_period_end) : '—'}</td>
+        <td>${formatDate(b.created_at)}</td>
+        <td class="table-actions">
+          ${b.status === 'pending' ? `<button class="btn btn-sm" data-bundle-activate="${b.id}">Activate</button>
+            <button class="btn btn-sm btn-ghost" data-bundle-reject="${b.id}">Reject</button>` : '—'}
+        </td></tr>`).join('')}</tbody></table></div>`;
+
+  document.querySelectorAll('[data-bundle-activate]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!confirm('Activate this bundle? Only do this after the payment is received.')) return;
+    adminAction('activate-bundle', { subscription_id: btn.dataset.bundleActivate }, 'Bundle activated.');
+  }));
+  document.querySelectorAll('[data-bundle-reject]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!confirm('Reject this bundle request?')) return;
+    adminAction('reject-bundle', { subscription_id: btn.dataset.bundleReject }, 'Request rejected.');
+  }));
 }
 
 function renderCommission() {

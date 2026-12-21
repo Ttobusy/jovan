@@ -4,6 +4,7 @@ import { $, escapeHtml, formatDate, statusClass, statusLabel, emptyState, toast,
 import { formatNaira } from '../money.js';
 import { storeCard } from '../components.js';
 import { startTour } from '../tour.js';
+import { mountBundleBanner } from '../bundle.js';
 
 const CUSTOMER_TOUR = [
   { selector: '.site-header', title: 'Your account', body: 'One sign-in for shopping and selling. The header keeps your cart and account.' },
@@ -17,6 +18,7 @@ const CUSTOMER_TOUR = [
 
 const me = await requireUser();
 if (me) {
+  mountBundleBanner('#bundle-banner').catch(() => null);
   // Live notifications: refresh the tab when a new one arrives.
   if (supabase) {
     supabase.channel(`notifications-${me.user.id}`)

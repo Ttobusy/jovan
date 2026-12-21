@@ -42,6 +42,7 @@ const ADMIN_NAV = [
   { label: 'Orders', href: 'admin.html#orders', icon: 'orders', badge: 'adminOrders' },
   { label: 'Customers', href: 'admin.html#customers', icon: 'customers' },
   { label: 'Payouts', href: 'admin.html#payouts', icon: 'payments' },
+  { label: 'Bundles', href: 'admin.html#bundles', icon: 'discounts' },
   { label: 'Reviews', href: 'admin.html#reviews', icon: 'reviews' },
   { label: 'Support', href: 'admin.html#support', icon: 'support' },
   { label: 'Discounts', href: 'admin.html#discounts', icon: 'discounts' },

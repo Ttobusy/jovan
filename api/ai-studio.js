@@ -147,7 +147,10 @@ async function generate(req, res) {
 
   const db = adminClient();
   const period = new Date().toISOString().slice(0, 8) + '01';
-  const limit = me.vendor.plan === 'pro' ? 20 : 5;
+  const { data: bundle } = await db.from('subscriptions').select('plan')
+    .eq('account_id', me.user.id).eq('status', 'active')
+    .gt('current_period_end', new Date().toISOString()).maybeSingle();
+  const limit = bundle?.plan === 'pro' || me.vendor.plan === 'pro' ? 20 : 5;
   await db.from('ai_usage').upsert({ vendor_id: me.vendor.id, period, limit_count: limit }, { onConflict: 'vendor_id,period' });
   const { data: allowed, error: creditErr } = await db.rpc('consume_ai_credit', { p_vendor_id: me.vendor.id });
   if (creditErr) return fail(res, 500, 'Could not check your AI credits');

@@ -1092,3 +1092,15 @@ body.has-shop-tabs { padding-bottom: 64px; }
 /* Nothing should widen the page; tables keep their own scroll area. */
 html, body { overflow-x: clip; }
 .teaser-row, .orders-table, table.data { min-width: 0; }
+/* ── Bundle member banner ──────────────────────────────────────────── */
+.bundle-banner {
+  border: 1px solid var(--line); border-left: 3px solid var(--terracotta);
+  border-radius: 12px; padding: 16px; background: var(--surface);
+}
+.bundle-banner h2 { font-family: var(--font-display); font-size: 1.25rem; }
+.bundle-benefits {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0;
+  padding: 0; list-style: none;
+}
+.bundle-benefits li { font-size: .8125rem; color: var(--ink-muted); display: flex; gap: 6px; align-items: center; }
+.bundle-benefits li::before { content: "✓"; color: var(--forest); font-weight: 700; }

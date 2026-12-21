@@ -191,6 +191,28 @@ export default wrap(async (req, res) => {
         return ok(res, { confirmed: true });
       });
 
+    case 'activate-bundle':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
+        const { error } = await db.rpc('activate_subscription', { p_id: body.subscription_id, p_actor: me.user.id });
+        if (error) return fail(res, 400, error.message, 'bundle');
+        await audit(req, me.user.id, 'admin.bundle.activated', { entity: 'subscriptions', entityId: body.subscription_id });
+        return ok(res, { activated: true });
+      });
+
+    case 'reject-bundle':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
+        const { data: sub } = await db.from('subscriptions').select('id, status, account_id').eq('id', body.subscription_id).maybeSingle();
+        if (!sub) return fail(res, 404, 'Bundle not found');
+        await db.from('subscriptions').update({ status: 'cancelled' }).eq('id', sub.id);
+        if (sub.account_id) {
+          await db.from('notifications').insert({ user_id: sub.account_id, kind: 'bundle', title: 'Your bundle request was cancelled', body: 'Contact support if you already paid.' });
+        }
+        await audit(req, me.user.id, 'admin.bundle.rejected', { entity: 'subscriptions', entityId: sub.id });
+        return ok(res, { rejected: true });
+      });
+
     case 'mark-commission-paid':
       return act(req, res, async ({ me, body, db }) => {
         if (!/^[0-9a-f-]{36}$/i.test(String(body.charge_id || ''))) return fail(res, 400, 'Invalid charge');

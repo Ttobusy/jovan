@@ -30,11 +30,11 @@ function renderPlans() {
   $('#plan-pro').innerHTML = `<span class="eyebrow">Optional</span><h2>Pro</h2><p class="muted small">For stores that want more from the studio.</p>
     <p class="money" style="font-size:1.6rem">${formatNaira(pro.price_kobo)}<span class="small muted"> / month</span></p>
     <ul class="small">${(pro.includes || []).map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
-    <a class="btn btn-secondary btn-block" href="vendor-settings.html">Upgrade in your workspace</a>`;
+    <a class="btn btn-secondary btn-block" href="bundle.html">Get the Pro bundle</a>`;
   $('#plan-featured').innerHTML = `<span class="eyebrow">Optional</span><h2>Featured</h2><p class="muted small">Get noticed across the marketplace.</p>
     <p class="money" style="font-size:1.6rem">${formatNaira(featured.price_kobo)}<span class="small muted"> / 30 days</span></p>
     <ul class="small">${(featured.includes || []).map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
-    <a class="btn btn-secondary btn-block" href="vendor-settings.html">Feature my store</a>`;
+    <a class="btn btn-secondary btn-block" href="bundle.html">Get the Featured bundle</a>`;
 }
 
 function renderRates() {

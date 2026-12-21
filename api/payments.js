@@ -389,6 +389,8 @@ async function release(req, res) {
   const days = Number(setting?.value?.payout_release_days ?? 7);
 
   await db.rpc('expire_pending_orders');
+  await db.rpc('expire_subscriptions');
+  await db.rpc('remind_expiring_subscriptions');
   const { data, error } = await db.rpc('release_payouts', { p_release_after_days: days });
   if (error) return fail(res, 500, 'Release failed');
   return ok(res, { payouts_created: data ?? 0, release_after_days: days });

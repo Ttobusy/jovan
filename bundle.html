@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your bundle · JOVAN</title>
+  <meta name="description" content="JOVAN bundles: Pro and Featured benefits for your account, with expiry reminders.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container section">
+    <div class="page-head">
+      <div><span class="eyebrow">Bundles</span><h1>Your JOVAN bundle</h1><p class="lead" style="margin:4px 0 0">Benefits for your whole account - not just one store.</p></div>
+    </div>
+    <div id="bundle-current"></div>
+    <div class="grid grid-2" id="bundle-options" style="margin-top:16px"></div>
+    <section class="card" style="margin-top:16px">
+      <h2 style="font-size:1.1rem">How bundles are paid for</h2>
+      <ul class="small muted" style="padding-left:18px;margin:0">
+        <li>Request a bundle here. JOVAN then sends you the payment details and confirms it after checking the payment.</li>
+        <li>Your benefits switch on the moment it is confirmed, and your expiry date is shown on this page and your dashboard.</li>
+        <li>We remind you every week in the app as the end date gets close.</li>
+        <li>Card payment will appear here when JOVAN's card checkout is enabled.</li>
+      </ul>
+    </section>
+  </main>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/bundle.js"></script>
+</body>
+</html>
