@@ -3,13 +3,9 @@
 const KEY = 'jovan.demo';
 
 export function isDemo() {
-  try {
-    const q = new URLSearchParams(location.search).get('demo');
-    if (q === '1') { sessionStorage.setItem(KEY, '1'); return true; }
-    if (q === '0') { sessionStorage.removeItem(KEY); return false; }
-    // Demo is opt-in only (?demo=1) - it never turns itself on in production.
-    return sessionStorage.getItem(KEY) === '1';
-  } catch { return false; }
+  // Demo mode was removed at the owner's request (21 Dec 2026).
+  // Every page now uses real accounts and data.
+  return false;
 }
 
 /** Keep demo mode when following a link. */
