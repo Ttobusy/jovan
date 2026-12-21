@@ -3,11 +3,13 @@ import { initLayout } from './layout.js';
 import { initHeader, initTheme } from './header.js';
 import { initCopy } from './copy.js';
 import { initConciergeWidget } from './concierge.js';
+import { initDashboardShell } from './dashboard-shell.js';
 
 initTheme();
 initLayout();
 initCopy();
 initConciergeWidget();
+await initDashboardShell().catch((err) => console.warn('Dashboard shell:', err));
 initHeader().catch((err) => console.warn('Header init:', err));
 
 // Offline shell (skipped on file:// previews).

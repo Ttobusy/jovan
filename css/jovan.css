@@ -612,6 +612,56 @@ html.motion-ready [data-reveal-delay="3"] { transition-delay: .24s; }
 .theme-swatch span { flex: 1; }
 @media (min-width: 640px) { .theme-grid { grid-template-columns: repeat(3, 1fr); } }
 
+/* ── Dashboard shell ───────────────────────────────────────────────── */
+.dash-topbar .container { gap: var(--s-3); }
+.dash-search {
+  flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill);
+  padding: 8px 14px; min-height: 38px; color: var(--ink-muted); cursor: pointer; font-size: .875rem;
+}
+.dash-search:hover { border-color: var(--ink-muted); color: var(--ink); }
+.dash-search span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-search kbd { margin-left: auto; font-family: inherit; font-size: .6875rem; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.dash-menu-wrap { position: relative; }
+.dash-menu-wrap > summary { list-style: none; }
+.dash-menu-wrap > summary::-webkit-details-marker { display: none; }
+.dash-menu-wrap[open] > summary { border-color: var(--terracotta); }
+.dash-menu {
+  position: absolute; right: 0; top: calc(100% + 10px); width: min(88vw, 340px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: var(--shadow-2); padding: 8px; z-index: 160;
+}
+.dash-menu a, .dash-menu .menu-item {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 9px 10px;
+  border: 0; background: none; border-radius: var(--r-sm); color: var(--ink);
+  text-decoration: none; font-size: .875rem; text-align: left; cursor: pointer;
+}
+.dash-menu a:hover, .dash-menu .menu-item:hover { background: var(--surface-2); }
+.dash-menu .menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.sidebar details.nav-group > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; border-radius: var(--r-sm); cursor: pointer;
+  color: var(--ink-muted); font-size: .9rem; font-weight: 500; list-style: none;
+}
+.sidebar details.nav-group > summary::-webkit-details-marker { display: none; }
+.sidebar details.nav-group > summary::after { content: "›"; color: var(--ink-muted); transition: transform .18s var(--ease); }
+.sidebar details.nav-group[open] > summary::after { transform: rotate(90deg); }
+.sidebar details.nav-group > summary:hover { background: var(--surface-2); color: var(--ink); }
+.sidebar details.nav-group[open] > summary { color: var(--ink); }
+.sidebar details.nav-group > a { margin-left: 12px; padding-left: 12px; font-size: .85rem; }
+.sidebar .nav-badge { margin-left: auto; background: var(--terracotta); color: var(--on-primary); border-radius: var(--r-pill); font-size: .65rem; padding: 1px 7px; font-weight: 700; }
+.dash-search-dialog { width: min(94vw, 560px); }
+.dash-search-dialog input { font-size: 1rem; }
+.search-group { margin-bottom: 10px; }
+.search-group h4 { margin: 0 0 4px; padding: 0 10px; font-size: .6875rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-muted); }
+.search-result { display: block; padding: 8px 10px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-size: .9rem; }
+.search-result:hover { background: var(--surface-2); }
+@media (max-width: 767px) {
+  .dash-search { max-width: none; }
+  .dash-search span { display: none; }
+  .dash-search kbd { margin-left: 0; }
+}
+
 /* ── Ask JOVAN concierge ───────────────────────────────────────────── */
 .concierge-fab {
   position: fixed; right: 16px; bottom: 16px; z-index: 130;

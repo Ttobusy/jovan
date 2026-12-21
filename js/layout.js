@@ -140,20 +140,9 @@ export function initLayout() {
   const shell = document.body.dataset.shell || 'public';
   const role = document.body.dataset.role || (shell === 'admin' ? 'admin' : 'vendor');
 
-  if (header) {
-    header.innerHTML = shell === 'public' ? publicHeader() : workspaceHeader(role);
-  }
-  if (footer && shell === 'public') footer.innerHTML = publicFooter();
+  // Workspace pages are built by dashboard-shell.js instead.
+  if (shell !== 'public') return;
 
-  if (shell !== 'public') {
-    const appMain = document.querySelector('.app-shell');
-    if (appMain && !appMain.querySelector('.sidebar')) appMain.insertAdjacentHTML('afterbegin', sidebar(role));
-    if (!document.querySelector('.mobile-tabbar')) {
-      const links = (WORKSPACE_NAV[role] || []).slice(0, 4);
-      document.body.insertAdjacentHTML('beforeend', `
-        <nav class="mobile-tabbar" aria-label="Quick navigation">
-          ${links.map(([href, label]) => `<a href="${withDemo(href)}">${label}</a>`).join('')}
-        </nav>`);
-    }
-  }
+  if (header) header.innerHTML = publicHeader();
+  if (footer) footer.innerHTML = publicFooter();
 }
