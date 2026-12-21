@@ -736,3 +736,207 @@ html.motion-ready [data-reveal-delay="3"] { transition-delay: .24s; }
   .site-header, .site-footer, .btn, .mobile-tabbar, .sidebar { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Dashboard layout fix (21 Dec) - dense Shopify-style admin, scoped to
+   workspace pages so the public site keeps its own design.
+   ═══════════════════════════════════════════════════════════════════════ */
+body[data-shell="workspace"] {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  background: var(--surface-2);
+}
+html[data-theme="light"] body[data-shell="workspace"] { --paper: #f4f1ec; --surface: #ffffff; }
+body[data-shell="workspace"] h1,
+body[data-shell="workspace"] h2,
+body[data-shell="workspace"] h3,
+body[data-shell="workspace"] h4 { font-family: var(--font-body); letter-spacing: -.01em; }
+body[data-shell="workspace"] h1 { font-size: 20px; font-weight: 600; margin: 0; }
+body[data-shell="workspace"] h2 { font-size: 16px; font-weight: 600; }
+body[data-shell="workspace"] h3 { font-size: 14px; font-weight: 600; }
+body[data-shell="workspace"] .eyebrow { font-size: 11px; letter-spacing: .08em; }
+body[data-shell="workspace"] .lead { font-size: 13px; }
+body[data-shell="workspace"] .muted { color: var(--ink-muted); }
+
+/* Top bar */
+body[data-shell="workspace"] .dash-topbar {
+  position: fixed; inset: 0 0 auto 0; height: 56px; z-index: 120;
+  display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  background: #0c0908; color: #f5ece0; border-bottom: 1px solid rgba(255,255,255,.08);
+}
+body[data-shell="workspace"] .dash-logo {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 220px;
+  color: #f5ece0; text-decoration: none; font-weight: 700; letter-spacing: .1em; font-size: 15px;
+}
+body[data-shell="workspace"] .dash-logo img { width: 22px; height: 22px; }
+body[data-shell="workspace"] .dash-search {
+  flex: 1; max-width: 600px; margin-inline: auto; height: 32px;
+  display: flex; align-items: center; gap: 8px; padding: 0 10px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px; color: #e9e2d8; font-size: 13px; cursor: pointer;
+}
+body[data-shell="workspace"] .dash-search:hover { background: rgba(255,255,255,.11); }
+body[data-shell="workspace"] .dash-search span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-shell="workspace"] .dash-search kbd {
+  margin-left: auto; border: 1px solid rgba(255,255,255,.2); border-radius: 4px;
+  padding: 0 4px; font-family: inherit; font-size: 11px; color: #d8cfc4;
+}
+body[data-shell="workspace"] .dash-top-actions { display: flex; align-items: center; gap: 6px; }
+body[data-shell="workspace"] .dash-topbar .icon-btn,
+body[data-shell="workspace"] .dash-menu-btn {
+  width: 32px; height: 32px; min-height: 32px; padding: 0;
+  background: transparent; border: 1px solid rgba(255,255,255,.16); color: #f5ece0; border-radius: 8px;
+}
+body[data-shell="workspace"] .dash-topbar .icon-btn:hover { background: rgba(255,255,255,.1); }
+body[data-shell="workspace"] .dash-menu-btn { display: none; }
+body[data-shell="workspace"] .dash-topbar .cart-count { background: var(--terracotta); color: #1c120e; }
+body[data-shell="workspace"] .dash-menu-wrap > summary { list-style: none; }
+body[data-shell="workspace"] .dash-menu-wrap > summary::-webkit-details-marker { display: none; }
+body[data-shell="workspace"] .dash-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); width: min(88vw, 340px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow-2); padding: 8px; z-index: 160; color: var(--ink);
+}
+body[data-shell="workspace"] .dash-menu a,
+body[data-shell="workspace"] .dash-menu .menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px;
+  border: 0; background: none; border-radius: 8px; color: var(--ink);
+  text-decoration: none; font-size: 13px; text-align: left; cursor: pointer;
+}
+body[data-shell="workspace"] .dash-menu a:hover,
+body[data-shell="workspace"] .dash-menu .menu-item:hover { background: var(--surface-2); }
+body[data-shell="workspace"] .dash-menu .menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+body[data-shell="workspace"] .dash-menu svg { width: 16px; height: 16px; }
+body[data-shell="workspace"] .dash-scrim { position: fixed; inset: 56px 0 0 0; background: rgba(0,0,0,.45); z-index: 130; }
+
+/* Shell + sidebar */
+body[data-shell="workspace"] .app-shell { display: block; padding-top: 56px; min-height: 100vh; }
+body[data-shell="workspace"] .sidebar {
+  position: fixed; top: 56px; bottom: 0; left: 0; width: 240px; height: auto;
+  display: flex; padding: 8px; overflow-y: auto; z-index: 110;
+  background: color-mix(in srgb, var(--surface) 90%, var(--paper));
+  border-right: 1px solid var(--line);
+}
+body[data-shell="workspace"] .dash-nav { display: flex; flex-direction: column; width: 100%; gap: 2px; position: static; }
+body[data-shell="workspace"] .dash-nav-main { flex: 1; display: grid; gap: 2px; align-content: start; }
+body[data-shell="workspace"] .dash-nav-bottom { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; display: grid; gap: 2px; }
+body[data-shell="workspace"] .sidebar a,
+body[data-shell="workspace"] .sidebar details.nav-group > summary {
+  display: flex; align-items: center; gap: 8px; min-height: 28px;
+  padding: 3px 8px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  color: var(--ink-muted); text-decoration: none;
+}
+body[data-shell="workspace"] .sidebar details.nav-group > summary { justify-content: flex-start; }
+body[data-shell="workspace"] .sidebar a:hover,
+body[data-shell="workspace"] .sidebar details.nav-group > summary:hover { background: var(--surface-2); color: var(--ink); }
+body[data-shell="workspace"] .sidebar a[aria-current="page"] {
+  background: color-mix(in srgb, var(--terracotta) 15%, transparent);
+  color: var(--ink); font-weight: 600;
+}
+body[data-shell="workspace"] .sidebar svg { width: 20px; height: 20px; flex: none; }
+body[data-shell="workspace"] .sidebar details.nav-group > summary::after { margin-left: auto; }
+body[data-shell="workspace"] .sidebar details.nav-group > a {
+  margin-left: 0; padding-left: 36px; font-size: 12.5px; min-height: 26px;
+}
+body[data-shell="workspace"] .sidebar .nav-badge {
+  margin-left: auto; background: var(--terracotta); color: var(--on-primary);
+  border-radius: 999px; font-size: 11px; line-height: 16px; min-width: 18px;
+  padding: 0 5px; text-align: center; font-weight: 700;
+}
+
+/* Content panel */
+body[data-shell="workspace"] .app-main {
+  margin-left: 240px; min-height: calc(100vh - 56px); height: calc(100vh - 56px);
+  overflow: auto; padding: 24px; background: var(--paper);
+  border-radius: 12px 0 0 0;
+}
+body[data-shell="workspace"] .app-main > * { max-width: 1200px; margin-inline: auto; }
+body[data-shell="workspace"] .app-main .page-head { margin-bottom: 16px; align-items: center; }
+
+/* Density */
+body[data-shell="workspace"] .card { padding: 16px; border-radius: 12px; box-shadow: var(--shadow-1); }
+body[data-shell="workspace"] .grid { gap: 16px; }
+body[data-shell="workspace"] .stack > * + * { margin-top: 16px; }
+body[data-shell="workspace"] .stat-grid { gap: 16px; margin-bottom: 16px; }
+body[data-shell="workspace"] .stat { padding: 16px; border-radius: 12px; }
+body[data-shell="workspace"] .stat span { font-size: 11px; }
+body[data-shell="workspace"] .stat strong { font-family: var(--font-body); font-size: 20px; font-weight: 600; }
+
+body[data-shell="workspace"] .btn,
+body[data-shell="workspace"] .btn-sm {
+  min-height: 32px; height: 32px; padding: 0 12px; border-radius: 8px;
+  font-size: 13px; font-weight: 500; gap: 6px;
+}
+body[data-shell="workspace"] .btn-block { height: auto; min-height: 32px; }
+body[data-shell="workspace"] .icon-btn { width: 32px; height: 32px; min-height: 32px; border-radius: 8px; }
+body[data-shell="workspace"] input,
+body[data-shell="workspace"] select { min-height: 32px; height: 32px; padding: 4px 8px; border-radius: 8px; font-size: 13px; }
+body[data-shell="workspace"] textarea { min-height: 80px; padding: 8px; border-radius: 8px; font-size: 13px; }
+body[data-shell="workspace"] .field { gap: 4px; margin-bottom: 12px; }
+body[data-shell="workspace"] .field > label { font-size: 12px; }
+body[data-shell="workspace"] .hint, body[data-shell="workspace"] .tiny { font-size: 11px; }
+body[data-shell="workspace"] .small { font-size: 12px; }
+
+body[data-shell="workspace"] .table-wrap { border-radius: 12px; }
+body[data-shell="workspace"] table.data { font-size: 13px; }
+body[data-shell="workspace"] table.data th { padding: 8px 12px; font-size: 11px; }
+body[data-shell="workspace"] table.data td { padding: 6px 12px; height: 36px; }
+body[data-shell="workspace"] .badge {
+  font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  padding: 1px 7px; border-radius: 6px;
+}
+body[data-shell="workspace"] .tabs { gap: 2px; margin-bottom: 16px; }
+body[data-shell="workspace"] .tabs a, body[data-shell="workspace"] .tabs button {
+  padding: 8px 10px; font-size: 13px; font-weight: 500; border-radius: 8px 8px 0 0;
+}
+body[data-shell="workspace"] .empty { padding: 32px 16px; }
+body[data-shell="workspace"] .empty strong { font-family: var(--font-body); font-size: 14px; }
+body[data-shell="workspace"] dialog.modal { border-radius: 12px; padding: 16px; }
+body[data-shell="workspace"] .mobile-tabbar { font-size: 11px; }
+body[data-shell="workspace"] .concierge-fab {
+  border-radius: 8px; min-height: 36px; height: 36px; padding: 0 12px; font-size: 12px;
+}
+body[data-shell="workspace"] .concierge-panel { border-radius: 12px; }
+
+/* Orders screen */
+.orders-toolbar { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.orders-toolbar .tabs { margin: 0; border: 0; }
+.orders-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.orders-table th {
+  text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--ink-muted); background: var(--surface-2); padding: 8px 12px; white-space: nowrap;
+}
+.orders-table td { padding: 6px 12px; height: 36px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.orders-table tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.orders-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.order-link { border: 0; background: none; padding: 0; color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.order-link:hover { color: var(--terracotta); }
+.row-check { width: 15px; height: 15px; min-height: 0; accent-color: var(--terracotta); }
+.bulk-bar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+  background: color-mix(in srgb, var(--terracotta) 10%, var(--surface));
+  border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.orders-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
+@media (max-width: 767px) {
+  body[data-shell="workspace"] .dash-menu-btn { display: inline-grid; }
+  body[data-shell="workspace"] .dash-logo { min-width: 0; }
+  body[data-shell="workspace"] .dash-logo span { display: none; }
+  body[data-shell="workspace"] .dash-search kbd { display: none; }
+  body[data-shell="workspace"] .sidebar {
+    transform: translateX(-102%); transition: transform .2s var(--ease);
+    width: 264px; z-index: 140; box-shadow: var(--shadow-2); display: flex;
+  }
+  body[data-shell="workspace"] .sidebar.is-open { transform: none; }
+  body[data-shell="workspace"] .app-main {
+    margin-left: 0; height: auto; min-height: calc(100vh - 56px);
+    padding: 16px; border-radius: 0;
+  }
+  body[data-shell="workspace"] .dash-topbar { gap: 8px; }
+  .orders-table thead { display: none; }
+  .orders-table, .orders-table tbody, .orders-table tr, .orders-table td { display: block; width: 100%; }
+  .orders-table tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .orders-table td { border: 0; height: auto; padding: 2px 12px; white-space: normal; }
+  .orders-table td.hide-sm { display: none; }
+}

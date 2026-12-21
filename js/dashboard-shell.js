@@ -1,42 +1,51 @@
-// Shared dashboard shell for the vendor and admin workspaces.
-// One top bar, one grouped sidebar, phone tabs - the Shopify-style structure
-// drawn in JOVAN's own style. Customer dashboard reuses it in a later stage.
+// Shared dashboard shell: 56px dark top bar, fixed 240px sidebar, content
+// panel with its own scroll. Shopify-style structure, drawn in JOVAN's style.
 import { supabase } from './supabase.js';
 import { currentUser } from './auth.js';
 import { escapeHtml, debounce, toast } from './ui.js';
 
+const icon = (paths) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const ICONS = {
-  search: '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>',
-  bell: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8"/><path d="M8.5 16a1.5 1.5 0 0 0 3 0"/></svg>',
-  store: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l1.5-4h11L17 7"/><path d="M3 7h14v1.5a2.5 2.5 0 0 1-4.7 1.2A2.5 2.5 0 0 1 10 9.7a2.5 2.5 0 0 1-2.3 1A2.5 2.5 0 0 1 3 8.5z"/><path d="M4 10v7h12v-7"/><path d="M8 17v-4h4v4"/></svg>',
-  user: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M4 17c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/></svg>',
-  logout: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h4v14h-4"/><path d="M3 10h9"/><path d="M9 7l3 3-3 3"/></svg>'
+  home: icon('<path d="M3 9.5 10 4l7 5.5"/><path d="M5 8.5V16h10V8.5"/>'),
+  orders: icon('<path d="M5 3h10v14l-2-1.5L11 17l-2-1.5L7 17l-2-1.5z"/><path d="M8 7h4M8 10h4"/>'),
+  products: icon('<path d="M3.5 6.5 10 3l6.5 3.5v7L10 17l-6.5-3.5z"/><path d="M3.5 6.5 10 10l6.5-3.5M10 10v7"/>'),
+  customers: icon('<circle cx="8" cy="7" r="2.6"/><path d="M3 16c.6-2.8 2.6-4.4 5-4.4s4.4 1.6 5 4.4"/><path d="M13 5.2a2.4 2.4 0 0 1 0 4.6M14.5 16c-.2-1.4-.6-2.6-1.4-3.5 2 .2 3.5 1.6 3.9 3.5"/>'),
+  payments: icon('<rect x="3" y="5" width="14" height="10" rx="2"/><path d="M3 8.5h14M6 12.5h3"/>'),
+  marketing: icon('<path d="M4 8.5v3l9 4V4.5z"/><path d="M13 7a3 3 0 0 1 0 6M6.5 11.7V16"/>'),
+  analytics: icon('<path d="M3 16h14"/><path d="M5.5 13V9M10 13V5.5M14.5 13v-5"/>'),
+  store: icon('<path d="M3.5 7 5 3.5h10L16.5 7"/><path d="M3.5 7h13v1.2a2.2 2.2 0 0 1-4 1.3 2.2 2.2 0 0 1-3.5 0 2.2 2.2 0 0 1-3.5 0 2.2 2.2 0 0 1-2-2.5z"/><path d="M5 9.5V16h10V9.5"/><path d="M8.5 16v-3.5h3V16"/>'),
+  settings: icon('<circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M15 5l-1.4 1.4M6.4 13.6 5 15"/>'),
+  reviews: icon('<path d="m10 3 2 4.2 4.6.6-3.4 3.2.9 4.6L10 13.4 5.9 15.6l.9-4.6L3.4 7.8 8 7.2z"/>'),
+  discounts: icon('<path d="M3 10.5V4h6.5l7 7-6 6z"/><circle cx="6.5" cy="6.5" r="1"/>'),
+  support: icon('<path d="M4 4h12v8H9l-4 3v-3H4z"/><path d="M7 7.5h6M7 9.5h4"/>'),
+  search: icon('<circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17"/>'),
+  bell: icon('<path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8"/><path d="M8.5 16a1.5 1.5 0 0 0 3 0"/>'),
+  menu: icon('<path d="M3 6h14M3 10h14M3 14h14"/>'),
+  logout: icon('<path d="M12 3h4v14h-4"/><path d="M3 10h9"/><path d="M9 7l3 3-3 3"/>')
 };
 
 const VENDOR_NAV = [
-  { label: 'Home', href: 'vendor-dashboard.html' },
-  { label: 'Orders', href: 'vendor-orders.html', badge: 'orders' },
-  { label: 'Products', href: 'vendor-products.html', children: [['All products', 'vendor-products.html'], ['Reviews', 'vendor-reviews.html']] },
-  { label: 'Customers', href: 'vendor-customers.html' },
-  { label: 'Payments', href: 'vendor-payouts.html' },
-  { label: 'Marketing', href: 'vendor-marketing.html', children: [['Promo codes', 'vendor-marketing.html'], ['Audience', 'vendor-customers.html']] },
-  { label: 'Analytics', href: 'vendor-analytics.html' },
-  { label: 'Online store', href: 'vendor-storefront.html' },
-  { label: 'Settings', href: 'vendor-settings.html' }
+  { label: 'Home', href: 'vendor-dashboard.html', icon: 'home' },
+  { label: 'Orders', href: 'vendor-orders.html', icon: 'orders', badge: 'orders' },
+  { label: 'Products', href: 'vendor-products.html', icon: 'products', children: [['All products', 'vendor-products.html'], ['Reviews', 'vendor-reviews.html']] },
+  { label: 'Customers', href: 'vendor-customers.html', icon: 'customers' },
+  { label: 'Payments', href: 'vendor-payouts.html', icon: 'payments' },
+  { label: 'Marketing', href: 'vendor-marketing.html', icon: 'marketing', children: [['Promo codes', 'vendor-marketing.html'], ['Audience', 'vendor-customers.html']] },
+  { label: 'Analytics', href: 'vendor-analytics.html', icon: 'analytics' },
+  { label: 'Online store', href: 'vendor-storefront.html', icon: 'store' }
 ];
 
 const ADMIN_NAV = [
-  { label: 'Overview', href: 'admin.html' },
-  { label: 'Vendors', href: 'admin.html#vendors' },
-  { label: 'Orders', href: 'admin.html#orders', badge: 'adminOrders' },
-  { label: 'Customers', href: 'admin.html#customers' },
-  { label: 'Payouts', href: 'admin.html#payouts' },
-  { label: 'Reviews', href: 'admin.html#reviews' },
-  { label: 'Support', href: 'admin.html#support' },
-  { label: 'Discounts', href: 'admin.html#discounts' },
-  { label: 'AI drafts', href: 'admin.html#ai' },
-  { label: 'Audit log', href: 'admin.html#audit' },
-  { label: 'Settings', href: 'admin.html#settings' }
+  { label: 'Overview', href: 'admin.html', icon: 'home' },
+  { label: 'Vendors', href: 'admin.html#vendors', icon: 'store' },
+  { label: 'Orders', href: 'admin.html#orders', icon: 'orders', badge: 'adminOrders' },
+  { label: 'Customers', href: 'admin.html#customers', icon: 'customers' },
+  { label: 'Payouts', href: 'admin.html#payouts', icon: 'payments' },
+  { label: 'Reviews', href: 'admin.html#reviews', icon: 'reviews' },
+  { label: 'Support', href: 'admin.html#support', icon: 'support' },
+  { label: 'Discounts', href: 'admin.html#discounts', icon: 'discounts' },
+  { label: 'AI drafts', href: 'admin.html#ai', icon: 'marketing' },
+  { label: 'Audit log', href: 'admin.html#audit', icon: 'analytics' }
 ];
 
 const file = () => location.pathname.split('/').pop() || 'index.html';
@@ -44,20 +53,20 @@ const file = () => location.pathname.split('/').pop() || 'index.html';
 function isActive(href) {
   const [target, hash] = href.split('#');
   if (target !== file()) return false;
-  if (!hash) return !location.hash || href === 'vendor-dashboard.html' || href === 'admin.html';
+  if (!hash) return !location.hash;
   return location.hash === '#' + hash;
 }
 
 function navItem(item, badges) {
   if (item.children) {
-    const open = item.children.some(([, href]) => isActive(href)) || isActive(item.href);
+    const open = item.children.some(([, href]) => isActive(href));
     return `<details class="nav-group"${open ? ' open' : ''}>
-      <summary>${escapeHtml(item.label)}</summary>
+      <summary>${ICONS[item.icon] || ''}<span>${escapeHtml(item.label)}</span></summary>
       ${item.children.map(([label, href]) => `<a href="${href}"${isActive(href) ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`).join('')}
     </details>`;
   }
   const badge = item.badge && badges[item.badge] ? `<span class="nav-badge">${badges[item.badge]}</span>` : '';
-  return `<a href="${item.href}"${isActive(item.href) ? ' aria-current="page"' : ''}>${escapeHtml(item.label)}${badge}</a>`;
+  return `<a href="${item.href}"${isActive(item.href) ? ' aria-current="page"' : ''}>${ICONS[item.icon] || ''}<span>${escapeHtml(item.label)}</span>${badge}</a>`;
 }
 
 export async function initDashboardShell() {
@@ -69,8 +78,8 @@ export async function initDashboardShell() {
 
   const me = await currentUser().catch(() => null);
   const badges = {};
-
   let vendor = null;
+
   if (me && supabase) {
     if (!isAdmin) {
       const { data } = await supabase.from('vendors').select('id, name, slug, status').eq('owner_id', me.user.id).maybeSingle();
@@ -90,50 +99,65 @@ export async function initDashboardShell() {
 
   const storeHref = vendor ? `store.html?slug=${encodeURIComponent(vendor.slug)}` : 'vendor-dashboard.html';
   header.innerHTML = `
-    <header class="site-header dash-topbar">
-      <div class="container">
-        <a class="brand" href="${isAdmin ? 'admin.html' : 'vendor-dashboard.html'}"><img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">JOVAN<span class="dot">.</span></a>
-        <button class="dash-search" type="button" data-search-open>
-          ${ICONS.search}<span>Search orders, products, customers</span><kbd>Ctrl K</kbd>
-        </button>
-        <div class="header-actions">
-          <details class="dash-menu-wrap">
-            <summary class="icon-btn" aria-label="Notifications">${ICONS.bell}<span class="cart-count" data-notif-count hidden></span></summary>
-            <div class="dash-menu" data-notif-menu><div class="skeleton" style="height:44px"></div></div>
-          </details>
-          <details class="dash-menu-wrap">
-            <summary class="icon-btn" aria-label="Store menu">${ICONS.store}</summary>
-            <div class="dash-menu">
-              <div class="menu-head"><strong>${escapeHtml(vendor?.name || (isAdmin ? 'JOVAN platform' : 'No store yet'))}</strong>
-                <div class="tiny muted">${vendor ? escapeHtml(vendor.status) : isAdmin ? 'Admin console' : 'Open a store to start'}</div></div>
-              ${vendor ? `<a href="${storeHref}" target="_blank" rel="noopener">Visit store ↗</a>
-                <a href="vendor-storefront.html">Store settings</a>
-                <button class="menu-item" type="button" data-copy-store="${escapeHtml(vendor.slug)}">Copy store link</button>` : `<a href="vendor-dashboard.html">Open a store</a>`}
-              <div class="tiny muted" style="padding:8px 10px 0">More stores need the multi-store upgrade.</div>
-            </div>
-          </details>
-          <details class="dash-menu-wrap">
-            <summary class="icon-btn" aria-label="Account menu">${ICONS.user}</summary>
-            <div class="dash-menu">
-              <div class="menu-head"><strong>${escapeHtml(me?.profile?.full_name || 'Account')}</strong><div class="tiny muted">${escapeHtml(me?.user?.email || '')}</div></div>
-              <a href="account.html">My account</a>
-              <a href="settings.html">Settings &amp; appearance</a>
-              ${isAdmin ? '<a href="vendor-dashboard.html">Vendor workspace</a>' : me?.profile?.role === 'admin' ? '<a href="admin.html">Admin console</a>' : ''}
-              <a href="support.html">Support</a>
-              <button class="menu-item" type="button" data-signout>Sign out</button>
-            </div>
-          </details>
-        </div>
+    <header class="dash-topbar" role="banner">
+      <button class="dash-menu-btn icon-btn" type="button" data-dash-menu aria-label="Open menu" aria-expanded="false">${ICONS.menu}</button>
+      <a class="dash-logo" href="${isAdmin ? 'admin.html' : 'vendor-dashboard.html'}">
+        <img src="assets/logo-mark.svg" alt="" width="22" height="22"><span>JOVAN</span>
+      </a>
+      <button class="dash-search" type="button" data-search-open>
+        ${ICONS.search}<span>Search</span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="dash-top-actions">
+        <details class="dash-menu-wrap">
+          <summary class="icon-btn" aria-label="Notifications">${ICONS.bell}<span class="cart-count" data-notif-count hidden></span></summary>
+          <div class="dash-menu" data-notif-menu><div class="skeleton" style="height:44px"></div></div>
+        </details>
+        <details class="dash-menu-wrap">
+          <summary class="icon-btn" aria-label="Store menu">${ICONS.store}</summary>
+          <div class="dash-menu">
+            <div class="menu-head"><strong>${escapeHtml(vendor?.name || (isAdmin ? 'JOVAN platform' : 'No store yet'))}</strong>
+              <div class="tiny muted">${vendor ? escapeHtml(vendor.status) : isAdmin ? 'Admin console' : 'Open a store to start'}</div></div>
+            ${vendor ? `<a href="${storeHref}" target="_blank" rel="noopener">Visit store ↗</a>
+              <a href="vendor-storefront.html">Store settings</a>
+              <button class="menu-item" type="button" data-copy-store="${escapeHtml(vendor.slug)}">Copy store link</button>`
+              : '<a href="vendor-dashboard.html">Open a store</a>'}
+            <a href="account.html">My account</a>
+            <a href="settings.html">Settings &amp; appearance</a>
+            ${isAdmin ? '<a href="vendor-dashboard.html">Vendor workspace</a>' : me?.profile?.role === 'admin' ? '<a href="admin.html">Admin console</a>' : ''}
+            <a href="support.html">Support</a>
+            <button class="menu-item" type="button" data-signout>${ICONS.logout} Sign out</button>
+          </div>
+        </details>
       </div>
-    </header>`;
+    </header>
+    <div class="dash-scrim" data-dash-scrim hidden></div>`;
 
   const nav = isAdmin ? ADMIN_NAV : VENDOR_NAV;
   shell.insertAdjacentHTML('afterbegin', `
-    <aside class="sidebar">
-      <nav aria-label="Workspace sections">
-        ${nav.map((item) => navItem(item, badges)).join('')}
+    <aside class="sidebar" id="dash-sidebar">
+      <nav class="dash-nav" aria-label="Workspace sections">
+        <div class="dash-nav-main">
+          ${nav.map((item) => navItem(item, badges)).join('')}
+        </div>
+        <div class="dash-nav-bottom">
+          <a href="${isAdmin ? 'admin.html#settings' : 'vendor-settings.html'}"${isActive(isAdmin ? 'admin.html#settings' : 'vendor-settings.html') ? ' aria-current="page"' : ''}>${ICONS.settings}<span>Settings</span></a>
+        </div>
       </nav>
     </aside>`);
+
+  // Mobile drawer
+  const sidebar = document.getElementById('dash-sidebar');
+  const scrim = header.querySelector('[data-dash-scrim]');
+  const menuBtn = header.querySelector('[data-dash-menu]');
+  const setDrawer = (open) => {
+    sidebar.classList.toggle('is-open', open);
+    scrim.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.addEventListener('click', () => setDrawer(!sidebar.classList.contains('is-open')));
+  scrim.addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
+  sidebar.addEventListener('click', (e) => { if (e.target.closest('a')) setDrawer(false); });
 
   const tabs = isAdmin
     ? [['admin.html', 'Overview'], ['admin.html#vendors', 'Vendors'], ['admin.html#orders', 'Orders'], ['admin.html#settings', 'More']]
@@ -170,7 +194,6 @@ export async function initDashboardShell() {
     const q = searchInput.value.trim().replace(/[%_]/g, '');
     if (q.length < 2 || !supabase) { searchResults.innerHTML = '<p class="small muted">Type at least two letters.</p>'; return; }
     searchResults.innerHTML = '<div class="skeleton" style="height:80px"></div>';
-
     const productQuery = vendor
       ? supabase.from('products').select('id, title, status').eq('vendor_id', vendor.id).ilike('title', `%${q}%`).limit(5)
       : Promise.resolve({ data: [] });
@@ -179,7 +202,6 @@ export async function initDashboardShell() {
       supabase.from('orders').select('id, order_number, customer_name, status').ilike('order_number', `%${q}%`).limit(5),
       supabase.from('orders').select('customer_name, customer_email').or(`customer_name.ilike.%${q}%,customer_email.ilike.%${q}%`).limit(5)
     ]);
-
     const customerRows = [...new Map((customers.data || []).map((c) => [c.customer_email, c])).values()];
     searchResults.innerHTML =
       group('Products', (products.data || []).map((p) => `<a class="search-result" href="vendor-products.html">${escapeHtml(p.title)} <span class="tiny muted">${escapeHtml(p.status)}</span></a>`)) +
