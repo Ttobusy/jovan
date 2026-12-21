@@ -16,8 +16,6 @@ const NEXT = {
 
 const state = { tab: 'all', q: '', sort: 'new', payment: '', fulfilment: '', page: 0, size: 20, selected: new Set(), groups: [] };
 
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
-
 async function init() {
   bindControls();
   if (demo) {
@@ -301,3 +299,6 @@ async function openDetail(id) {
     }
   }));
 }
+
+// Start after every declaration so nothing is used before initialization.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
