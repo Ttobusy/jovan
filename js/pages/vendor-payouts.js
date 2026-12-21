@@ -28,6 +28,7 @@ async function init() {
           <td class="num">${formatNaira(p.amount_kobo)}</td>
           <td class="small muted">${escapeHtml(p.paystack_transfer_code || '—')}</td></tr>`).join('')}</tbody>
       </table></div>`;
+    $('#accept-methods').innerHTML = '<span class="eyebrow">Payment methods</span><p class="small muted mb-0">Not editable in demo mode.</p>';
     $('#customer-payment-account').innerHTML = '<span class="eyebrow">Customer payment account</span><p class="small muted mb-0">Not editable in demo mode.</p>';
     $('#commission-due').innerHTML = '<span class="eyebrow">Commission due</span><p class="small muted mb-0">Direct vendor payments create commission charges. None in the demo.</p>';
     return;
@@ -50,6 +51,7 @@ async function init() {
     <div class="stat"><span>Settlements</span><strong>${payouts?.length || 0}</strong></div>`;
 
   renderPaystackAccount(account);
+  renderAcceptMethods(ctx.vendor, Boolean(vpa));
   renderCustomerAccount(vpa);
   await renderCharges(charges || []);
   renderSettlements(payouts || []);
@@ -105,6 +107,34 @@ function renderPaystackAccount(account) {
       setBusy(btn, false);
       btn.textContent = 'Save payout account';
     }
+  });
+}
+
+function renderAcceptMethods(vendor, hasTransferDetails) {
+  const hasSub = Boolean(vendor.paystack_subaccount_code);
+  $('#accept-methods').innerHTML = `
+    <span class="eyebrow">Payment methods</span>
+    <h3>What customers can use at your checkout</h3>
+    <form id="accept-form">
+      <label class="check" style="margin:10px 0"><input type="checkbox" id="accept-card" ${vendor.accept_card !== false ? 'checked' : ''} ${hasSub ? '' : 'disabled'}>
+        Card payments (Paystack) ${hasSub ? '' : '<span class="muted small">- connect a payout account first</span>'}</label>
+      <label class="check" style="margin:10px 0"><input type="checkbox" id="accept-transfer" ${vendor.accept_transfer !== false ? 'checked' : ''}>
+        Direct bank transfer to my account ${hasTransferDetails ? '' : '<span class="muted small">- add your payment account below</span>'}</label>
+      <p class="tiny muted">Card needs a connected payout account. Direct transfer needs your customer payment account details below.</p>
+      <button class="btn" type="submit" id="accept-save">Save payment methods</button>
+    </form>`;
+
+  $('#accept-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#accept-save');
+    setBusy(btn, true, 'Saving…');
+    const { error } = await supabase.from('vendors').update({
+      accept_card: hasSub && $('#accept-card').checked,
+      accept_transfer: $('#accept-transfer').checked
+    }).eq('id', ctx.vendor.id);
+    setBusy(btn, false);
+    btn.textContent = 'Save payment methods';
+    toast(error ? error.message : 'Payment methods saved.', error ? 'error' : 'success');
   });
 }
 

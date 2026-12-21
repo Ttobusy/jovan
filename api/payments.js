@@ -44,6 +44,15 @@ async function initiate(req, res) {
   }
 
   const db = adminClient();
+
+  // Only stores that accept card payments can be in a card checkout.
+  const { data: prods } = await db.from('products').select('vendor_id').in('id', items.map((i) => i.product_id));
+  const ids = [...new Set((prods || []).map((p) => p.vendor_id))];
+  const { data: accepting } = await db.from('vendors').select('id, accept_card').in('id', ids);
+  if ((accepting || []).some((v) => v.accept_card === false)) {
+    return fail(res, 409, 'A store in this order does not accept card payments.', 'card_not_accepted');
+  }
+
   const { data: order, error } = await db.rpc('place_order', {
     p_customer_id: me.user.id,
     p_email: me.user.email,
@@ -305,8 +314,9 @@ async function initiateVendorDirect(req, res) {
     return fail(res, 400, 'Direct payment works only when the cart is from one store.', 'multi_vendor');
   }
   const vendorId = vendorIds[0];
-  const { data: vendor } = await db.from('vendors').select('id, name, status').eq('id', vendorId).maybeSingle();
+  const { data: vendor } = await db.from('vendors').select('id, name, status, accept_transfer').eq('id', vendorId).maybeSingle();
   if (!vendor || vendor.status !== 'published') return fail(res, 409, 'This store is not open right now.', 'store');
+  if (vendor.accept_transfer === false) return fail(res, 409, 'This store is not accepting direct transfers.', 'transfer_off');
   const { data: acct } = await db.from('vendor_payment_accounts').select('*')
     .eq('vendor_id', vendorId).eq('active', true).maybeSingle();
   if (!acct) return fail(res, 409, 'This store has not added a payment account yet.', 'no_account');

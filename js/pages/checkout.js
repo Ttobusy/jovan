@@ -36,12 +36,16 @@ if (me) {
     const vendorIds = [...new Set(cartItems.map((i) => i.vendorId).filter(Boolean))];
     let vendorAccount = null;
     let vendorName = '';
+    let vendorFlags = null;
     if (vendorIds.length === 1 && supabase) {
-      const { data } = await supabase.from('vendor_payment_accounts')
-        .select('*').eq('vendor_id', vendorIds[0]).eq('active', true).maybeSingle();
-      vendorAccount = data;
+      const [{ data: acct }, { data: flags }] = await Promise.all([
+        supabase.from('vendor_payment_accounts').select('*').eq('vendor_id', vendorIds[0]).eq('active', true).maybeSingle(),
+        supabase.from('vendors').select('accept_card, accept_transfer').eq('id', vendorIds[0]).maybeSingle()
+      ]);
+      vendorAccount = acct;
+      vendorFlags = flags;
       vendorName = cartItems.find((i) => i.vendorId === vendorIds[0])?.vendorName || 'the store';
-      if (vendorAccount) $('#vendor-direct-option').hidden = false;
+      if (vendorAccount && vendorFlags?.accept_transfer !== false) $('#vendor-direct-option').hidden = false;
     }
 
     const pub = window.JOVAN_ENV?.PAYSTACK_PUBLIC_KEY || '';
@@ -65,8 +69,8 @@ if (me) {
     };
 
     const methods = [];
-    if (vendorAccount) methods.push('vendor_direct');
-    if (paystackConfigured) methods.push('paystack');
+    if (vendorAccount && vendorFlags?.accept_transfer !== false) methods.push('vendor_direct');
+    if (paystackConfigured && (vendorIds.length !== 1 || vendorFlags?.accept_card !== false)) methods.push('paystack');
     if (!methods.length) {
       $('#no-method-note').hidden = false;
       $('#place-order').disabled = true;
