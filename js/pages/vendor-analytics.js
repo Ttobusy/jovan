@@ -2,20 +2,26 @@ import { supabase } from '../supabase.js';
 import { $, escapeHtml, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
+import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
 if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
+  let items;
   if (ctx.demo) {
-    $('#main').innerHTML = '<div class="card" style="max-width:560px"><h2 class="mt-0">Analytics needs real order data</h2><p class="muted">Demo mode has no live orders. Exit demo to see your own numbers.</p><a class="btn btn-secondary" href="vendor-dashboard.html?demo=1">Back to the demo dashboard</a></div>';
-    return;
+    items = DEMO_ORDERS.map((i) => ({
+      ...i,
+      commission_kobo: Number(i.line_total_kobo) - Number(i.vendor_net_kobo),
+      orders: { ...i.orders, created_at: i.created_at }
+    }));
+  } else {
+    const { data, error } = await supabase.from('order_items')
+      .select('title_snapshot, quantity, line_total_kobo, vendor_net_kobo, commission_kobo, fulfillment_status, created_at, orders(status, payment_status, created_at)')
+      .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(1000);
+    if (error) return toast(error.message, 'error');
+    items = data || [];
   }
-
-  const { data: items, error } = await supabase.from('order_items')
-    .select('title_snapshot, quantity, line_total_kobo, vendor_net_kobo, commission_kobo, fulfillment_status, created_at, orders(status, payment_status, created_at)')
-    .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(1000);
-  if (error) return toast(error.message, 'error');
 
   const paid = (items || []).filter((i) => i.orders?.payment_status === 'success');
   const net = paid.reduce((n, i) => n + Number(i.vendor_net_kobo), 0);

@@ -91,6 +91,17 @@ export const DEMO_ORDERS = [
   { id: 'demo-o3', title_snapshot: 'Dinner set for four', quantity: 1, line_total_kobo: 6800000, vendor_net_kobo: 5984000, fulfillment_status: 'shipped', created_at: now, orders: { order_number: 'JV261217-G7H8I9', customer_name: 'Tunde Bakare', customer_email: 'tunde@example.com', customer_phone: '0803 456 7890', payment_status: 'success', status: 'shipped', delivery_address: { street: '9 Oba Akran Ave', city: 'Ikeja', state: 'Lagos' } } }
 ];
 
+export const DEMO_REVIEWS = [
+  { id: 'demo-r1', rating: 5, title: 'Beautiful mug', body: 'The speckle is even nicer in person and it arrived well packed.', status: 'published', created_at: now, products: { title: 'Speckled stoneware mug' } },
+  { id: 'demo-r2', rating: 4, title: 'Lovely bowl', body: 'Great weight, slightly smaller than I pictured.', status: 'pending', created_at: now, products: { title: 'Serving bowl, ash glaze' } },
+  { id: 'demo-r3', rating: 5, title: 'Dinner set', body: 'Worth the wait - every piece is different.', status: 'published', created_at: now, products: { title: 'Dinner set for four' } }
+];
+
+export const DEMO_DISCOUNTS = [
+  { code: 'ADA10', kind: 'percent', value: 10, uses: 3, max_uses: 100, active: true, ends_at: null, created_at: now },
+  { code: 'WELCOME500', kind: 'fixed', value: 50000, uses: 1, max_uses: null, active: false, ends_at: null, created_at: now }
+];
+
 export const DEMO_EARNINGS = { unsettled_kobo: 10396000, lifetime_kobo: 41230000, unsettled_items: 4 };
 export const DEMO_PAYOUTS = [
   { id: 'demo-pay-1', amount_kobo: 2200000, status: 'paid', paystack_transfer_code: 'TRF_demo_1', created_at: '2026-12-10T09:00:00Z' },

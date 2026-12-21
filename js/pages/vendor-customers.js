@@ -2,6 +2,7 @@ import { supabase } from '../supabase.js';
 import { $, escapeHtml, formatDate, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
+import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
 let customers = [];
@@ -9,15 +10,16 @@ let customers = [];
 if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
+  let data;
   if (ctx.demo) {
-    $('#main').innerHTML = '<div class="card" style="max-width:560px"><h2 class="mt-0">Customers needs real order data</h2><p class="muted">Demo mode has no live customers. Exit demo to see your own.</p><a class="btn btn-secondary" href="vendor-dashboard.html?demo=1">Back to the demo dashboard</a></div>';
-    return;
+    data = DEMO_ORDERS.map((i) => ({ ...i, order_id: i.orders.order_number }));
+  } else {
+    const res = await supabase.from('order_items')
+      .select('order_id, line_total_kobo, created_at, orders(id, customer_name, customer_email, customer_phone, payment_status, created_at)')
+      .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(1000);
+    if (res.error) return toast(res.error.message, 'error');
+    data = res.data;
   }
-
-  const { data, error } = await supabase.from('order_items')
-    .select('order_id, line_total_kobo, created_at, orders(id, customer_name, customer_email, customer_phone, payment_status, created_at)')
-    .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(1000);
-  if (error) return toast(error.message, 'error');
 
   const map = new Map();
   for (const i of data || []) {
