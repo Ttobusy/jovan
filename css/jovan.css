@@ -1061,3 +1061,16 @@ body.has-shop-tabs { padding-bottom: 64px; }
   body.has-shop-tabs .concierge-fab { bottom: calc(64px + env(safe-area-inset-bottom) + 10px); }
   .market-row > * { flex-basis: 160px; }
 }
+
+/* Tour step motion */
+.tour-card { overflow: hidden; }
+.tour-progress { height: 3px; background: var(--surface-2); border-radius: 999px; margin: -16px -16px 12px; }
+.tour-progress span { display: block; height: 100%; width: 0; background: var(--terracotta); border-radius: 999px; transition: width .28s var(--ease); }
+.tour-content.animate { animation: tour-step .22s var(--ease); }
+@keyframes tour-step { from { opacity: 0; transform: translateY(6px); } }
+.tour-overlay { transition: opacity .18s var(--ease); }
+.tour-overlay.is-closing { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-progress span, .tour-overlay { transition: none; }
+  .tour-content.animate { animation: none; }
+}

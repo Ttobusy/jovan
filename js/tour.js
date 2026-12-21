@@ -25,9 +25,12 @@ export function startTour({ id, uid, steps, force = false }) {
   overlay.innerHTML = `
     <div class="tour-spot" aria-hidden="true"></div>
     <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-      <span class="eyebrow tour-count" style="margin:0"></span>
-      <h2 id="tour-title" style="margin:4px 0 6px;font-size:16px"></h2>
-      <p class="tour-body small" style="margin:0 0 12px"></p>
+      <div class="tour-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${list.length}" aria-valuenow="1"><span></span></div>
+      <div class="tour-content">
+        <span class="eyebrow tour-count" style="margin:0"></span>
+        <h2 id="tour-title" style="margin:4px 0 6px;font-size:16px"></h2>
+        <p class="tour-body small" style="margin:0 0 12px"></p>
+      </div>
       <div class="tour-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-tour-skip>Skip</button>
         <div class="cluster">
@@ -40,6 +43,9 @@ export function startTour({ id, uid, steps, force = false }) {
 
   const spot = overlay.querySelector('.tour-spot');
   const card = overlay.querySelector('.tour-card');
+  const content = overlay.querySelector('.tour-content');
+  const progress = overlay.querySelector('.tour-progress');
+  const progressBar = progress.querySelector('span');
   const count = overlay.querySelector('.tour-count');
   const title = overlay.querySelector('#tour-title');
   const body = overlay.querySelector('.tour-body');
@@ -48,9 +54,11 @@ export function startTour({ id, uid, steps, force = false }) {
 
   const close = (seen = true) => {
     if (seen) markSeen(id, uid);
-    overlay.remove();
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', place);
+    if (reduce) { overlay.remove(); return; }
+    overlay.classList.add('is-closing');
+    setTimeout(() => overlay.remove(), 180);
   };
 
   function place() {
@@ -75,7 +83,15 @@ export function startTour({ id, uid, steps, force = false }) {
     body.innerHTML = step.body;
     back.disabled = index === 0;
     next.textContent = index === list.length - 1 ? 'Done' : 'Next';
+    progress.setAttribute('aria-valuenow', String(index + 1));
+    progressBar.style.width = `${((index + 1) / list.length) * 100}%`;
     next.focus();
+
+    if (!reduce) {
+      content.classList.remove('animate');
+      void content.offsetWidth; // restart the animation
+      content.classList.add('animate');
+    }
   }
 
   function onKey(e) {
