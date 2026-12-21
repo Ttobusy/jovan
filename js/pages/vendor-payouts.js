@@ -199,7 +199,7 @@ async function renderCharges(charges) {
 
   $('#commission-due').innerHTML = `
     <span class="eyebrow">Commission due to JOVAN</span>
-    <p class="small muted">When a customer pays you directly, you hold the money, so JOVAN's commission becomes a charge. This account is for commission only - never send customer order money here.</p>
+    <p class="small muted">When a customer pays you directly, you hold the money, so JOVAN's commission becomes a charge. This account is for commission and bundle payments only - never send customer order money here.</p>
     ${total > 0 ? `
       ${paymentDetailsHtml({ ...details, instructions: `Pay exactly ${formatNaira(total)}. Put your store name in the narration. JOVAN confirms it in the admin console.` }, { heading: 'JOVAN commission account', amountKobo: total, money: formatNaira })}
       <form id="commission-form" style="margin-top:12px">

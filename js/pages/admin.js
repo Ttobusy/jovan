@@ -52,7 +52,7 @@ async function loadAll() {
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
@@ -70,11 +70,12 @@ function renderBundles() {
   $('#bundles-table').innerHTML = !bundles.length
     ? emptyState('No bundle activity yet.', 'Requests appear here when an account asks for Pro or Featured.')
     : `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Account</th><th>Bundle</th><th class="num">Amount</th><th>Status</th><th>Ends</th><th>Requested</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Account</th><th>Bundle</th><th class="num">Amount</th><th>Reference</th><th>Status</th><th>Ends</th><th>Requested</th><th>Actions</th></tr></thead>
       <tbody>${bundles.map((b) => `<tr>
         <td>${escapeHtml(b.profiles?.full_name || 'Account')}</td>
         <td><span class="badge badge-info">${escapeHtml(b.plan)}</span></td>
         <td class="num">${formatNaira(b.amount_kobo)}</td>
+        <td class="small muted">${escapeHtml(b.submitted_reference || '—')}</td>
         <td><span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span></td>
         <td>${b.current_period_end && b.status === 'active' ? formatDate(b.current_period_end) : '—'}</td>
         <td>${formatDate(b.created_at)}</td>

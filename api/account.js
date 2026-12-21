@@ -71,10 +71,47 @@ async function requestBundle(req, res) {
   return ok(res, { subscription: sub });
 }
 
+async function submitBundlePayment(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireUser(req, res);
+  if (!me) return;
+  if (!(await rateLimit(req, 'account:bundle-pay', 10, 3600, me.user.id))) {
+    return fail(res, 429, 'Too many submissions. Try again later.', 'rate');
+  }
+  const body = await readJson(req);
+  if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle', 'bundle');
+  const reference = String(body.reference || '').trim().slice(0, 100);
+  if (reference.length < 3) return fail(res, 400, 'Enter the transfer reference', 'reference');
+
+  const db = adminClient();
+  const { data: sub } = await db.from('subscriptions')
+    .select('id, account_id, status, plan').eq('id', body.subscription_id).eq('account_id', me.user.id).maybeSingle();
+  if (!sub) return fail(res, 404, 'Bundle request not found', 'bundle');
+  if (sub.status !== 'pending') return fail(res, 409, 'This bundle is not waiting for payment', 'status');
+
+  const { error } = await db.from('subscriptions').update({
+    submitted_at: new Date().toISOString(),
+    submitted_reference: reference,
+    submitted_note: body.note ? String(body.note).slice(0, 300) : null
+  }).eq('id', sub.id);
+  if (error) return fail(res, 400, error.message, 'bundle');
+
+  const { data: admins } = await db.from('profiles').select('id').eq('role', 'admin');
+  for (const a of admins || []) {
+    await db.rpc('send_notification', {
+      p_user: a.id, p_kind: 'bundle', p_title: 'Bundle payment submitted',
+      p_body: `A ${sub.plan} bundle payment needs checking.`,
+      p_data: { subscription_id: sub.id }
+    });
+  }
+  return ok(res, { submitted: true });
+}
+
 export default wrap(async (req, res) => {
   switch (getAction(req)) {
     case 'delete-account': return deleteAccount(req, res);
     case 'request-bundle': return requestBundle(req, res);
+    case 'submit-bundle-payment': return submitBundlePayment(req, res);
     default: return fail(res, 404, 'Unknown account action', 'action');
   }
 });

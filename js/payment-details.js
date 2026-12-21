@@ -6,7 +6,7 @@ export const FALLBACK_DETAILS = {
   bank_name: 'Opay',
   account_number: '08144438584',
   account_name: 'JOVAN',
-  instructions: 'Transfer the exact order total, then submit the sender name and transfer reference on your order page. Your order stays pending until JOVAN confirms the payment.'
+  instructions: 'JOVAN account for vendor commission and bundle payments. Never send customer order money here.'
 };
 
 export async function fetchPaymentDetails() {

@@ -43,7 +43,7 @@ const TOPICS = [
   {
     id: 'commission', title: 'Commission and fees',
     keys: ['commission', 'fee', 'percentage', 'charges', 'how much does jovan take'],
-    answer: 'JOVAN takes category-based commission (7-22%) only on successful sales - see <a href="pricing.html">Pricing</a>. When a customer pays you directly, you hold the money, so the commission becomes a charge in your Payouts page, paid to the JOVAN commission account. That account is commission-only: never send customer order money there.',
+    answer: 'JOVAN takes category-based commission (7-22%) only on successful sales - see <a href="pricing.html">Pricing</a>. When a customer pays you directly, you hold the money, so the commission becomes a charge in your Payouts page, paid to the JOVAN account. That account is for commission and bundle payments only: never send customer order money there.',
     links: [['Pricing and rates', 'pricing.html'], ['Payouts', 'vendor-payouts.html']]
   },
   {

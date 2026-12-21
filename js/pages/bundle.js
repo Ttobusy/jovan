@@ -4,6 +4,7 @@ import { requireUser } from '../auth.js';
 import { $, escapeHtml, formatDate, toast, setBusy } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { getMyBundle, bundleBannerHtml } from '../bundle.js';
+import { fetchPaymentDetails, paymentDetailsHtml } from '../payment-details.js';
 
 const me = await requireUser();
 if (me) init(me);
@@ -11,19 +12,55 @@ if (me) init(me);
 async function init() {
   const [bundle, { data: subs }, { data: setting }] = await Promise.all([
     getMyBundle(),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at')
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, submitted_at, submitted_reference')
       .eq('account_id', me.user.id).order('created_at', { ascending: false }).limit(5),
     supabase.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle()
   ]);
   const pending = (subs || []).find((s) => s.status === 'pending');
   const plans = setting?.value?.plans || {};
 
+  let pendingBlock = '';
+  if (!bundle && pending) {
+    const details = await fetchPaymentDetails();
+    pendingBlock = `
+      <div class="alert alert-warn">You requested the <strong>${escapeHtml(pending.plan)}</strong> bundle on ${formatDate(pending.created_at)}. Pay below, then submit your reference so JOVAN can confirm it.</div>
+      ${paymentDetailsHtml({
+        ...details,
+        instructions: `Transfer ${formatNaira(pending.amount_kobo)} and put “JOVAN ${pending.plan} bundle” in the narration. Then submit your reference so JOVAN can confirm it.`
+      }, { heading: 'Pay for your bundle', amountKobo: pending.amount_kobo, money: formatNaira })}
+      ${pending.submitted_at
+        ? `<div class="alert alert-success" style="margin-top:8px">Reference submitted: <strong>${escapeHtml(pending.submitted_reference || '')}</strong>. JOVAN will confirm it and switch on your benefits.</div>`
+        : `<form class="card" id="bundle-pay-form" style="margin-top:8px">
+             <h3 class="mt-0">I have paid</h3>
+             <div class="field"><label for="bp-ref">Transfer reference</label><input id="bp-ref" required maxlength="100" placeholder="Session ID or narration"></div>
+             <div class="field"><label for="bp-note">Note <span class="muted">optional</span></label><input id="bp-note" maxlength="300"></div>
+             <button class="btn" type="submit" id="bp-submit">Submit payment reference</button>
+           </form>`}`;
+  }
+
   $('#bundle-current').innerHTML = bundle
     ? `${bundleBannerHtml(bundle)}
        <p class="small muted" style="margin-top:8px">Your account is recognised in your dashboard and your account. <a href="account.html">Open account</a> · <a href="vendor-dashboard.html">Open vendor workspace</a></p>`
-    : pending
-      ? `<div class="alert alert-warn">You requested the <strong>${escapeHtml(pending.plan)}</strong> bundle on ${formatDate(pending.created_at)}. JOVAN will confirm your payment and switch on the benefits. Contact support with your payment reference if it has been a while.</div>`
-      : '<div class="alert">No active bundle. Choose one below - the benefits apply to your whole account as soon as JOVAN confirms payment.</div>';
+    : pendingBlock
+      || '<div class="alert">No active bundle. Choose one below - the benefits apply to your whole account as soon as JOVAN confirms payment.</div>';
+
+  $('#bundle-pay-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#bp-submit');
+    setBusy(btn, true, 'Submitting…');
+    try {
+      await api('/api/account?action=submit-bundle-payment', {
+        method: 'POST',
+        body: { subscription_id: pending.id, reference: $('#bp-ref').value.trim(), note: $('#bp-note').value.trim() }
+      });
+      toast('Reference submitted. JOVAN will confirm it.', 'success');
+      setTimeout(() => location.reload(), 800);
+    } catch (err) {
+      toast(err.message, 'error');
+      setBusy(btn, false);
+      btn.textContent = 'Submit payment reference';
+    }
+  });
 
   $('#bundle-options').innerHTML = ['pro', 'featured'].map((id) => {
     const plan = plans[id] || {};
