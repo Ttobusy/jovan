@@ -29,7 +29,7 @@ export function startTour({ id, uid, steps, force = false }) {
       <div class="tour-content">
         <span class="eyebrow tour-count" style="margin:0"></span>
         <h2 id="tour-title" style="margin:4px 0 6px;font-size:16px"></h2>
-        <p class="tour-body small" style="margin:0 0 12px"></p>
+        <div class="tour-body small" style="margin:0 0 12px"></div>
       </div>
       <div class="tour-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-tour-skip>Skip</button>

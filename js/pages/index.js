@@ -10,9 +10,9 @@ const SITE_TOUR = [
   { selector: '#home-stores', title: 'Real shops', body: 'Published stores appear here and in the marketplace. Follow a shop to keep up with it.' },
   { selector: '#home-products', title: 'Real products', body: 'Every product is from an active listing, priced in Naira. Add one to the cart from the card.' },
   { selector: '#story', title: 'The JOVAN story', body: 'Scroll this section: the market ring becomes a shopfront, products land on the shelves, and an order slip is stamped paid.' },
-  { selector: '.theme-quote', title: 'Shop in style', body: 'JOVAN has several colour schemes - and you can build your own palette in Settings. It is saved on this device until you change it.' },
+  { selector: '.theme-quote', title: 'Shop in style', body: 'JOVAN has several colour schemes - and you can build your own palette in Settings. It is saved on this device until you change it. <span style="display:block;margin-top:8px"><a class="btn btn-sm" href="settings.html#appearance">Customise your colours</a></span>' },
   { selector: '.concierge-fab', title: 'JOVAN concierge', body: 'The floating helper answers questions about paying, orders, stores and commission on any page.' },
-  { selector: '.site-footer', title: 'The rest of JOVAN', body: 'The footer links to the Guide, Support and the legal pages. The Guide explains every page and feature in one place.' }
+  { selector: '.site-footer', title: 'The rest of JOVAN', body: 'The footer links to the Guide, Support and the legal pages. The Guide explains every page and feature in one place. <span style="display:block;margin-top:8px"><a class="btn btn-sm btn-secondary" href="guide.html">Open the JOVAN guide</a></span>' }
 ];
 
 function startSiteTour(force = false) {
