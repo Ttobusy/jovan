@@ -7,7 +7,6 @@ import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
 const demo = Boolean(ctx?.demo);
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 const NEXT = {
   paid: ['processing', 'shipped', 'delivered'],
@@ -16,6 +15,8 @@ const NEXT = {
 };
 
 const state = { tab: 'all', q: '', sort: 'new', payment: '', fulfilment: '', page: 0, size: 20, selected: new Set(), groups: [] };
+
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
   bindControls();
