@@ -4,6 +4,24 @@ import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState 
 import { formatNaira } from '../money.js';
 import { vendorContext, mountStoreSetup } from './vendor-common.js';
 import { DEMO_ORDERS, DEMO_EARNINGS } from '../demo-data.js';
+import { startTour } from '../tour.js';
+
+const VENDOR_TOUR = [
+  { selector: '.sidebar', title: 'Your workspace', body: 'Every tool lives here - Home, Orders, Products, Customers, Payments, Marketing, Analytics and Online store. Settings is pinned at the bottom.' },
+  { selector: '[data-search-open]', title: 'Find anything', body: 'Press Ctrl+K (or click here) to search orders, products and customers.' },
+  { selector: 'summary[aria-label="Notifications"]', title: 'Notifications', body: 'New orders and confirmed payments land here. The badge counts the unread ones.' },
+  { selector: 'summary[aria-label="Store menu"]', title: 'Your store', body: 'Visit your storefront, copy your link, or jump to your account and settings.' },
+  { selector: '#stat-grid', title: 'The numbers', body: 'Products, active listings, unsettled earnings and lifetime sales at a glance.' },
+  { selector: '#next-steps', title: 'Setup checklist', body: 'Work through it to get your store ready - the meter tracks your progress.' },
+  { selector: '.sidebar a[href="vendor-orders.html"]', title: 'Orders', body: 'Paid orders, transfers waiting for confirmation and fulfilment all live here.' },
+  { selector: '.sidebar a[href="vendor-products.html"]', title: 'Products', body: 'Add items, images, prices and stock. Reviews sit under it.' },
+  { selector: '.sidebar a[href="vendor-payouts.html"]', title: 'Payments', body: 'Your payout account, direct customer payments and the commission you owe JOVAN.' },
+  { selector: 'a[href="vendor-settings.html"]', title: 'Settings', body: 'Profile, appearance, and closing your store or account.' }
+];
+
+function startVendorTour(me, force = false) {
+  return startTour({ id: 'vendor-dashboard', uid: me.user.id, steps: VENDOR_TOUR, force });
+}
 
 const ctx = await vendorContext();
 if (ctx) {
@@ -14,6 +32,7 @@ if (ctx) {
     const danger = document.querySelector('#danger-zone-section');
     if (danger) { danger.hidden = false; document.querySelector('.app-main').appendChild(danger); }
     bindDangerZone(null);
+    setTimeout(() => startVendorTour(ctx.me), 700);
   } else if (ctx.demo) {
     renderDemo(ctx);
   } else {
@@ -124,7 +143,8 @@ async function renderDashboard({ me, vendor }) {
           <span aria-hidden="true" style="width:20px;text-align:center;color:${done ? 'var(--forest)' : 'var(--ink-muted)'}">${done ? '✓' : '○'}</span>
           ${done ? `<span class="muted" style="text-decoration:line-through">${escapeHtml(label)}</span>` : `<a href="${href}">${escapeHtml(label)}</a>`}
         </li>`).join('')}
-    </ul>`;
+    </ul>
+    <button class="btn btn-sm btn-secondary" type="button" data-tour-start style="margin-top:10px">Take the tour</button>`;
 
   $('#recent-orders').innerHTML = !items?.length
     ? emptyState('No orders yet.', 'When a customer buys from you, it appears here.', '<a class="btn btn-sm" href="vendor-products.html">Add a product</a>')
@@ -143,6 +163,8 @@ async function renderDashboard({ me, vendor }) {
       <p class="small" style="margin-top:12px"><a href="vendor-orders.html">See all orders →</a></p>`;
 
   bindDangerZone(vendor);
+  document.querySelector('[data-tour-start]')?.addEventListener('click', () => startVendorTour(ctx.me, true));
+  setTimeout(() => startVendorTour(ctx.me), 700);
 }
 
 function bindDangerZone(vendor) {

@@ -1,0 +1,99 @@
+// A small guided tour: spotlight + one card at the bottom.
+// Shows once per dashboard per account, and can be replayed.
+const keyFor = (id, uid) => `jovan.tour.${id}.${uid || 'guest'}`;
+
+export function tourSeen(id, uid) {
+  try { return localStorage.getItem(keyFor(id, uid)) === '1'; } catch { return false; }
+}
+function markSeen(id, uid) {
+  try { localStorage.setItem(keyFor(id, uid), '1'); } catch { /* storage blocked */ }
+}
+
+export function startTour({ id, uid, steps, force = false }) {
+  if (!force && tourSeen(id, uid)) return false;
+  const list = steps
+    .map((s) => ({ ...s, el: typeof s.selector === 'string' ? document.querySelector(s.selector) : s.selector }))
+    .filter((s) => s.el && !s.el.hasAttribute('hidden'));
+  if (!list.length) return false;
+
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let index = 0;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'tour-overlay';
+  overlay.innerHTML = `
+    <div class="tour-spot" aria-hidden="true"></div>
+    <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <span class="eyebrow tour-count" style="margin:0"></span>
+      <h2 id="tour-title" style="margin:4px 0 6px;font-size:16px"></h2>
+      <p class="tour-body small" style="margin:0 0 12px"></p>
+      <div class="tour-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-tour-skip>Skip</button>
+        <div class="cluster">
+          <button class="btn btn-secondary btn-sm" type="button" data-tour-back>Back</button>
+          <button class="btn btn-sm" type="button" data-tour-next>Next</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const spot = overlay.querySelector('.tour-spot');
+  const card = overlay.querySelector('.tour-card');
+  const count = overlay.querySelector('.tour-count');
+  const title = overlay.querySelector('#tour-title');
+  const body = overlay.querySelector('.tour-body');
+  const back = overlay.querySelector('[data-tour-back]');
+  const next = overlay.querySelector('[data-tour-next]');
+
+  const close = (seen = true) => {
+    if (seen) markSeen(id, uid);
+    overlay.remove();
+    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', place);
+  };
+
+  function place() {
+    const step = list[index];
+    const details = step.el.closest('details');
+    if (details && !details.open) details.open = true;
+    step.el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    const rect = step.el.getBoundingClientRect();
+    const pad = 6;
+    spot.style.top = `${Math.max(4, rect.top - pad)}px`;
+    spot.style.left = `${Math.max(4, rect.left - pad)}px`;
+    spot.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+    spot.style.height = `${Math.min(window.innerHeight - 8, rect.height + pad * 2)}px`;
+  }
+
+  function show() {
+    const step = list[index];
+    if (step.before) step.before();
+    place();
+    count.textContent = `${index + 1} of ${list.length}`;
+    title.textContent = step.title;
+    body.innerHTML = step.body;
+    back.disabled = index === 0;
+    next.textContent = index === list.length - 1 ? 'Done' : 'Next';
+    next.focus();
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowRight') nextStep();
+    if (e.key === 'ArrowLeft' && index > 0) { index--; show(); }
+  }
+
+  function nextStep() {
+    if (index === list.length - 1) return close();
+    index++;
+    show();
+  }
+
+  next.addEventListener('click', nextStep);
+  back.addEventListener('click', () => { if (index > 0) { index--; show(); } });
+  overlay.querySelector('[data-tour-skip]').addEventListener('click', () => close());
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('resize', place);
+  show();
+  return true;
+}

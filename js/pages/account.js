@@ -3,6 +3,17 @@ import { requireUser } from '../auth.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, emptyState, toast, setBusy } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { storeCard } from '../components.js';
+import { startTour } from '../tour.js';
+
+const CUSTOMER_TOUR = [
+  { selector: '.site-header', title: 'Your account', body: 'One sign-in for shopping and selling. The header keeps your cart and account.' },
+  { selector: '[data-tab="orders"]', title: 'Orders', body: 'Every order and its status - pay, upload transfer proof, or follow delivery.', before: () => document.querySelector('[data-tab="orders"]')?.click() },
+  { selector: '[data-tab="following"]', title: 'Following', body: 'The stores you follow, with their latest products.', before: () => document.querySelector('[data-tab="following"]')?.click() },
+  { selector: '[data-tab="notifications"]', title: 'Notifications', body: 'Payment and order updates - live while this page is open.', before: () => document.querySelector('[data-tab="notifications"]')?.click() },
+  { selector: '[data-tab="profile"]', title: 'Profile', body: 'Your details, password change and sign-out.', before: () => document.querySelector('[data-tab="profile"]')?.click() },
+  { selector: '#vendor-cta', title: 'Sell too', body: 'Open your own store with the same account whenever you want.' },
+  { selector: '#concierge-fab', title: 'JOVAN concierge', body: 'Stuck? This floating helper answers from JOVAN help topics on any page.' }
+];
 
 const me = await requireUser();
 if (me) {
@@ -21,6 +32,7 @@ if (me) {
     renderTab(b.dataset.tab);
   }));
   renderTab('orders');
+  setTimeout(() => startTour({ id: 'customer-account', uid: me.user.id, steps: CUSTOMER_TOUR }), 900);
 }
 
 async function renderTab(tab) {
@@ -85,8 +97,10 @@ async function profile(el) {
       <button class="btn" type="submit" id="save-profile">Save details</button>
       <div class="hr"></div>
       <a class="btn btn-secondary" href="password-reset.html" id="reset-pw">Change my password</a>
+      <button class="btn btn-secondary" type="button" id="replay-tour">Replay the dashboard tour</button>
       <button class="btn btn-ghost" type="button" id="sign-out">Sign out</button>
     </form>`;
+  $('#replay-tour')?.addEventListener('click', () => startTour({ id: 'customer-account', uid: me.user.id, steps: CUSTOMER_TOUR, force: true }));
 
   $('#profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
