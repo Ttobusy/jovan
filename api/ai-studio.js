@@ -6,15 +6,10 @@ import { adminClient } from './_lib/supabase.js';
 import { requireVendor } from './_lib/auth.js';
 import { audit } from './_lib/audit.js';
 import { rateLimit } from './_lib/rate.js';
+import { TEMPLATES, buildTemplateDraft } from './_lib/draft.js';
 
 export const config = { api: { bodyParser: false } };
 
-const TEMPLATES = {
-  editorial: { name: 'Editorial', palette: { paper: '#f7f2e9', surface: '#fffdf8', ink: '#241a16', muted: '#6b5b52', accent: '#a64f30', soft: '#f0e8da' } },
-  midnight: { name: 'Midnight', palette: { paper: '#161311', surface: '#211c18', ink: '#f5ede2', muted: '#b8a99d', accent: '#e3bd74', soft: '#2c2520' } },
-  market: { name: 'Market', palette: { paper: '#f4f1e8', surface: '#fffdf5', ink: '#1f2a22', muted: '#5d6b61', accent: '#2f5d46', soft: '#e7e9dd' } },
-  minimal: { name: 'Minimal', palette: { paper: '#fbfbf9', surface: '#ffffff', ink: '#111111', muted: '#666666', accent: '#111111', soft: '#f0f0ec' } }
-};
 
 const hex = (v, fallback) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : fallback);
 const text = (v, max = 300, fallback = '') => (typeof v === 'string' ? v.trim().slice(0, max) : fallback);
@@ -57,37 +52,6 @@ function cleanDraft(raw, template, vendor, brief, source) {
   };
 }
 
-function templateDraft(template, vendor, brief) {
-  const t = TEMPLATES[template] || TEMPLATES.editorial;
-  const titles = {
-    editorial: 'Made slowly. Loved loudly.',
-    midnight: 'After dark, still yours.',
-    market: `Fresh finds from ${vendor.name}.`,
-    minimal: 'Less noise. Better things.'
-  };
-  const firstLine = brief.split(/[.!?]/)[0]?.trim() || brief;
-  return cleanDraft({
-    palette: t.palette,
-    hero: {
-      eyebrow: `${vendor.name} · Independent business`,
-      title: titles[template] || titles.editorial,
-      subtitle: firstLine.slice(0, 200),
-      cta: 'Shop the collection'
-    },
-    about: {
-      title: 'Our story',
-      body: `${vendor.name} is an independent Nigerian business. ${brief} Every order is handled by the people who make it, and we keep our customers updated from payment to delivery.`
-    },
-    sections: ['hero', 'featured', 'about', 'contact'],
-    featured: { title: 'Featured this season', blurb: 'A few of the pieces we are proud of right now.' },
-    contact: { blurb: 'Questions? Reach us on WhatsApp or email - we answer within one business day.' },
-    captions: [
-      `${titles[template]} New from ${vendor.name}.`,
-      `Small business, real people. ${vendor.name} on JOVAN.`,
-      firstLine.slice(0, 200)
-    ]
-  }, template, vendor, brief, 'template');
-}
 
 const SYSTEM = `You are JOVAN's storefront designer. JOVAN is a Nigerian multi-vendor marketplace.
 Given a vendor's brief, return ONE strict JSON object and nothing else (no markdown fences, no commentary) with exactly this shape:
@@ -157,7 +121,7 @@ async function generate(req, res) {
   if (!allowed) return fail(res, 402, 'Monthly AI Studio limit reached. Upgrade to Pro for 20 drafts a month.', 'limit');
 
   const ai = await anthropicDraft(me.vendor, brief, template);
-  const draft = cleanDraft(ai || templateDraft(template, me.vendor, brief), template, me.vendor, brief, ai ? 'ai' : 'template');
+  const draft = cleanDraft(ai || buildTemplateDraft({ template, vendor: me.vendor, brief }), template, me.vendor, brief, ai ? 'ai' : 'template');
 
   const { data: session, error } = await db.from('ai_sessions').insert({
     vendor_id: me.vendor.id, created_by: me.user.id, prompt: brief, template,

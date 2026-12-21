@@ -42,6 +42,10 @@ async function init({ me, vendor }) {
   const { data: usage } = await supabase.from('ai_usage').select('used, limit_count').eq('vendor_id', vendor.id).eq('period', period).maybeSingle();
   $('#credit-note').textContent = `${usage?.used ?? 0} of ${usage?.limit_count ?? (vendor.plan === 'pro' ? 20 : 5)} drafts used this month.`;
 
+  document.querySelectorAll('[data-example]').forEach((b) => b.addEventListener('click', () => {
+    $('#brief').value = b.dataset.example;
+    $('#brief').focus();
+  }));
   $('#studio-form').addEventListener('submit', (e) => { e.preventDefault(); generate(); });
   $('#regenerate-btn').addEventListener('click', generate);
   $('#publish-btn').addEventListener('click', publish);
