@@ -50,63 +50,45 @@ async function init() {
     <div class="stat"><span>Commission due</span><strong>${formatNaira(due)}</strong></div>
     <div class="stat"><span>Settlements</span><strong>${payouts?.length || 0}</strong></div>`;
 
-  renderPaystackAccount(account);
+  renderPayoutAccount(account);
   renderAcceptMethods(ctx.vendor, Boolean(vpa));
   renderCustomerAccount(vpa);
   await renderCharges(charges || []);
   renderSettlements(payouts || []);
 }
 
-function renderPaystackAccount(account) {
-  if (ctx.vendor.paystack_subaccount_code) {
-    $('#payout-account').innerHTML = `
-      <span class="eyebrow">Payout account</span>
-      <h3>Connected</h3>
-      <p class="small">${account ? `${escapeHtml(account.bank_name)} ····${escapeHtml(account.account_last4)} · ${escapeHtml(account.account_name)}` : 'Your Paystack subaccount is connected.'}</p>
-      <p><span class="badge badge-paid">Ready for split payments</span></p>
-      <p class="small muted">To change bank details, contact support. Full bank details are held by Paystack, never stored by JOVAN.</p>`;
-    return;
-  }
+function renderPayoutAccount(account) {
+  const has = Boolean(account);
   $('#payout-account').innerHTML = `
-    <span class="eyebrow">Payout account (Paystack)</span>
-    <h3>Set up your bank account</h3>
-    <p class="small muted">Required for online Paystack checkout. JOVAN stores only the bank name and last four digits.</p>
-    <form id="payout-form">
-      <div class="field"><label for="bank">Bank</label><select id="bank" required><option value="">Loading banks…</option></select></div>
-      <div class="field"><label for="acct-no">Account number</label><input id="acct-no" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="0123456789"></div>
-      <div class="field"><label for="acct-name">Account name</label><input id="acct-name" required maxlength="100" placeholder="Exactly as your bank shows"></div>
+    <span class="eyebrow">Your payout account</span>
+    <h3>${has ? 'Bank account on file' : 'Add your bank account'}</h3>
+    ${has ? `<p class="small">${escapeHtml(account.bank_name)} ····${escapeHtml(account.account_last4)} · ${escapeHtml(account.account_name)}</p>
+      <p><span class="badge badge-paid">Settlements go here</span></p>` : ''}
+    <form id="payout-form" style="margin-top:8px">
+      <div class="field"><label for="po-bank">Bank name</label><input id="po-bank" required maxlength="60" value="${escapeHtml(account?.bank_name || '')}" placeholder="Opay, GTBank…"></div>
+      <div class="field"><label for="po-number">Account number</label><input id="po-number" required pattern="[0-9]{10,11}" maxlength="11" inputmode="numeric" value="${escapeHtml(account?.account_number || '')}"></div>
+      <div class="field"><label for="po-name">Account name</label><input id="po-name" required maxlength="100" value="${escapeHtml(account?.account_name || '')}"></div>
       <button class="btn" type="submit" id="save-account">Save payout account</button>
-    </form>`;
-
-  let banks = [];
-  api('/api/vendor?action=banks').then((r) => {
-    banks = r.banks;
-    $('#bank').innerHTML = banks.length
-      ? banks.map((b) => `<option value="${escapeHtml(b.code)}" data-name="${escapeHtml(b.name)}">${escapeHtml(b.name)}</option>`).join('')
-      : '<option value="">No banks available</option>';
-  }).catch((err) => toast(err.message, 'error'));
+    </form>
+    <p class="small muted">JOVAN transfers settlement records to this account and marks them paid in your Payouts table. Bank changes are checked by support.</p>`;
 
   $('#payout-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const number = $('#po-number').value.trim();
+    if (!/^[0-9]{10,11}$/.test(number)) return toast('Enter a 10 or 11-digit account number.', 'error');
     const btn = $('#save-account');
-    setBusy(btn, true, 'Connecting…');
-    try {
-      await api('/api/vendor?action=create-subaccount', {
-        method: 'POST',
-        body: {
-          bank_code: $('#bank').value,
-          bank_name: $('#bank').selectedOptions[0]?.dataset.name || 'Bank',
-          account_number: $('#acct-no').value,
-          account_name: $('#acct-name').value.trim()
-        }
-      });
-      toast('Payout account connected.', 'success');
-      setTimeout(() => location.reload(), 700);
-    } catch (err) {
-      toast(err.message, 'error');
-      setBusy(btn, false);
-      btn.textContent = 'Save payout account';
-    }
+    setBusy(btn, true, 'Saving…');
+    const { error } = await supabase.from('vendor_payout_accounts').upsert({
+      vendor_id: ctx.vendor.id,
+      bank_name: $('#po-bank').value.trim(),
+      account_number: number,
+      account_last4: number.slice(-4),
+      account_name: $('#po-name').value.trim()
+    });
+    setBusy(btn, false);
+    btn.textContent = 'Save payout account';
+    toast(error ? error.message : 'Payout account saved.', error ? 'error' : 'success');
+    if (!error) setTimeout(() => location.reload(), 700);
   });
 }
 
@@ -207,6 +189,7 @@ async function renderCharges(charges) {
           <legend>Charges you are paying</legend>
           ${due.map((c) => `<label class="check" style="margin:6px 0"><input type="checkbox" name="charge" value="${c.id}" checked> ${escapeHtml(c.orders?.order_number || 'Order')} · ${formatNaira(c.amount_kobo)}</label>`).join('')}
         </fieldset>
+        <div class="field"><label for="cm-file">Transfer screenshot</label><input id="cm-file" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
         <div class="field"><label for="cm-ref">Transfer reference</label><input id="cm-ref" required maxlength="100" placeholder="Session ID or narration"></div>
         <div class="field"><label for="cm-note">Note <span class="muted">optional</span></label><input id="cm-note" maxlength="300"></div>
         <button class="btn" type="submit" id="cm-submit">I have paid commission</button>
@@ -217,12 +200,22 @@ async function renderCharges(charges) {
     e.preventDefault();
     const ids = [...document.querySelectorAll('input[name="charge"]:checked')].map((x) => x.value);
     if (!ids.length) return toast('Select at least one charge.', 'error');
+    const file = $('#cm-file').files[0];
+    if (!file) return toast('Upload the transfer screenshot.', 'error');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('Use a JPEG, PNG or WebP image.', 'error');
+    if (file.size > 5 * 1024 * 1024) return toast('The screenshot must be under 5MB.', 'error');
+
     const btn = $('#cm-submit');
-    setBusy(btn, true, 'Submitting…');
+    setBusy(btn, true, 'Uploading…');
     try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-50);
+      const proofPath = `${ctx.me.user.id}/${crypto.randomUUID()}-commission-${safe}`;
+      const { error: upErr } = await supabase.storage.from('payment-proofs').upload(proofPath, file);
+      if (upErr) throw upErr;
+      setBusy(btn, true, 'Submitting…');
       await api('/api/vendor?action=submit-commission', {
         method: 'POST',
-        body: { charge_ids: ids, reference: $('#cm-ref').value.trim(), note: $('#cm-note').value.trim() }
+        body: { charge_ids: ids, reference: $('#cm-ref').value.trim(), note: $('#cm-note').value.trim(), proof_path: proofPath }
       });
       toast('Commission payment submitted. JOVAN will confirm it.', 'success');
       setTimeout(() => location.reload(), 800);

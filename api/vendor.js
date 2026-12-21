@@ -111,12 +111,15 @@ async function submitCommission(req, res) {
   if (!ids.length) return fail(res, 400, 'Select at least one commission charge', 'charges');
   const reference = String(body.reference || '').trim().slice(0, 100);
   if (reference.length < 3) return fail(res, 400, 'Enter the transfer reference', 'reference');
+  const proofPath = String(body.proof_path || '').trim().slice(0, 500);
+  if (proofPath.length < 3) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
 
   const db = adminClient();
   const { data, error } = await db.from('commission_charges').update({
     submitted_at: new Date().toISOString(),
     submitted_reference: reference,
-    submitted_note: body.note ? String(body.note).slice(0, 300) : null
+    submitted_note: body.note ? String(body.note).slice(0, 300) : null,
+    submitted_proof_path: proofPath
   }).in('id', ids).eq('vendor_id', me.vendor.id).eq('status', 'due').select('id');
   if (error) return fail(res, 400, error.message, 'charges');
   if (!data?.length) return fail(res, 400, 'No due commission matched those charges', 'charges');

@@ -89,10 +89,14 @@ async function submitBundlePayment(req, res) {
   if (!sub) return fail(res, 404, 'Bundle request not found', 'bundle');
   if (sub.status !== 'pending') return fail(res, 409, 'This bundle is not waiting for payment', 'status');
 
+  const proofPath = String(body.proof_path || '').trim().slice(0, 500);
+  if (proofPath.length < 3) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
+
   const { error } = await db.from('subscriptions').update({
     submitted_at: new Date().toISOString(),
     submitted_reference: reference,
-    submitted_note: body.note ? String(body.note).slice(0, 300) : null
+    submitted_note: body.note ? String(body.note).slice(0, 300) : null,
+    submitted_proof_path: proofPath
   }).eq('id', sub.id);
   if (error) return fail(res, 400, error.message, 'bundle');
 

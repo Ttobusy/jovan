@@ -32,6 +32,7 @@ async function init() {
         ? `<div class="alert alert-success" style="margin-top:8px">Reference submitted: <strong>${escapeHtml(pending.submitted_reference || '')}</strong>. JOVAN will confirm it and switch on your benefits.</div>`
         : `<form class="card" id="bundle-pay-form" style="margin-top:8px">
              <h3 class="mt-0">I have paid</h3>
+             <div class="field"><label for="bp-file">Transfer screenshot</label><input id="bp-file" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
              <div class="field"><label for="bp-ref">Transfer reference</label><input id="bp-ref" required maxlength="100" placeholder="Session ID or narration"></div>
              <div class="field"><label for="bp-note">Note <span class="muted">optional</span></label><input id="bp-note" maxlength="300"></div>
              <button class="btn" type="submit" id="bp-submit">Submit payment reference</button>
@@ -47,11 +48,21 @@ async function init() {
   $('#bundle-pay-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('#bp-submit');
-    setBusy(btn, true, 'Submitting…');
+    const file = $('#bp-file').files[0];
+    if (!file) return toast('Upload the transfer screenshot.', 'error');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('Use a JPEG, PNG or WebP image.', 'error');
+    if (file.size > 5 * 1024 * 1024) return toast('The screenshot must be under 5MB.', 'error');
+
+    setBusy(btn, true, 'Uploading…');
     try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-50);
+      const proofPath = `${me.user.id}/${crypto.randomUUID()}-bundle-${safe}`;
+      const { error: upErr } = await supabase.storage.from('payment-proofs').upload(proofPath, file);
+      if (upErr) throw upErr;
+      setBusy(btn, true, 'Submitting…');
       await api('/api/account?action=submit-bundle-payment', {
         method: 'POST',
-        body: { subscription_id: pending.id, reference: $('#bp-ref').value.trim(), note: $('#bp-note').value.trim() }
+        body: { subscription_id: pending.id, reference: $('#bp-ref').value.trim(), note: $('#bp-note').value.trim(), proof_path: proofPath }
       });
       toast('Reference submitted. JOVAN will confirm it.', 'success');
       setTimeout(() => location.reload(), 800);

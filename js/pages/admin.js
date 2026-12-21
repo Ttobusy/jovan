@@ -35,6 +35,14 @@ function init() {
   $('#refresh').addEventListener('click', () => loadAll());
   $('#release-payouts').addEventListener('click', () => adminAction('release-payouts', {}, 'Settlements released.'));
   $('#admin-discount-form').addEventListener('submit', createAdminDiscount);
+  $('#report-close').addEventListener('click', () => $('#report-dialog').close());
+  $('#report-dialog').addEventListener('click', (e) => { if (e.target.id === 'report-dialog') e.target.close(); });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-report]');
+    if (!btn) return;
+    const [kind, id] = btn.dataset.report.split(':');
+    openReport(kind, id);
+  });
   loadAll();
 }
 
@@ -50,9 +58,9 @@ async function loadAll() {
     supabase.from('support_tickets').select('id, name, email, subject, message, status, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('discount_codes').select('*, vendors(name)').order('created_at', { ascending: false }).limit(100),
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
-    supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at, after').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
@@ -73,7 +81,7 @@ function renderBundles() {
       <thead><tr><th>Account</th><th>Bundle</th><th class="num">Amount</th><th>Reference</th><th>Status</th><th>Ends</th><th>Requested</th><th>Actions</th></tr></thead>
       <tbody>${bundles.map((b) => `<tr>
         <td>${escapeHtml(b.profiles?.full_name || 'Account')}</td>
-        <td><span class="badge badge-info">${escapeHtml(b.plan)}</span></td>
+        <td><button class="order-link" type="button" data-report="bundle:${b.id}"><span class="badge badge-info">${escapeHtml(b.plan)}</span></button></td>
         <td class="num">${formatNaira(b.amount_kobo)}</td>
         <td class="small muted">${escapeHtml(b.submitted_reference || '—')}</td>
         <td><span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span></td>
@@ -232,6 +240,145 @@ function renderAI() {
         <td>${formatDate(a.created_at)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+// ── Full report panel (opened from any tab) ─────────────────────────────
+async function openReport(kind, id) {
+  const dialog = $('#report-dialog');
+  const body = $('#report-body');
+  const field = (k, v) => `<div class="order-line"><span>${escapeHtml(k)}</span><span style="text-align:right;max-width:60%">${v}</span></div>`;
+  const copyBtn = (v) => `<code>${escapeHtml(v)}</code> <button class="btn btn-sm btn-ghost" type="button" data-copy="${escapeHtml(v)}">Copy</button>`;
+  const proofBtn = (path) => path
+    ? `<button class="btn btn-sm btn-secondary" type="button" data-proof-report="${escapeHtml(path)}">View screenshot</button>`
+    : 'No screenshot';
+  const actions = [];
+  let title = '';
+  let html = '';
+
+  if (kind === 'order') {
+    const o = orders.find((x) => x.id === id);
+    if (!o) return;
+    const addr = o.delivery_address || {};
+    title = `Order ${o.order_number}`;
+    html = field('Status', `<span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span>`)
+      + field('Payment', `<span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span>`)
+      + field('Method', escapeHtml(o.payment_method || 'legacy'))
+      + field('Customer', escapeHtml(o.customer_name || 'Customer'))
+      + field('Total', formatNaira(o.total_kobo))
+      + field('Transfer reference', o.manual_payment_ref ? copyBtn(o.manual_payment_ref) : '—')
+      + field('Sender', escapeHtml(o.manual_payment_sender || '—'))
+      + field('Submitted', o.manual_payment_submitted_at ? formatDate(o.manual_payment_submitted_at, true) : '—')
+      + field('Proof', proofBtn(o.payment_proof_path))
+      + field('Delivery address', escapeHtml([addr.street, addr.city, addr.state, addr.landmark].filter(Boolean).join(', ') || '—'))
+      + field('Placed', formatDate(o.created_at, true));
+
+    const { data: items } = await supabase.from('order_items')
+      .select('title_snapshot, quantity, line_total_kobo, vendor_net_kobo, fulfillment_status, vendors(name)')
+      .eq('order_id', id);
+    if (items?.length) {
+      html += `<h3 style="margin-top:12px">Items</h3>` + items.map((i) => field(
+        `${i.title_snapshot} × ${i.quantity} · ${i.vendors?.name || ''}`,
+        `${formatNaira(i.line_total_kobo)} <span class="badge ${statusClass(i.fulfillment_status)}">${statusLabel(i.fulfillment_status)}</span>`
+      )).join('');
+    }
+    if (o.payment_status === 'success' && ['manual_transfer', 'vendor_direct'].includes(o.payment_method)) actions.push(['refund-transfer', 'Record refund', 'btn-danger']);
+    if (['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status !== 'success' && o.manual_payment_submitted_at) {
+      actions.push(['confirm-transfer', 'Confirm transfer', 'btn']);
+      actions.push(['reject-transfer', 'Reject transfer', 'btn-ghost']);
+    }
+    actions.push(['open-order', 'Open order page ↗', 'btn-secondary']);
+  } else if (kind === 'bundle') {
+    const b = bundles.find((x) => x.id === id);
+    if (!b) return;
+    title = `${String(b.plan).charAt(0).toUpperCase() + String(b.plan).slice(1)} bundle`;
+    html = field('Account', escapeHtml(b.profiles?.full_name || 'Account'))
+      + field('Amount', formatNaira(b.amount_kobo))
+      + field('Status', `<span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span>`)
+      + field('Requested', formatDate(b.created_at, true))
+      + field('Reference', b.submitted_reference ? copyBtn(b.submitted_reference) : 'Not submitted')
+      + field('Submitted', b.submitted_at ? formatDate(b.submitted_at, true) : '—')
+      + field('Proof', proofBtn(b.submitted_proof_path))
+      + field('Ends', b.status === 'active' && b.current_period_end ? formatDate(b.current_period_end) : 'Not active')
+      + field('Benefits', (Array.isArray(b.benefits) ? b.benefits : []).map((x) => escapeHtml(x)).join('<br>') || '—');
+    if (b.status === 'pending') {
+      actions.push(['activate-bundle', 'Activate bundle', 'btn']);
+      actions.push(['reject-bundle', 'Reject request', 'btn-ghost']);
+    }
+  } else if (kind === 'vendor') {
+    const v = vendors.find((x) => x.id === id);
+    if (!v) return;
+    title = v.name;
+    html = field('Store link', `<a href="store.html?slug=${encodeURIComponent(v.slug)}" target="_blank" rel="noopener">${escapeHtml(v.slug)} ↗</a>`)
+      + field('Status', `<span class="badge ${statusClass(v.status)}">${statusLabel(v.status)}</span>`)
+      + field('Plan', `<span class="badge badge-info">${escapeHtml(v.plan)}</span>`)
+      + field('Commission override', v.commission_override_bps === null ? 'None (category rate)' : `${(v.commission_override_bps / 100).toFixed(2)}%`)
+      + field('Featured until', v.featured_until ? formatDate(v.featured_until) : '—')
+      + field('Joined', formatDate(v.created_at));
+    actions.push(v.status === 'published' ? ['suspend-vendor', 'Suspend store', 'btn-ghost'] : ['publish-vendor', 'Publish store', 'btn']);
+  } else {
+    return;
+  }
+
+  const reviews = auditLogs.filter((a) => a.action === 'admin.review' && a.entity_id === id);
+  body.innerHTML = `
+    <h2 id="report-title" style="margin-bottom:8px">${escapeHtml(title)}</h2>
+    ${html}
+    <h3 style="margin-top:16px">Review</h3>
+    ${reviews.length
+      ? `<div class="stack" style="margin-bottom:8px">${reviews.map((r) => `<div class="card card-flat small"><span class="muted">${formatDate(r.created_at, true)}</span><br>${escapeHtml(r.after?.note || '')}</div>`).join('')}</div>`
+      : '<p class="small muted">No review notes yet.</p>'}
+    <div class="field"><label for="review-note">Add a review note</label>
+      <textarea id="review-note" maxlength="1000" style="min-height:70px" placeholder="What did you check? Anything suspicious?"></textarea></div>
+    <button class="btn btn-sm btn-secondary" type="button" id="review-save">Save review</button>
+    <div class="cluster" style="margin-top:16px" id="report-actions">
+      ${actions.map(([action, label, cls]) => `<button class="btn ${cls}" type="button" data-report-action="${action}">${label}</button>`).join('')}
+    </div>`;
+
+  dialog.showModal();
+
+  $('#review-save').addEventListener('click', async () => {
+    const note = $('#review-note').value.trim();
+    if (!note) return toast('Write a note first.', 'error');
+    try {
+      await api('/api/admin?action=save-review', { method: 'POST', body: { entity: kind, entity_id: id, note } });
+      toast('Review saved.', 'success');
+      await loadAll();
+      dialog.close();
+    } catch (err) { toast(err.message, 'error'); }
+  });
+  body.querySelectorAll('[data-proof-report]').forEach((b) => b.addEventListener('click', async () => {
+    const { data, error } = await supabase.storage.from('payment-proofs').createSignedUrl(b.dataset.proofReport, 600);
+    if (error) return toast(error.message, 'error');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  }));
+  body.querySelectorAll('[data-report-action]').forEach((b) => b.addEventListener('click', () => runReportAction(b.dataset.reportAction, id)));
+}
+
+function runReportAction(action, id) {
+  if (action === 'open-order') { window.open(`order.html?id=${encodeURIComponent(id)}`, '_blank', 'noopener'); return; }
+  if (action === 'confirm-transfer') {
+    if (confirm('Confirm the transfer is in the account?')) adminAction('confirm-transfer', { order_id: id }, 'Payment confirmed.');
+    return;
+  }
+  if (action === 'reject-transfer') {
+    const reason = prompt('Reason shown to the customer:');
+    if (reason?.trim()) adminAction('reject-transfer', { order_id: id, reason: reason.trim() }, 'Transfer rejected.');
+    return;
+  }
+  if (action === 'refund-transfer') {
+    if (confirm('Only after sending the refund. Continue?')) adminAction('refund-transfer', { order_id: id }, 'Refund recorded.');
+    return;
+  }
+  if (action === 'activate-bundle') {
+    if (confirm('Activate this bundle? Only after the payment is received.')) adminAction('activate-bundle', { subscription_id: id }, 'Bundle activated.');
+    return;
+  }
+  if (action === 'reject-bundle') {
+    if (confirm('Reject this bundle request?')) adminAction('reject-bundle', { subscription_id: id }, 'Request rejected.');
+    return;
+  }
+  if (action === 'publish-vendor') { adminAction('publish-vendor', { vendor_id: id }, 'Store published.'); return; }
+  if (action === 'suspend-vendor' && confirm('Suspend this store?')) adminAction('suspend-vendor', { vendor_id: id }, 'Store suspended.');
+}
+
 function renderAudit() {
   $('#audit-table').innerHTML = !auditLogs.length
     ? emptyState('Nothing logged yet.', 'Admin actions are recorded here.')
@@ -260,7 +407,7 @@ function renderVendors() {
     : `<div class="table-wrap"><table class="data">
       <thead><tr><th>Store</th><th>Status</th><th>Plan</th><th class="num">Override</th><th>Joined</th><th>Actions</th></tr></thead>
       <tbody>${vendors.map((v) => `<tr>
-        <td><strong>${escapeHtml(v.name)}</strong><div class="small muted">${escapeHtml(v.slug)}</div></td>
+        <td><button class="order-link" type="button" data-report="vendor:${v.id}">${escapeHtml(v.name)}</button><div class="small muted">${escapeHtml(v.slug)}</div></td>
         <td><span class="badge ${statusClass(v.status)}">${statusLabel(v.status)}</span></td>
         <td><span class="badge badge-info">${escapeHtml(v.plan)}</span></td>
         <td class="num">${v.commission_override_bps === null ? '—' : `${(v.commission_override_bps / 100).toFixed(2)}%`}</td>
@@ -295,7 +442,7 @@ function renderOrders() {
     : `<div class="table-wrap"><table class="data">
       <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Payment</th><th class="num">Total</th><th>Date</th><th>Actions</th></tr></thead>
       <tbody>${orders.map((o) => `<tr>
-        <td>${escapeHtml(o.order_number)}</td>
+        <td><button class="order-link" type="button" data-report="order:${o.id}">${escapeHtml(o.order_number)}</button></td>
         <td>${escapeHtml(o.customer_name || 'Customer')}</td>
         <td><span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
         <td><span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span>
@@ -392,6 +539,7 @@ async function adminAction(action, body, successMessage) {
   try {
     await api(`/api/admin?action=${encodeURIComponent(action)}`, { method: 'POST', body });
     toast(successMessage, 'success');
+    $('#report-dialog')?.close();
     await loadAll();
   } catch (err) {
     toast(err.message, 'error');

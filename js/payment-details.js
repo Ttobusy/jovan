@@ -5,8 +5,8 @@ import { escapeHtml } from './ui.js';
 export const FALLBACK_DETAILS = {
   bank_name: 'Opay',
   account_number: '08144438584',
-  account_name: 'JOVAN',
-  instructions: 'JOVAN account for vendor commission and bundle payments. Never send customer order money here.'
+  account_name: 'HADASSAH',
+  instructions: 'JOVAN account (account name HADASSAH) for vendor commission and bundle payments. Put your order or bundle reference in the narration. Never send customer order money here.'
 };
 
 export async function fetchPaymentDetails() {

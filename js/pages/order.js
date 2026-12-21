@@ -136,7 +136,7 @@ async function renderPaymentPanel(order) {
           : `<h2 style="font-size:1.2rem" class="mt-0">Already sent the transfer?</h2>
              <form id="transfer-form">
                <div class="field"><label for="tr-sender">Name on the transfer</label><input id="tr-sender" required maxlength="100" autocomplete="name"></div>
-               <div class="field"><label for="tr-ref">Transfer reference / session ID</label><input id="tr-ref" required maxlength="80"></div>
+               <div class="field"><label for="tr-ref">Transfer reference / session ID</label><input id="tr-ref" required maxlength="80"><span class="hint">Use <strong>${escapeHtml(order.order_number)}</strong> in your narration so the payment can be matched to this order.</span></div>
                <div class="field"><label for="tr-note">Note <span class="muted">optional</span></label><textarea id="tr-note" maxlength="500" style="min-height:70px"></textarea></div>
                <button class="btn btn-block" type="submit" id="tr-submit">I have paid - submit details</button>
              </form>`}
@@ -180,12 +180,14 @@ async function renderVendorDirect(order, panel) {
                <input id="vt-file" type="file" accept="image/jpeg,image/png,image/webp" required>
                <span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
              <div class="field"><label for="vt-sender">Name on the transfer</label><input id="vt-sender" required maxlength="100"></div>
-             <div class="field"><label for="vt-ref">Transfer reference / session ID</label><input id="vt-ref" required maxlength="80"></div>
+             <div class="field"><label for="vt-ref">Transfer reference / session ID</label><input id="vt-ref" required maxlength="80"><span class="hint">Use <strong>${escapeHtml(order.order_number)}</strong> in your narration so the payment can be matched to this order.</span></div>
              <div class="field"><label for="vt-note">Note <span class="muted">optional</span></label><textarea id="vt-note" maxlength="500" style="min-height:60px"></textarea></div>
              <button class="btn btn-block" type="submit" id="vt-submit">I have paid - submit proof</button>
            </form>`}
       </div>
     </div>`;
+
+  if ($('#vt-ref') && !$('#vt-ref').value) $('#vt-ref').value = order.order_number;
 
   if (deadline) {
     const el = $('#pay-countdown');
@@ -246,6 +248,7 @@ async function renderVendorDirect(order, panel) {
 }
 
 async function bindManualForm(order) {
+  if ($('#tr-ref') && !$('#tr-ref').value) $('#tr-ref').value = order.order_number;
   $('#transfer-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('#tr-submit');

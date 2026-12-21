@@ -191,6 +191,18 @@ export default wrap(async (req, res) => {
         return ok(res, { confirmed: true });
       });
 
+    case 'save-review':
+      return act(req, res, async ({ me, body, db }) => {
+        const note = String(body.note || '').trim().slice(0, 1000);
+        if (!note) return fail(res, 400, 'Write a note first', 'note');
+        const entity = String(body.entity || '').slice(0, 40);
+        const entityId = String(body.entity_id || '').slice(0, 100);
+        await db.from('audit_logs').insert({
+          actor_id: me.user.id, action: 'admin.review', entity, entity_id: entityId, after: { note }
+        });
+        return ok(res, { saved: true });
+      });
+
     case 'activate-bundle':
       return act(req, res, async ({ me, body, db }) => {
         if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
