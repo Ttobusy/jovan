@@ -13,7 +13,8 @@ export function startTour({ id, uid, steps, force = false }) {
   if (!force && tourSeen(id, uid)) return false;
   const list = steps
     .map((s) => ({ ...s, el: typeof s.selector === 'string' ? document.querySelector(s.selector) : s.selector }))
-    .filter((s) => s.el && !s.el.hasAttribute('hidden'));
+    .filter((s) => s.el && !s.el.hasAttribute('hidden')
+      && (s.el.getClientRects().length > 0 || s.el.closest('details')));
   if (!list.length) return false;
 
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
