@@ -2,6 +2,24 @@ import { supabase } from '../supabase.js';
 import { $, emptyState } from '../ui.js';
 import { storeCard, productCard, bindQuickAdd, skeletons } from '../components.js';
 import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
+import { startTour } from '../tour.js';
+
+const SITE_TOUR = [
+  { selector: '.site-header', title: 'Welcome to JOVAN', body: 'The marketplace and storefront builder for independent Nigerian businesses. The menu has every main page - Marketplace, How it works, AI Studio, Pricing and Support.' },
+  { selector: '.hero-actions', title: 'Two ways in', body: '“I want to sell” opens a free store. “I want to shop” takes you to the marketplace. One account does both.' },
+  { selector: '#home-stores', title: 'Real shops', body: 'Published stores appear here and in the marketplace. Follow a shop to keep up with it.' },
+  { selector: '#home-products', title: 'Real products', body: 'Every product is from an active listing, priced in Naira. Add one to the cart from the card.' },
+  { selector: '#story', title: 'The JOVAN story', body: 'Scroll this section: the market ring becomes a shopfront, products land on the shelves, and an order slip is stamped paid.' },
+  { selector: '.theme-quote', title: 'Shop in style', body: 'JOVAN has several colour schemes - and you can build your own palette in Settings. It is saved on this device until you change it.' },
+  { selector: '.concierge-fab', title: 'JOVAN concierge', body: 'The floating helper answers questions about paying, orders, stores and commission on any page.' },
+  { selector: '.site-footer', title: 'The rest of JOVAN', body: 'The footer links to the Guide, Support and the legal pages. The Guide explains every page and feature in one place.' }
+];
+
+function startSiteTour(force = false) {
+  return startTour({ id: 'site', uid: 'public', steps: SITE_TOUR, force });
+}
+document.querySelector('[data-site-tour]')?.addEventListener('click', () => startSiteTour(true));
+setTimeout(() => startSiteTour(), 1000);
 
 // Motion is always on. There is no toggle and no animations page.
 // The only gate is the visitor's own prefers-reduced-motion setting (CSS).

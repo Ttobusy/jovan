@@ -235,6 +235,12 @@ header .brand { view-transition-name: jv-brand; }
 .icon-btn { transition: background .12s var(--ease), border-color .12s var(--ease), transform .12s var(--ease); }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn:active { transform: translateY(1px); }
+/* Signed-in name tag: compact, not a giant circle. */
+.header-actions .icon-btn.nav-account {
+  width: auto; max-width: 130px; padding-inline: 12px;
+  font-size: .8125rem; font-weight: 600; letter-spacing: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
 /* ── Forms ───────────────────────────────────────────────────────────── */
 .field { display: grid; gap: 6px; margin-bottom: var(--s-4); }
