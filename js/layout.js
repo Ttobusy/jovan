@@ -145,4 +145,15 @@ export function initLayout() {
 
   if (header) header.innerHTML = publicHeader();
   if (footer) footer.innerHTML = publicFooter();
+
+  // Shopping tab bar on phones, for the shopping pages.
+  const shopPages = ['index.html', 'marketplace.html', 'product.html', 'store.html', 'cart.html', 'checkout.html', 'order.html', 'account.html'];
+  if (shopPages.includes(currentFile()) && !document.querySelector('.shop-tabbar')) {
+    const items = [['index.html', 'Home'], ['marketplace.html', 'Search'], ['cart.html', 'Cart'], ['account.html', 'Orders'], ['auth.html', 'Account']];
+    document.body.insertAdjacentHTML('beforeend', `
+      <nav class="mobile-tabbar shop-tabbar" aria-label="Shop navigation">
+        ${items.map(([href, label]) => `<a href="${withDemo(href)}"${currentFile() === href ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+      </nav>`);
+    document.body.classList.add('has-shop-tabs');
+  }
 }

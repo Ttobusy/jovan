@@ -5,17 +5,22 @@ import { addToCart } from './cart.js';
 import { toast } from './ui.js';
 import { withDemo } from './demo-data.js';
 
-export function productCard(p) {
+export function productCard(p, { saved = false, rating = null } = {}) {
   const img = p.images?.[0];
   const stock = Number(p.stock ?? 0);
+  const href = `product.html?id=${encodeURIComponent(p.id)}`;
   return `
   <article class="product-card">
-    <a class="product-media" href="${withDemo(`product.html?id=${encodeURIComponent(p.id)}`)}" aria-label="${escapeHtml(p.title)}">
-      ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="500">` : `<span class="ph" aria-hidden="true">${escapeHtml(initials(p.title))}</span>`}
-    </a>
+    <div class="product-media-wrap">
+      <a class="product-media" href="${href}" aria-label="${escapeHtml(p.title)}">
+        ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="500">` : `<span class="ph" aria-hidden="true">${escapeHtml(initials(p.title))}</span>`}
+      </a>
+      <button class="save-heart" type="button" data-save="${escapeHtml(p.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from saved' : 'Save'} ${escapeHtml(p.title)}">${saved ? '♥' : '♡'}</button>
+    </div>
     <div class="product-body">
-      <a class="product-title" href="${withDemo(`product.html?id=${encodeURIComponent(p.id)}`)}">${escapeHtml(p.title)}</a>
-      <a class="product-vendor" href="${withDemo(`store.html?slug=${encodeURIComponent(p.vendor_slug)}`)}">${escapeHtml(p.vendor_name)}</a>
+      <a class="product-title" href="${href}">${escapeHtml(p.title)}</a>
+      <a class="product-vendor" href="store.html?slug=${encodeURIComponent(p.vendor_slug)}">${escapeHtml(p.vendor_name)}</a>
+      ${rating ? `<span class="product-rating">★ ${rating.average} <span class="muted">(${rating.count})</span></span>` : ''}
       <div class="between" style="margin-top:auto;gap:8px">
         <span class="product-price">${formatNaira(p.price_kobo)}${p.compare_at_kobo ? `<span class="product-compare">${formatNaira(p.compare_at_kobo)}</span>` : ''}</span>
         <button class="btn btn-sm btn-secondary" type="button"
@@ -27,6 +32,29 @@ export function productCard(p) {
           ${stock < 1 ? 'disabled title="Out of stock"' : ''}>${stock < 1 ? 'Sold out' : 'Add'}</button>
       </div>
     </div>
+  </article>`;
+}
+
+export function shopCard(v, photos = [], { following = false } = {}) {
+  const cover = v.banner_url
+    ? `<img src="${escapeHtml(v.banner_url)}" alt="" loading="lazy">`
+    : '<span class="shop-cover-ph" aria-hidden="true"></span>';
+  const featured = v.featured_until && new Date(v.featured_until) > new Date();
+  return `
+  <article class="shop-card">
+    <a class="shop-cover" href="store.html?slug=${encodeURIComponent(v.slug)}" aria-label="Open ${escapeHtml(v.name)}" tabindex="-1">${cover}</a>
+    <div class="shop-body">
+      <span class="store-avatar">${v.logo_url ? `<img src="${escapeHtml(v.logo_url)}" alt="" loading="lazy">` : escapeHtml(initials(v.name))}</span>
+      <div style="min-width:0">
+        <a class="shop-name" href="store.html?slug=${encodeURIComponent(v.slug)}">${escapeHtml(v.name)} ${featured ? '<span class="badge badge-featured">Featured</span>' : ''}</a>
+        <div class="small muted">${escapeHtml(v.category_name || 'Independent store')}</div>
+      </div>
+      <button class="btn btn-sm btn-secondary" type="button" data-follow="${escapeHtml(v.id)}" aria-pressed="${following}" style="margin-left:auto">${following ? 'Following' : 'Follow'}</button>
+    </div>
+    ${photos.length ? `<div class="shop-photos">${photos.slice(0, 3).map((p) => `
+      <a href="product.html?id=${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.title)}">
+        ${p.images?.[0] ? `<img src="${escapeHtml(p.images[0])}" alt="" loading="lazy">` : `<span class="ph-sm">${escapeHtml(initials(p.title))}</span>`}
+      </a>`).join('')}</div>` : ''}
   </article>`;
 }
 

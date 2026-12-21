@@ -38,6 +38,14 @@ async function init() {
 
   document.title = `${p.title} · ${p.vendor_name} · JOVAN`;
   $('#crumb').textContent = p.title;
+
+  // Remember this product for the "Recently viewed" row.
+  try {
+    const key = 'jovan.recent.v1';
+    const list = JSON.parse(localStorage.getItem(key) || '[]').filter((x) => x !== p.id);
+    list.unshift(p.id);
+    localStorage.setItem(key, JSON.stringify(list.slice(0, 12)));
+  } catch { /* storage blocked */ }
   const images = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
   const out = Number(p.stock) < 1;
 
