@@ -31,6 +31,7 @@ const VENDOR_NAV = [
   { label: 'Customers', href: 'vendor-customers.html', icon: 'customers' },
   { label: 'Payments', href: 'vendor-payouts.html', icon: 'payments' },
   { label: 'Marketing', href: 'vendor-marketing.html', icon: 'marketing', children: [['Promo codes', 'vendor-marketing.html'], ['Audience', 'vendor-customers.html']] },
+  { label: 'Discounts', href: 'vendor-marketing.html', icon: 'discounts' },
   { label: 'Analytics', href: 'vendor-analytics.html', icon: 'analytics' },
   { label: 'Online store', href: 'vendor-storefront.html', icon: 'store' }
 ];
