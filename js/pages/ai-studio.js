@@ -2,11 +2,19 @@ import { supabase } from '../supabase.js';
 import { api } from '../api.js';
 import { $, escapeHtml, formatDate, setBusy, toast } from '../ui.js';
 import { vendorContext } from './vendor-common.js';
-import { PRESETS, themePalette } from '../theme.js';
+import { themePalette } from '../theme.js';
 
 const TEMPLATES = [
   ['editorial', 'Editorial'], ['market', 'Market'], ['midnight', 'Midnight'], ['minimal', 'Minimal']
 ];
+// Mood swatches for the studio (the storefront itself gets these palettes
+// from api/_lib/draft.js; these are just the little preview strips).
+const MOOD_SWATCHES = {
+  editorial: { paper: '#f7f2e9', accent: '#a64f30' },
+  market: { paper: '#f4f1e8', accent: '#2f5d46' },
+  midnight: { paper: '#161311', accent: '#e3bd74' },
+  minimal: { paper: '#fbfbf9', accent: '#111111' }
+};
 let template = 'editorial';
 let sessionId = null;
 let lastBrief = '';
@@ -25,7 +33,7 @@ if (ctx?.vendor) {
 
 function renderTemplates() {
   $('#template-grid').innerHTML = TEMPLATES.map(([id, label]) => {
-    const p = PRESETS[id];
+    const p = MOOD_SWATCHES[id] || MOOD_SWATCHES.editorial;
     return `<button type="button" class="template-card" data-template="${id}" aria-pressed="${template === id}">
       <span class="template-swatch" style="background:linear-gradient(135deg, ${p.paper} 55%, ${p.accent} 55%)"></span>
       <strong>${label}</strong>
