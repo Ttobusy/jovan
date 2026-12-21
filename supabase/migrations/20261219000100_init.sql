@@ -12,7 +12,7 @@ create type public.order_status     as enum ('pending_payment', 'paid', 'process
 create type public.payment_status   as enum ('pending', 'success', 'failed', 'abandoned', 'refunded');
 create type public.payout_status    as enum ('pending', 'processing', 'paid', 'failed', 'reversed');
 create type public.plan_tier        as enum ('free', 'pro', 'featured');
-create type public.subscription_status as enum ('active', 'past_due', 'cancelled', 'expired');
+create type public.subscription_status as enum ('pending', 'active', 'past_due', 'cancelled', 'expired');
 create type public.review_status    as enum ('pending', 'published', 'rejected');
 create type public.ai_status        as enum ('draft', 'generated', 'published');
 create type public.ticket_status    as enum ('open', 'in_progress', 'resolved', 'closed');
