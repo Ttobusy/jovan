@@ -1078,3 +1078,17 @@ body.has-shop-tabs { padding-bottom: 64px; }
   .tour-content.animate { animation: tour-fade .12s ease; }
   .tour-overlay { transition: opacity .12s linear; }
 }
+/* Mobile: iOS zooms into form fields under 16px and leaves the page zoomed.
+   Keep the dense desktop sizing, but use 16px controls on phones. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+  .modal, dialog.modal { max-width: calc(100vw - 16px); }
+  .dash-menu { max-width: calc(100vw - 24px); }
+  .table-wrap { max-width: 100%; }
+  .prose table { display: block; overflow-x: auto; }
+  .order-line, .summary-line { gap: 8px; }
+  .order-line span:first-child, .summary-line span:first-child { min-width: 0; overflow-wrap: anywhere; }
+}
+/* Nothing should widen the page; tables keep their own scroll area. */
+html, body { overflow-x: clip; }
+.teaser-row, .orders-table, table.data { min-width: 0; }
