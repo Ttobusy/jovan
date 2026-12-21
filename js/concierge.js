@@ -234,7 +234,7 @@ const TOPICS = [
   },
   {
     id: 'bundles', title: 'Pro and Featured bundles',
-    keys: ['bundle', 'pro plan', 'featured plan', 'subscription', 'payment code', 'jb-'],
+    keys: ['bundle', 'bundles', 'pay for a bundle', 'bundle payment', 'bundle code', 'pro plan', 'featured plan', 'subscription', 'payment code', 'jb-'],
     answer: 'Open <a href="bundle.html">Bundles</a> to request Pro or Featured. Pay the amount shown into the JOVAN account (Opay 08144438584, account name HADASSAH), then submit your screenshot, transfer reference and the amount you sent. JOVAN issues a code like <strong>JB-355F67AF</strong> - give it to JOVAN. Access switches on after the payment is matched, and your end date and weekly reminders appear on your dashboard.',
     links: [['Bundles', 'bundle.html'], ['Pricing', 'pricing.html']]
   },
