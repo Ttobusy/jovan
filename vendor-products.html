@@ -45,8 +45,14 @@
         <div class="field"><label for="p-compare">Compare at (₦) <span class="muted">optional</span></label><input id="p-compare" inputmode="decimal" placeholder="15000"></div>
       </div>
       <div class="grid grid-2">
-        <div class="field"><label for="p-stock">Stock</label><input id="p-stock" type="number" min="0" value="1" required></div>
+        <div class="field" id="stock-field"><label for="p-stock">Stock</label><input id="p-stock" type="number" min="0" value="1" required></div>
         <div class="field"><label for="p-category">Category</label><select id="p-category"></select></div>
+      </div>
+      <p class="small muted" id="service-note" hidden>Service - no stock is tracked. Customers request it like a product.</p>
+      <div class="field" id="custom-category-field" hidden>
+        <label for="p-custom-category">What do you call this category?</label>
+        <input id="p-custom-category" maxlength="60" placeholder="e.g. Cake decorating">
+        <span class="hint">It is saved with the product and shown to customers. Commission for "Others" is 7%.</span>
       </div>
       <div class="field"><label for="p-desc">Description</label><textarea id="p-desc" maxlength="2000" placeholder="Materials, sizing, delivery…"></textarea></div>
       <div class="field">

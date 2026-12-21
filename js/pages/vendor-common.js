@@ -30,7 +30,7 @@ export function slugify(name) {
 
 export async function getCategories() {
   const { data } = await supabase.from('categories')
-    .select('id, slug, name').eq('active', true).order('position');
+    .select('id, slug, name, parent_id, commission_bps').eq('active', true).order('position');
   return data || [];
 }
 

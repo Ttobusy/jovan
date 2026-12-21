@@ -22,17 +22,37 @@ async function init({ me, vendor }) {
     return;
   }
   categories = await getCategories();
-  $('#p-category').innerHTML = categories.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+  const top = categories.filter((c) => !c.parent_id);
+  const services = categories.filter((c) => c.parent_id);
+  $('#p-category').innerHTML =
+    top.map((c) => `<option value="${c.id}" data-slug="${c.slug}">${escapeHtml(c.name)}</option>`).join('')
+    + (services.length
+      ? `<optgroup label="Services">${services.map((c) => `<option value="${c.id}" data-slug="${c.slug}">${escapeHtml(c.name)}</option>`).join('')}</optgroup>`
+      : '');
   await load();
   $('#add-product').addEventListener('click', () => openForm());
   $('#cancel-product').addEventListener('click', () => $('#product-dialog').close());
   $('#product-search').addEventListener('input', render);
+  $('#p-category').addEventListener('change', syncCategoryFields);
   $('#product-form').addEventListener('submit', (e) => save(e, me, vendor));
+}
+
+function syncCategoryFields() {
+  const opt = $('#p-category').selectedOptions[0];
+  const slug = opt?.dataset.slug || '';
+  const isService = slug.startsWith('service-') || opt?.closest('optgroup')?.label === 'Services';
+  const isOthers = slug === 'others' || slug === 'service-others';
+  $('#p-category').dataset.kind = isService ? 'service' : 'product';
+  $('#stock-field').hidden = isService;
+  $('#p-stock').required = !isService;
+  $('#service-note').hidden = !isService;
+  $('#custom-category-field').hidden = !isOthers;
+  $('#p-custom-category').required = isOthers;
 }
 
 async function load() {
   const { data, error } = await supabase.from('products')
-    .select('id, title, slug, price_kobo, compare_at_kobo, stock, status, images, category_id, description, created_at')
+    .select('id, title, slug, price_kobo, compare_at_kobo, stock, kind, custom_category, status, images, category_id, description, created_at')
     .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false });
   if (error) { toast(error.message, 'error'); return; }
   products = data || [];
@@ -55,7 +75,7 @@ function render() {
               </div>
             </td>
             <td class="num">${formatNaira(p.price_kobo)}</td>
-            <td class="num">${p.stock}</td>
+            <td class="num">${p.kind === 'service' ? 'Service' : p.stock}</td>
             <td><span class="badge ${statusClass(p.status)}">${statusLabel(p.status)}</span></td>
             <td>${formatDate(p.created_at)}</td>
             <td class="table-actions">
@@ -82,6 +102,8 @@ function openForm(product) {
   $('#p-compare').value = product?.compare_at_kobo ? product.compare_at_kobo / 100 : '';
   $('#p-stock').value = product?.stock ?? 1;
   $('#p-category').value = product?.category_id || categories[0]?.id || '';
+  $('#p-custom-category').value = product?.custom_category || '';
+  syncCategoryFields();
   $('#p-desc').value = product?.description || '';
   $('#p-status').value = product?.status || 'draft';
   $('#p-images').value = '';
@@ -127,12 +149,15 @@ async function save(e, me, vendor) {
   if (files?.length) await uploadImages(files, me);
 
   const id = $('#product-id').value;
+  const kind = $('#p-category').dataset.kind === 'service' ? 'service' : 'product';
   const payload = {
     title: $('#p-title').value.trim(),
     slug: slugify($('#p-title').value) || `item-${Date.now().toString(36)}`,
     price_kobo: price,
     compare_at_kobo: compare || null,
-    stock: Number($('#p-stock').value) || 0,
+    stock: kind === 'service' ? 1000000 : (Number($('#p-stock').value) || 0),
+    kind,
+    custom_category: $('#custom-category-field').hidden ? null : $('#p-custom-category').value.trim() || null,
     category_id: $('#p-category').value || null,
     description: $('#p-desc').value.trim(),
     status: $('#p-status').value,
