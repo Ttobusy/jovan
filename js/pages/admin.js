@@ -35,6 +35,14 @@ function init() {
   $('#refresh').addEventListener('click', () => loadAll());
   $('#release-payouts').addEventListener('click', () => adminAction('release-payouts', {}, 'Settlements released.'));
   $('#admin-discount-form').addEventListener('submit', createAdminDiscount);
+  $('#bundle-code-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = $('#bundle-code-input').value.trim().toUpperCase();
+    if (!code) return;
+    const found = bundles.find((b) => (b.payment_code || '').toUpperCase() === code);
+    if (found) openReport('bundle', found.id);
+    else toast('No bundle matches that code.', 'error');
+  });
   $('#report-close').addEventListener('click', () => $('#report-dialog').close());
   $('#report-dialog').addEventListener('click', (e) => { if (e.target.id === 'report-dialog') e.target.close(); });
   document.addEventListener('click', (e) => {
@@ -60,7 +68,7 @@ async function loadAll() {
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at, after').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, payment_code, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
@@ -78,11 +86,12 @@ function renderBundles() {
   $('#bundles-table').innerHTML = !bundles.length
     ? emptyState('No bundle activity yet.', 'Requests appear here when an account asks for Pro or Featured.')
     : `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Account</th><th>Bundle</th><th class="num">Amount</th><th>Reference</th><th>Status</th><th>Ends</th><th>Requested</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Account</th><th>Bundle</th><th class="num">Amount</th><th>Code</th><th>Reference</th><th>Status</th><th>Ends</th><th>Requested</th><th>Actions</th></tr></thead>
       <tbody>${bundles.map((b) => `<tr>
         <td>${escapeHtml(b.profiles?.full_name || 'Account')}</td>
         <td><button class="order-link" type="button" data-report="bundle:${b.id}"><span class="badge badge-info">${escapeHtml(b.plan)}</span></button></td>
         <td class="num">${formatNaira(b.amount_kobo)}</td>
+        <td class="small">${b.payment_code ? `<code>${escapeHtml(b.payment_code)}</code>` : '—'}</td>
         <td class="small muted">${escapeHtml(b.submitted_reference || '—')}</td>
         <td><span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span></td>
         <td>${b.current_period_end && b.status === 'active' ? formatDate(b.current_period_end) : '—'}</td>
@@ -293,6 +302,7 @@ async function openReport(kind, id) {
       + field('Amount', formatNaira(b.amount_kobo))
       + field('Status', `<span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span>`)
       + field('Requested', formatDate(b.created_at, true))
+      + field('Payment code', b.payment_code ? copyBtn(b.payment_code) : 'Not issued yet')
       + field('Reference', b.submitted_reference ? copyBtn(b.submitted_reference) : 'Not submitted')
       + field('Submitted', b.submitted_at ? formatDate(b.submitted_at, true) : '—')
       + field('Proof', proofBtn(b.submitted_proof_path))

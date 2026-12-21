@@ -92,11 +92,15 @@ async function submitBundlePayment(req, res) {
   const proofPath = String(body.proof_path || '').trim().slice(0, 500);
   if (proofPath.length < 3) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
 
+  // The code is derived from the subscription id: unique, stable and easy to read.
+  const code = 'JB-' + sub.id.replace(/-/g, '').slice(0, 8).toUpperCase();
+
   const { error } = await db.from('subscriptions').update({
     submitted_at: new Date().toISOString(),
     submitted_reference: reference,
     submitted_note: body.note ? String(body.note).slice(0, 300) : null,
-    submitted_proof_path: proofPath
+    submitted_proof_path: proofPath,
+    payment_code: code
   }).eq('id', sub.id);
   if (error) return fail(res, 400, error.message, 'bundle');
 
@@ -108,7 +112,7 @@ async function submitBundlePayment(req, res) {
       p_data: { subscription_id: sub.id }
     });
   }
-  return ok(res, { submitted: true });
+  return ok(res, { submitted: true, payment_code: code });
 }
 
 export default wrap(async (req, res) => {

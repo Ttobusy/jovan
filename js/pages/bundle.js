@@ -12,7 +12,7 @@ if (me) init(me);
 async function init() {
   const [bundle, { data: subs }, { data: setting }] = await Promise.all([
     getMyBundle(),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, submitted_at, submitted_reference')
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, submitted_at, submitted_reference, payment_code')
       .eq('account_id', me.user.id).order('created_at', { ascending: false }).limit(5),
     supabase.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle()
   ]);
@@ -29,7 +29,11 @@ async function init() {
         instructions: `Transfer ${formatNaira(pending.amount_kobo)} and put “JOVAN ${pending.plan} bundle” in the narration. Then submit your reference so JOVAN can confirm it.`
       }, { heading: 'Pay for your bundle', amountKobo: pending.amount_kobo, money: formatNaira })}
       ${pending.submitted_at
-        ? `<div class="alert alert-success" style="margin-top:8px">Reference submitted: <strong>${escapeHtml(pending.submitted_reference || '')}</strong>. JOVAN will confirm it and switch on your benefits.</div>`
+        ? `<div class="alert alert-success" style="margin-top:8px">Reference submitted: <strong>${escapeHtml(pending.submitted_reference || '')}</strong>.
+             ${pending.payment_code ? `<br>Your payment code: <strong>${escapeHtml(pending.payment_code)}</strong>
+               <button class="btn btn-sm btn-ghost" type="button" data-copy="${escapeHtml(pending.payment_code)}">Copy</button>
+               <br><span class="small">Give this code to JOVAN with your transfer so it can be matched.</span>` : ''}
+             <br>JOVAN will confirm it and switch on your benefits.</div>`
         : `<form class="card" id="bundle-pay-form" style="margin-top:8px">
              <h3 class="mt-0">I have paid</h3>
              <div class="field"><label for="bp-file">Transfer screenshot</label><input id="bp-file" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
@@ -60,11 +64,11 @@ async function init() {
       const { error: upErr } = await supabase.storage.from('payment-proofs').upload(proofPath, file);
       if (upErr) throw upErr;
       setBusy(btn, true, 'Submitting…');
-      await api('/api/account?action=submit-bundle-payment', {
+      const result = await api('/api/account?action=submit-bundle-payment', {
         method: 'POST',
         body: { subscription_id: pending.id, reference: $('#bp-ref').value.trim(), note: $('#bp-note').value.trim(), proof_path: proofPath }
       });
-      toast('Reference submitted. JOVAN will confirm it.', 'success');
+      toast(`Submitted. Your payment code is ${result.payment_code}.`, 'success');
       setTimeout(() => location.reload(), 800);
     } catch (err) {
       toast(err.message, 'error');

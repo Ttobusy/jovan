@@ -63,7 +63,11 @@
 
       <section data-admin-section="bundles" hidden>
         <h2>Bundles</h2>
-        <p class="small muted">Bundle requests from accounts. Activate only after you have received the payment - activation switches on the benefits and sets the expiry date.</p>
+        <p class="small muted">Bundle requests from accounts. Match the payer's code to the record, then activate only after you have received the payment - activation switches on the benefits and sets the expiry date.</p>
+        <form class="searchbar" id="bundle-code-form" style="max-width:440px;margin-bottom:12px">
+          <input id="bundle-code-input" placeholder="Check a payment code (JB-…)" aria-label="Bundle payment code" autocomplete="off">
+          <button class="btn btn-sm" type="submit">Check code</button>
+        </form>
         <div id="bundles-table"></div>
       </section>
 
