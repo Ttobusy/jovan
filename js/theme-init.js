@@ -1,8 +1,9 @@
 // Applied before first paint so the chosen palette never flashes.
 // Stores the visitor's choice ('system', a palette id, or 'custom').
 (function () {
-  var choice = 'system';
-  try { choice = localStorage.getItem('jovan.theme') || 'system'; } catch (e) { /* storage blocked */ }
+  // JOVAN's signature look is the dark palette; "System" is still a choice in Settings.
+  var choice = 'dark';
+  try { choice = localStorage.getItem('jovan.theme') || 'dark'; } catch (e) { /* storage blocked */ }
   var resolved = choice;
   if (choice === 'system') {
     resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

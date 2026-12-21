@@ -20,6 +20,20 @@ if (!reduce && 'IntersectionObserver' in window) {
 
 bindQuickAdd();
 
+// Scroll story: the step in view drives the scene.
+const storySteps = [...document.querySelectorAll('.story-step')];
+const storyVisual = document.getElementById('story-visual');
+if (storySteps.length && storyVisual && 'IntersectionObserver' in window) {
+  const storyIO = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      storyVisual.dataset.activeScene = entry.target.dataset.scene;
+      storySteps.forEach((s) => s.classList.toggle('is-active', s === entry.target));
+    }
+  }, { threshold: 0.6, rootMargin: '-15% 0px -25% 0px' });
+  storySteps.forEach((s) => storyIO.observe(s));
+}
+
 // Loading skeletons - never show an empty directory while data loads.
 $('#home-stores').innerHTML = Array.from({ length: 3 }, () => `
   <div class="store-card" aria-hidden="true">
