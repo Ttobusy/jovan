@@ -98,22 +98,46 @@ async function renderDashboard({ me, vendor }) {
     setTimeout(() => location.reload(), 600);
   });
 
-  const [{ count: allProducts }, { count: activeProducts }, { data: items, error: itemErr }, { data: earnings }] = await Promise.all([
+  const [{ count: allProducts }, { count: activeProducts }, { data: items, error: itemErr }, { data: earnings }, { data: charges }] = await Promise.all([
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('vendor_id', vendor.id),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('vendor_id', vendor.id).eq('status', 'active'),
     supabase.from('order_items')
       .select('id, title_snapshot, quantity, line_total_kobo, vendor_net_kobo, fulfillment_status, created_at, orders(order_number, customer_name, payment_status)')
       .eq('vendor_id', vendor.id).order('created_at', { ascending: false }).limit(6),
-    supabase.from('vendor_earnings').select('*').eq('vendor_id', vendor.id).maybeSingle()
+    supabase.from('vendor_earnings').select('*').eq('vendor_id', vendor.id).maybeSingle(),
+    supabase.from('commission_charges').select('amount_kobo, submitted_at, status').eq('vendor_id', vendor.id).eq('status', 'due')
   ]);
   if (itemErr) console.warn(itemErr);
 
   $('#vendor-overview').hidden = false;
+  const dueTotal = (charges || []).reduce((n, c) => n + Number(c.amount_kobo), 0);
+  const unsubmitted = (charges || []).filter((c) => !c.submitted_at).length;
+  const gross = Number(earnings?.gross_kobo || 0);
+  const commission = Number(earnings?.commission_kobo || 0);
+  const net = Number(earnings?.lifetime_kobo || 0);
+
   $('#stat-grid').innerHTML = `
     <div class="stat"><span>Products</span><strong>${allProducts ?? 0}</strong></div>
     <div class="stat"><span>Active listings</span><strong>${activeProducts ?? 0}</strong></div>
     <div class="stat"><span>Unsettled</span><strong>${formatNaira(earnings?.unsettled_kobo || 0)}</strong></div>
-    <div class="stat"><span>Lifetime sales</span><strong>${formatNaira(earnings?.lifetime_kobo || 0)}</strong></div>`;
+    <div class="stat"><span>Net earnings</span><strong>${formatNaira(net)}</strong></div>
+    ${dueTotal ? `<div class="stat" style="border-color:var(--terracotta)"><span>Commission due</span><strong>${formatNaira(dueTotal)}</strong></div>` : ''}
+    <div class="stat" style="grid-column:1/-1"><span>How your money breaks down</span>
+      <strong style="font-size:15px">${formatNaira(gross)} made − ${formatNaira(commission)} commission = ${formatNaira(net)}</strong>
+      <div class="small muted">Commission is ${gross ? ((commission / gross) * 100).toFixed(1) : '0'}% of your sales.</div>
+    </div>`;
+
+  if (dueTotal > 0) {
+    if (unsubmitted > 0) {
+      $('#commission-lock-amount').textContent = formatNaira(dueTotal);
+      const lock = $('#commission-lock');
+      lock.showModal();
+      lock.addEventListener('cancel', (e) => e.preventDefault());
+    } else {
+      $('#bundle-banner')?.insertAdjacentHTML('afterend',
+        '<div class="alert alert-warn" style="margin-bottom:16px">Commission payment submitted - awaiting JOVAN confirmation.</div>');
+    }
+  }
 
   $('#store-status-card').innerHTML = `
     <span class="eyebrow">Store status</span>

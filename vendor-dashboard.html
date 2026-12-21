@@ -56,6 +56,20 @@
         </section>
       </section>
 
+      <dialog class="modal" id="commission-lock" aria-labelledby="commission-lock-title" style="max-width:540px">
+        <div style="text-align:center">
+          <span class="eyebrow">Commission due</span>
+          <h2 id="commission-lock-title">Dear vendor, it is time to pay your commission.</h2>
+          <p class="muted">Your recent sale was successful. JOVAN has already calculated your commission:</p>
+          <p class="display" id="commission-lock-amount" style="font-size:2rem;margin:8px 0"></p>
+          <p class="small muted">Your dashboard is paused until this is settled. You can pay it now, or read the payment terms first.</p>
+          <div class="cluster" style="justify-content:center;margin-top:12px">
+            <a class="btn" href="vendor-payouts.html#commission-due">Pay my commission</a>
+            <a class="btn btn-secondary" href="commission-terms.html">Terms for paying commission</a>
+          </div>
+        </div>
+      </dialog>
+
       <dialog class="modal" id="account-dialog" aria-labelledby="account-dialog-title">
         <form id="account-form" method="dialog">
           <h2 id="account-dialog-title">Delete my account</h2>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commission payment terms · JOVAN</title>
+  <meta name="description" content="How JOVAN commission is calculated, when it is due, how to pay it and what happens if it is not paid.">
+  <link rel="canonical" href="https://jovanon.vercel.app/commission-terms.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="JOVAN">
+  <meta property="og:title" content="Commission payment terms · JOVAN">
+  <meta property="og:description" content="How JOVAN commission is calculated, when it is due and how to pay it.">
+  <meta property="og:url" content="https://jovanon.vercel.app/commission-terms.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Commission payment terms · JOVAN">
+  <meta name="twitter:description" content="How JOVAN commission is calculated, when it is due and how to pay it.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/jovan.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app-header"></div>
+  <main id="main" class="container section">
+    <article class="prose">
+      <span class="eyebrow">Vendor payments</span>
+      <h1>Commission payment terms</h1>
+      <p class="lead">The plain terms for paying JOVAN's commission on sales where the customer paid you directly.</p>
+
+      <div id="commission-pay" hidden></div>
+      <p class="small muted" id="commission-none">You have no commission due, so there is no payment link on this page.</p>
+
+      <h2>1. What commission is</h2>
+      <p>JOVAN charges a percentage of each successful sale - the category rate shown in your store's category, or a rate agreed for your store. It is not a monthly fee. The exact rate and amount are saved per order line when the order is created.</p>
+
+      <h2>2. When it becomes due</h2>
+      <p>When a customer pays your store directly (bank transfer to your account), you hold the money, so JOVAN's commission becomes a charge owed by you. It is shown in <a href="vendor-payouts.html#commission-due">Payments → Commission due</a> with the order, amount and date.</p>
+      <p>When JOVAN collects the payment itself (for example a bundle or a platform-collected sale), the commission is handled on JOVAN's side and does not appear as a charge to you.</p>
+
+      <h2>3. The dashboard hold</h2>
+      <p>While commission is due and unpaid, your vendor dashboard is paused: only paying your commission, or reading these terms, is available. The amount is already calculated for you. The hold is removed when JOVAN confirms your payment.</p>
+
+      <h2>4. How to pay</h2>
+      <ol>
+        <li>Open <a href="vendor-payouts.html#commission-due">Payments → Commission due</a>.</li>
+        <li>Transfer the exact amount to the JOVAN account shown there (Opay 08144438584, account name <strong>HADASSAH</strong>). Put your store name in the narration.</li>
+        <li>Upload the transfer screenshot and submit the transfer reference and the amount you sent.</li>
+        <li>JOVAN checks the account and marks the charge paid. Keep your receipt.</li>
+      </ol>
+      <p><strong>Never send customer order money to that account.</strong> It is for commission and bundle payments only.</p>
+
+      <h2>5. If you think it is wrong</h2>
+      <p>Do not pay a charge you believe is incorrect. Contact <a href="support.html">support</a> with the order number first - we will check the order record with you.</p>
+
+      <h2>6. Refunds and waivers</h2>
+      <p>If an order is refunded, the related commission charge is waived. Anything already paid is handled case by case with support.</p>
+
+      <h2>7. If it is not paid</h2>
+      <p>Your dashboard stays paused, your store may be restricted from new direct-payment orders, and JOVAN may suspend payouts. JOVAN will remind you before restricting anything further.</p>
+
+      <h2>8. Related documents</h2>
+      <p><a href="vendor-agreement.html">Vendor agreement</a> · <a href="terms.html">Terms of service</a> · <a href="pricing.html">Pricing and rates</a> · <a href="support.html">Support</a></p>
+    </article>
+  </main>
+  <div id="app-footer"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="js/env.js"></script>
+  <script type="module" src="js/boot.js"></script>
+  <script type="module" src="js/pages/commission-terms.js"></script>
+</body>
+</html>
