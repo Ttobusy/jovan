@@ -48,7 +48,7 @@ const ADMIN_NAV = [
   { label: 'Discounts', href: 'admin.html#discounts', icon: 'discounts' },
   { label: 'AI drafts', href: 'admin.html#ai', icon: 'marketing' },
   { label: 'Audit log', href: 'admin.html#audit', icon: 'analytics' },
-  { label: 'Finance · BizLedger', href: 'https://jdashboardy.vercel.app', icon: 'payments', external: true }
+  { label: 'Finance · BizLedger', href: 'admin.html#finance', icon: 'payments' }
 ];
 
 const file = () => location.pathname.split('/').pop() || 'index.html';
