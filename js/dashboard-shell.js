@@ -47,7 +47,8 @@ const ADMIN_NAV = [
   { label: 'Support', href: 'admin.html#support', icon: 'support' },
   { label: 'Discounts', href: 'admin.html#discounts', icon: 'discounts' },
   { label: 'AI drafts', href: 'admin.html#ai', icon: 'marketing' },
-  { label: 'Audit log', href: 'admin.html#audit', icon: 'analytics' }
+  { label: 'Audit log', href: 'admin.html#audit', icon: 'analytics' },
+  { label: 'Finance · BizLedger', href: 'https://jdashboardy.vercel.app', icon: 'payments', external: true }
 ];
 
 const file = () => location.pathname.split('/').pop() || 'index.html';
@@ -68,7 +69,9 @@ function navItem(item, badges) {
     </details>`;
   }
   const badge = item.badge && badges[item.badge] ? `<span class="nav-badge">${badges[item.badge]}</span>` : '';
-  return `<a href="${item.href}"${isActive(item.href) ? ' aria-current="page"' : ''}>${ICONS[item.icon] || ''}<span>${escapeHtml(item.label)}</span>${badge}</a>`;
+  const external = item.external ? ' target="_blank" rel="noopener"' : '';
+  const current = !item.external && isActive(item.href) ? ' aria-current="page"' : '';
+  return `<a href="${item.href}"${external}${current}>${ICONS[item.icon] || ''}<span>${escapeHtml(item.label)}</span>${badge}</a>`;
 }
 
 export async function initDashboardShell() {
