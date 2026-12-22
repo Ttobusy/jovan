@@ -110,6 +110,7 @@ async function loadAll() {
     const { data: money } = await supabase.rpc('admin_finance_summary');
     renderMoney(money?.[0] || null);
   } catch { renderMoney(null); }
+  renderFinance();
 }
 
 function renderMoney(f) {
@@ -122,6 +123,48 @@ function renderMoney(f) {
     ['Commission paid', f.commission_paid_kobo], ['Bundle revenue', f.bundle_revenue_kobo], ['Transfers awaiting', f.pending_transfers_kobo], ['Refunded', f.refunded_kobo]
   ];
   box.innerHTML = rows.map(([label, v]) => `<div class="stat"><span>${label}</span><strong>${formatNaira(v || 0)}</strong></div>`).join('');
+}
+
+function renderFinance() {
+  const box = $('#finance-ledger');
+  if (!box) return;
+  const pendingBundles = bundles.filter((b) => b.status === 'pending');
+  const activeBundles = bundles.filter((b) => b.status === 'active');
+  const due = commissionCharges.filter((c) => c.status === 'due');
+  const openPayouts = payouts.filter((p) => p.status !== 'paid');
+  const awaiting = orders.filter((o) => o.payment_status === 'pending' && o.manual_payment_submitted_at);
+  const sum = (list, key) => list.reduce((n, x) => n + Number(x[key] || 0), 0);
+
+  const card = (title, meta, rows, href) => `
+    <section class="card" style="padding:0;overflow:hidden">
+      <div class="between" style="padding:12px 16px;border-bottom:1px solid var(--line)">
+        <div><h3 style="margin:0">${title}</h3><span class="small muted">${meta}</span></div>
+        <a class="btn btn-sm btn-secondary" href="${href}">Open</a>
+      </div>
+      ${rows.length
+        ? `<table class="data" style="min-width:0"><tbody>${rows.map((r) => `<tr>${r}</tr>`).join('')}</tbody></table>`
+        : '<p class="small muted" style="padding:12px 16px;margin:0">Nothing here.</p>'}
+    </section>`;
+
+  box.innerHTML = `<div class="grid grid-2">
+    ${card('Bundles', `${pendingBundles.length} waiting · ${activeBundles.length} active`,
+      pendingBundles.slice(0, 4).map((b) => `<td>${escapeHtml(b.plan)} · ${formatNaira(b.amount_kobo)}</td><td class="small muted">${escapeHtml(b.profiles?.full_name || 'Account')}</td><td class="num"><button class="btn btn-sm" data-bundle-activate="${b.id}">Activate</button></td>`),
+      'admin.html#bundles')}
+    ${card('Commission due', formatNaira(sum(due, 'amount_kobo')),
+      due.slice(0, 4).map((c) => `<td>${escapeHtml(c.vendors?.name || 'Vendor')}</td><td class="small muted">${escapeHtml(c.orders?.order_number || '')}</td><td class="num">${formatNaira(c.amount_kobo)}</td>`),
+      'admin.html#payouts')}
+    ${card('Payouts open', formatNaira(sum(openPayouts, 'amount_kobo')),
+      openPayouts.slice(0, 4).map((p) => `<td>${escapeHtml(p.vendors?.name || 'Vendor')}</td><td class="small muted">${escapeHtml(p.status)}</td><td class="num">${formatNaira(p.amount_kobo)}</td>`),
+      'admin.html#payouts')}
+    ${card('Transfers awaiting confirmation', formatNaira(sum(awaiting, 'total_kobo')),
+      awaiting.slice(0, 4).map((o) => `<td>${escapeHtml(o.order_number)}</td><td class="small muted">${escapeHtml(o.manual_payment_sender || '')}</td><td class="num">${formatNaira(o.total_kobo)}</td>`),
+      'admin.html#orders')}
+  </div>`;
+
+  box.querySelectorAll('[data-bundle-activate]').forEach((b) => b.addEventListener('click', () => {
+    if (!confirm('Activate this bundle? Only after the payment is received.')) return;
+    adminAction('activate-bundle', { subscription_id: b.dataset.bundleActivate }, 'Bundle activated.');
+  }));
 }
 
 function renderBundles() {
