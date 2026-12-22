@@ -3,6 +3,7 @@ import { $, emptyState } from '../ui.js';
 import { storeCard, productCard, bindQuickAdd, skeletons } from '../components.js';
 import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
 import { startTour } from '../tour.js';
+import { mountBundleBanner } from '../bundle.js';
 
 const SITE_TOUR = [
   { selector: '.site-header', title: 'Welcome to JOVAN', body: 'The marketplace and storefront builder for independent Nigerian businesses. The menu has every main page - Marketplace, How it works, AI Studio, Pricing and Support.' },
@@ -20,6 +21,9 @@ function startSiteTour(force = false) {
 }
 document.querySelector('[data-site-tour]')?.addEventListener('click', () => startSiteTour(true));
 setTimeout(() => startSiteTour(), 1000);
+
+// The Pro welcome on the home page, every time it is opened.
+mountBundleBanner('#home-bundle').catch(() => null);
 
 // Motion is always on. There is no toggle and no animations page.
 // The only gate is the visitor's own prefers-reduced-motion setting (CSS).

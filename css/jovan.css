@@ -1104,3 +1104,4 @@ html, body { overflow-x: clip; }
 }
 .bundle-benefits li { font-size: .8125rem; color: var(--ink-muted); display: flex; gap: 6px; align-items: center; }
 .bundle-benefits li::before { content: "✓"; color: var(--forest); font-weight: 700; }
+#home-bundle:not(:empty) { padding-block: 16px 0; }
