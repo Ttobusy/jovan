@@ -105,7 +105,7 @@ function openForm(product) {
   $('#p-custom-category').value = product?.custom_category || '';
   syncCategoryFields();
   $('#p-desc').value = product?.description || '';
-  $('#p-status').value = product?.status || 'draft';
+  $('#p-status').value = product?.status || 'active';
   $('#p-images').value = '';
   renderPreviews();
   $('#product-dialog').showModal();
