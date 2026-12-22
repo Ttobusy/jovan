@@ -145,6 +145,7 @@ export async function initDashboardShell() {
           ${nav.map((item) => navItem(item, badges)).join('')}
         </div>
         <div class="dash-nav-bottom">
+          <a href="index.html">${ICONS.store}<span>Back to JOVAN site</span></a>
           <a href="${isAdmin ? 'admin.html#settings' : 'vendor-settings.html'}"${isActive(isAdmin ? 'admin.html#settings' : 'vendor-settings.html') ? ' aria-current="page"' : ''}>${ICONS.settings}<span>Settings</span></a>
         </div>
       </nav>
