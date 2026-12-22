@@ -80,6 +80,23 @@ async function loadAll() {
   catch { authUsers = []; }
   renderStats(); renderVendors(); renderOrders(); renderCustomers(); renderPayouts();
   renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderBundles(); renderSettings();
+
+  try {
+    const { data: money } = await supabase.rpc('admin_finance_summary');
+    renderMoney(money?.[0] || null);
+  } catch { renderMoney(null); }
+}
+
+function renderMoney(f) {
+  const box = $('#admin-money');
+  if (!box) return;
+  if (!f) { box.innerHTML = '<p class="small muted">Money summary unavailable.</p>'; return; }
+  const rows = [
+    ['Paid orders', f.paid_orders_kobo], ['Commission earned', f.commission_earned_kobo], ['Vendor share', f.vendor_net_kobo],
+    ['Payouts paid', f.payouts_paid_kobo], ['Payouts pending', f.payouts_pending_kobo], ['Commission due', f.commission_due_kobo],
+    ['Commission paid', f.commission_paid_kobo], ['Bundle revenue', f.bundle_revenue_kobo], ['Transfers awaiting', f.pending_transfers_kobo], ['Refunded', f.refunded_kobo]
+  ];
+  box.innerHTML = rows.map(([label, v]) => `<div class="stat"><span>${label}</span><strong>${formatNaira(v || 0)}</strong></div>`).join('');
 }
 
 function renderBundles() {
