@@ -40,3 +40,44 @@ export async function mountBundleBanner(selector) {
   const bundle = await getMyBundle().catch(() => null);
   el.innerHTML = bundleBannerHtml(bundle);
 }
+
+export function bundleStatus(bundle) {
+  if (!bundle) return '';
+  if (bundle.status === 'active' && bundle.current_period_end && new Date(bundle.current_period_end) < new Date()) return 'expired';
+  return bundle.status;
+}
+
+/** A dismissible welcome popup, once per browser session. */
+export async function showBundlePopup() {
+  const bundle = await getMyBundle().catch(() => null);
+  if (!bundle) return false;
+  try {
+    if (sessionStorage.getItem('jovan.bundle.popup') === '1') return false;
+    sessionStorage.setItem('jovan.bundle.popup', '1');
+  } catch { /* storage blocked */ }
+
+  const name = bundle.plan === 'pro' ? 'Pro' : 'Featured';
+  const expired = bundleStatus(bundle) === 'expired';
+  const benefits = Array.isArray(bundle.benefits) ? bundle.benefits : [];
+  const dialog = document.createElement('dialog');
+  dialog.className = 'modal bundle-popup';
+  dialog.setAttribute('aria-labelledby', 'bundle-popup-title');
+  dialog.innerHTML = `
+    <div style="text-align:center">
+      <span class="eyebrow">${expired ? 'Bundle expired' : `${escapeHtml(name)} member`}</span>
+      <h2 id="bundle-popup-title">${expired ? 'Your bundle has expired.' : `Welcome back, ${escapeHtml(name)} member.`}</h2>
+      <p class="muted">${expired
+        ? `It ended on ${formatDate(bundle.current_period_end)}. Renew to keep your benefits.`
+        : `Active until ${formatDate(bundle.current_period_end)}.`}</p>
+      ${benefits.length ? `<ul class="bundle-benefits" style="justify-content:center;text-align:left">${benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
+      <div class="cluster" style="justify-content:center;margin-top:16px">
+        <a class="btn" href="bundle.html">${expired ? 'Renew my bundle' : 'Manage my bundle'}</a>
+        <button class="btn btn-secondary" type="button" data-close>Continue to JOVAN</button>
+      </div>
+    </div>`;
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => dialog.remove());
+  return true;
+}
