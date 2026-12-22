@@ -257,6 +257,17 @@ export default wrap(async (req, res) => {
         return ok(res, { revoked: true });
       });
 
+    case 'delete-bundle':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
+        const { data: sub } = await db.from('subscriptions').select('id, status, plan').eq('id', body.subscription_id).maybeSingle();
+        if (!sub) return fail(res, 404, 'Bundle not found');
+        if (sub.status === 'active') return fail(res, 409, 'Revoke the active bundle first');
+        await db.from('subscriptions').delete().eq('id', sub.id);
+        await audit(req, me.user.id, 'admin.bundle.deleted', { entity: 'subscriptions', entityId: sub.id, before: sub });
+        return ok(res, { deleted: true });
+      });
+
     case 'reject-bundle':
       return act(req, res, async ({ me, body, db }) => {
         if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
