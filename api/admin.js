@@ -203,6 +203,31 @@ export default wrap(async (req, res) => {
         return ok(res, { saved: true });
       });
 
+    case 'grant-bundle':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.account_id || ''))) return fail(res, 400, 'Invalid account');
+        const plan = ['pro', 'featured'].includes(body.plan) ? body.plan : null;
+        if (!plan) return fail(res, 400, 'Choose a bundle');
+        const { data: profile } = await db.from('profiles').select('id, full_name').eq('id', body.account_id).maybeSingle();
+        if (!profile) return fail(res, 404, 'Account not found');
+        const { data: active } = await db.from('subscriptions').select('id').eq('account_id', profile.id).eq('status', 'active').limit(1);
+        if (active?.length) return fail(res, 409, 'This account already has an active bundle');
+
+        const { data: setting } = await db.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle();
+        const planData = setting?.value?.plans?.[plan] || {};
+        const benefits = Array.isArray(planData.includes) ? planData.includes : [];
+        const now = new Date().toISOString();
+        const { data: sub, error } = await db.from('subscriptions').insert({
+          account_id: profile.id, plan, status: 'pending', amount_kobo: 0,
+          benefits, current_period_start: now, current_period_end: now
+        }).select('id').single();
+        if (error) return fail(res, 400, error.message, 'bundle');
+        const { error: actErr } = await db.rpc('activate_subscription', { p_id: sub.id, p_actor: me.user.id });
+        if (actErr) return fail(res, 400, actErr.message, 'bundle');
+        await audit(req, me.user.id, 'admin.bundle.granted', { entity: 'subscriptions', entityId: sub.id, after: { account: profile.id, plan, reason: body.reason || null } });
+        return ok(res, { granted: true, subscription_id: sub.id });
+      });
+
     case 'activate-bundle':
       return act(req, res, async ({ me, body, db }) => {
         if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');

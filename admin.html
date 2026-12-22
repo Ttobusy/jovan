@@ -68,6 +68,24 @@
           <input id="bundle-code-input" placeholder="Check a payment code (JB-…)" aria-label="Bundle payment code" autocomplete="off">
           <button class="btn btn-sm" type="submit">Check code</button>
         </form>
+
+        <div class="card" style="margin-bottom:16px">
+          <h3 class="mt-0">Grant a bundle</h3>
+          <p class="small muted">Give a customer bundle access directly - no payment request needed.</p>
+          <div class="field">
+            <label for="grant-search">Find a customer by name</label>
+            <input id="grant-search" placeholder="Start typing a name…" autocomplete="off">
+            <div id="grant-results" class="cluster" style="margin-top:8px"></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="field"><label for="grant-plan">Bundle</label>
+              <select id="grant-plan"><option value="pro">Pro</option><option value="featured">Featured</option></select></div>
+            <div class="field"><label for="grant-reason">Reason <span class="muted">optional</span></label><input id="grant-reason" maxlength="200" placeholder="e.g. support credit"></div>
+          </div>
+          <p class="small" id="grant-selected">No customer selected.</p>
+          <button class="btn" id="grant-submit" type="button" disabled>Grant bundle access</button>
+        </div>
+
         <div id="bundles-table"></div>
       </section>
 

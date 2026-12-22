@@ -19,6 +19,7 @@ let auditLogs = [];
 let commissionCharges = [];
 let authUsers = [];
 let bundles = [];
+let grantAccount = null;
 
 if (me) {
   init();
@@ -42,6 +43,30 @@ function init() {
     const found = bundles.find((b) => (b.payment_code || '').toUpperCase() === code);
     if (found) openReport('bundle', found.id);
     else toast('No bundle matches that code.', 'error');
+  });
+
+  $('#grant-search')?.addEventListener('input', async () => {
+    const q = $('#grant-search').value.trim().replace(/[%_]/g, '');
+    if (q.length < 2) { $('#grant-results').innerHTML = ''; return; }
+    const { data } = await supabase.from('profiles').select('id, full_name, role').ilike('full_name', `%${q}%`).limit(8);
+    $('#grant-results').innerHTML = (data || []).length
+      ? data.map((p) => `<button class="chip" type="button" data-grant-pick="${p.id}" data-name="${escapeHtml(p.full_name || 'Unnamed')}">${escapeHtml(p.full_name || 'Unnamed')} · ${escapeHtml(p.role)}</button>`).join('')
+      : '<span class="small muted">No match.</span>';
+    document.querySelectorAll('[data-grant-pick]').forEach((b) => b.addEventListener('click', () => {
+      grantAccount = { id: b.dataset.grantPick, name: b.dataset.name };
+      $('#grant-selected').innerHTML = `Selected: <strong>${escapeHtml(grantAccount.name)}</strong>`;
+      $('#grant-submit').disabled = false;
+    }));
+  });
+
+  $('#grant-submit')?.addEventListener('click', () => {
+    if (!grantAccount) return;
+    if (!confirm(`Grant the ${$('#grant-plan').value} bundle to ${grantAccount.name}?`)) return;
+    adminAction('grant-bundle', {
+      account_id: grantAccount.id,
+      plan: $('#grant-plan').value,
+      reason: $('#grant-reason').value.trim()
+    }, 'Bundle granted.');
   });
   $('#report-close').addEventListener('click', () => $('#report-dialog').close());
   $('#report-dialog').addEventListener('click', (e) => { if (e.target.id === 'report-dialog') e.target.close(); });
