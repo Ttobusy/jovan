@@ -34,17 +34,6 @@
         <div class="card"><h3 class="mt-0">Platform notes</h3>
           <p class="small muted mb-0">Commission is charged per order line at the category rate (or a vendor override). Paystack split payments settle vendor shares at checkout. Settlement records are created after delivery + the release window.</p>
         </div>
-        <div class="card" style="margin-top:16px">
-          <div class="between"><h3 style="margin:0">Money</h3><span class="tiny muted">Admin-only server summary</span></div>
-          <div class="stat-grid" id="admin-money" style="margin-top:12px"></div>
-        </div>
-        <div class="card" style="margin-top:16px">
-          <div class="between">
-            <div><span class="eyebrow">Finance</span><h3 style="margin:4px 0">BizLedger</h3>
-              <p class="small muted mb-0">Your finance dashboard for payments, income and expenses - deployed at jdashboardy.vercel.app.</p></div>
-            <a class="btn" href="https://jdashboardy.vercel.app" target="_blank" rel="noopener">Open BizLedger ↗</a>
-          </div>
-        </div>
       </section>
 
       <section data-admin-section="vendors" hidden>
@@ -118,11 +107,22 @@
       </section>
 
       <section data-admin-section="finance" hidden>
-        <h2>Finance · BizLedger</h2>
-        <p class="small muted">Your finance dashboard, embedded in the admin panel. Sign in once inside the frame - it keeps its own session.
-          <a href="https://jdashboardy.vercel.app" target="_blank" rel="noopener">Open in a new tab ↗</a></p>
-        <div class="card" style="padding:0;overflow:hidden">
-          <iframe src="https://jdashboardy.vercel.app/login" title="BizLedger finance dashboard" style="width:100%;height:calc(100vh - 280px);min-height:520px;border:0;background:#fff"></iframe>
+        <h2>Finance</h2>
+        <p class="small muted">Everything about money, under your admin sign-in - no separate account.</p>
+        <div class="stat-grid" id="finance-money"></div>
+        <div class="grid grid-3" style="margin-top:16px">
+          <a class="card" href="admin.html#payouts" style="text-decoration:none;color:inherit">
+            <span class="eyebrow">Money out</span><h3 style="margin:4px 0">Payouts &amp; commission</h3>
+            <p class="small muted mb-0">Vendor settlements, commission owed and direct-payment charges.</p>
+          </a>
+          <a class="card" href="admin.html#bundles" style="text-decoration:none;color:inherit">
+            <span class="eyebrow">Money in</span><h3 style="margin:4px 0">Bundles</h3>
+            <p class="small muted mb-0">Pro and Featured requests, payment codes and activation.</p>
+          </a>
+          <a class="card" href="admin.html#orders" style="text-decoration:none;color:inherit">
+            <span class="eyebrow">To check</span><h3 style="margin:4px 0">Transfers awaiting confirmation</h3>
+            <p class="small muted mb-0">Orders where the payer submitted a reference and screenshot.</p>
+          </a>
         </div>
       </section>
 

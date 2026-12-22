@@ -88,7 +88,7 @@ async function loadAll() {
 }
 
 function renderMoney(f) {
-  const box = $('#admin-money');
+  const box = $('#finance-money');
   if (!box) return;
   if (!f) { box.innerHTML = '<p class="small muted">Money summary unavailable.</p>'; return; }
   const rows = [
