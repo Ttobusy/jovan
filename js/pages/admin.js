@@ -182,8 +182,12 @@ function renderBundles() {
         <td>${b.current_period_end && b.status === 'active' ? formatDate(b.current_period_end) : '—'}</td>
         <td>${formatDate(b.created_at)}</td>
         <td class="table-actions">
-          ${b.status === 'pending' ? `<button class="btn btn-sm" data-bundle-activate="${b.id}">Activate</button>
-            <button class="btn btn-sm btn-ghost" data-bundle-reject="${b.id}">Reject</button>` : '—'}
+          ${b.status === 'pending'
+            ? `<button class="btn btn-sm" data-bundle-activate="${b.id}">Activate</button>
+               <button class="btn btn-sm btn-ghost" data-bundle-reject="${b.id}">Reject</button>`
+            : b.status === 'active'
+              ? `<button class="btn btn-sm btn-danger" data-bundle-revoke="${b.id}">Revoke</button>`
+              : '—'}
         </td></tr>`).join('')}</tbody></table></div>`;
 
   document.querySelectorAll('[data-bundle-activate]').forEach((btn) => btn.addEventListener('click', () => {
@@ -193,6 +197,10 @@ function renderBundles() {
   document.querySelectorAll('[data-bundle-reject]').forEach((btn) => btn.addEventListener('click', () => {
     if (!confirm('Reject this bundle request?')) return;
     adminAction('reject-bundle', { subscription_id: btn.dataset.bundleReject }, 'Request rejected.');
+  }));
+  document.querySelectorAll('[data-bundle-revoke]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!confirm('Revoke this bundle? The benefits stop immediately.')) return;
+    adminAction('revoke-bundle', { subscription_id: btn.dataset.bundleRevoke }, 'Bundle revoked.');
   }));
 }
 

@@ -237,6 +237,26 @@ export default wrap(async (req, res) => {
         return ok(res, { activated: true });
       });
 
+    case 'revoke-bundle':
+      return act(req, res, async ({ me, body, db }) => {
+        if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
+        const { data: sub } = await db.from('subscriptions').select('id, status, account_id, plan').eq('id', body.subscription_id).maybeSingle();
+        if (!sub) return fail(res, 404, 'Bundle not found');
+        await db.from('subscriptions').update({ status: 'cancelled' }).eq('id', sub.id);
+        if (sub.account_id) {
+          const { count } = await db.from('subscriptions').select('id', { count: 'exact', head: true })
+            .eq('account_id', sub.account_id).eq('status', 'active');
+          if (!count) await db.from('vendors').update({ plan: 'free', featured_until: null }).eq('owner_id', sub.account_id);
+          await db.from('notifications').insert({
+            user_id: sub.account_id, kind: 'bundle',
+            title: `Your ${sub.plan} bundle was cancelled`,
+            body: 'Contact JOVAN support if you think this is a mistake.'
+          });
+        }
+        await audit(req, me.user.id, 'admin.bundle.revoked', { entity: 'subscriptions', entityId: sub.id, before: sub, after: { status: 'cancelled' } });
+        return ok(res, { revoked: true });
+      });
+
     case 'reject-bundle':
       return act(req, res, async ({ me, body, db }) => {
         if (!/^[0-9a-f-]{36}$/i.test(String(body.subscription_id || ''))) return fail(res, 400, 'Invalid bundle');
