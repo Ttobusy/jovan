@@ -48,9 +48,19 @@ function calc() {
   const amount = parseNairaInput($('#calc-amount').value) || 0;
   const bps = Number($('#calc-cat').value) || 1500;
   const fee = commissionKobo(amount, bps);
+  const net = amount - fee;
   $('#calc-total').textContent = formatNaira(amount);
   $('#calc-fee').textContent = formatNaira(fee);
   $('#calc-net').textContent = formatNaira(amount - fee);
+  const bar = $('#price-story-bar');
+  if (bar) {
+    const pct = amount > 0 ? Math.max(4, (fee / amount) * 100) : 15;
+    bar.style.setProperty('--fee-pct', pct.toFixed(2) + '%');
+    $('#story-amount').textContent = formatNaira(amount);
+    $('#story-fee').textContent = formatNaira(fee);
+    $('#story-net').textContent = formatNaira(net);
+    $('#story-rate').textContent = (bps / 100).toFixed(0) + '%';
+  }
 }
 
 $('#calc-amount').addEventListener('input', calc);

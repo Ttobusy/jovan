@@ -24,11 +24,28 @@
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main" class="container section">
+    <div class="story-split" style="align-items:end;margin-bottom:28px">
+      <div>
+        <span class="eyebrow" data-reveal>05 / The help desk</span>
+        <h1 data-reveal data-reveal-delay="1">How can we help?</h1>
+        <p class="lead" data-reveal data-reveal-delay="2">Ask the concierge for a quick answer, or send us a message and we will reply by email.</p>
+      </div>
+      <svg class="draw-on-view story-figure" viewBox="0 0 420 140" style="max-width:460px;justify-self:end" aria-hidden="true" focusable="false">
+        <path class="draw-path" pathLength="1" d="M20 120 L400 120" fill="none" stroke="var(--line)" stroke-width="2"/>
+        <path class="draw-path" pathLength="1" d="M40 120 L40 70 L100 70 L100 120 M120 120 L120 58 L180 58 L180 120 M200 120 L200 70 L260 70 L260 120 M280 120 L280 58 L340 58 L340 120" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/>
+        <g class="draw-fill" font-family="DM Sans, sans-serif" font-size="9" fill="var(--ink-muted)" text-anchor="middle">
+          <text x="70" y="98">Orders</text><text x="150" y="92">Stores</text><text x="230" y="98">Payments</text><text x="310" y="92">Account</text>
+        </g>
+        <path class="draw-path" pathLength="1" d="M20 120 C70 120 90 42 150 42 C210 42 240 42 310 42" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" style="transition-delay:350ms"/>
+        <circle cx="310" cy="42" r="4" fill="var(--gold)"/>
+        <g class="draw-fill">
+          <rect x="320" y="28" width="72" height="34" rx="10" fill="color-mix(in srgb,var(--gold) 16%,var(--surface))" stroke="var(--gold)" stroke-width="1.5"/>
+          <text x="356" y="49" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="9" fill="var(--ink)">Ask JOVAN</text>
+        </g>
+      </svg>
+    </div>
     <div class="grid grid-2" style="align-items:start">
       <div class="faq">
-        <span class="eyebrow">Support</span>
-        <h1>How can we help?</h1>
-        <p class="lead">Ask the concierge for a quick answer, or send us a message and we will reply by email.</p>
         <details open><summary>How do I pay for an order?</summary><p>At checkout you pay the store directly by bank transfer: the account is shown, then you upload your screenshot and transfer reference on your order page. Card payment is not available at the moment. Never send money outside a JOVAN order page.</p></details>
         <details><summary>I paid but my order still says pending.</summary><p>A bank transfer stays pending until the store confirms the money arrived. Refresh your order page in My account. If it is still pending after 24 hours, send us the order number and transfer reference - never card details.</p></details>
         <details><summary>Can you verify my transfer screenshot?</summary><p>The screenshot is recorded with your order, but it is not proof by itself - the store confirms the money arrived. A screenshot alone never marks an order paid.</p></details>

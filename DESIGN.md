@@ -193,3 +193,116 @@ before first paint. Tokens live in `css/jovan.css` under `:root` and
 | Keep money tabular and aligned | Mix `₦` and `NGN` styling randomly |
 | Respect reduced motion | Autoplay anything |
 | Write in sentence case | SHOUT IN ALL CAPS (except status chips) |
+
+## Premium design and motion addendum
+
+This addendum governs the visual and motion layer only. It does not change
+routes, data, accounts, payments or any page copy. The stack stays as it is
+(static HTML/CSS/ES modules + Vercel functions); every existing `.html` URL
+keeps working unchanged.
+
+### Colour tokens (unchanged from the live site)
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--terracotta` (clay) | `#A64F30` | `#E07A55` | the one strong accent: primary buttons, links, key highlights |
+| `--ink` (roasted ink) | `#241A16` | `#F5ECE0` (inverted) | main text on light; canvas of the home hero |
+| `--paper` (market paper) | `#F7F2E9` | `#14100E` (inverted) | light canvas |
+| `--gold` (brass) | `#D7AA5B` | `#E3BD74` | the loop line, small details, focus of attention |
+
+Status colours (`--forest`, `--ochre`, `--rust`, `--info`), surface tints
+(`--surface`, `--surface-2`, `--line`) and the named palettes stay exactly as
+defined in section 2 above. No new brand colours, no new-hue gradients.
+
+Derived tokens — the only mixes allowed, always through these names:
+
+| Token | Definition | Use |
+|---|---|---|
+| `--ink-80` | ink at 80% | strong secondary text |
+| `--ink-60` | ink at 60% | muted text where `--ink-muted` is too light |
+| `--ink-12` | ink at 12% | hairlines, ghost borders |
+| `--paper-60` | paper at 60% | muted text on ink surfaces |
+| `--clay-tint` | clay at 12% over transparent | active-step halos, selected fills |
+| `--brass-tint` | brass at 16% over transparent | quiet brass washes, the shop door glass |
+
+Colour use: paper and ink carry about 85% of every screen. Clay appears once
+or twice per screen. Brass is a hairline or a point, never a big fill.
+
+### Type (same families, stronger use)
+
+- Display: Fraunces, optical size max, weight 500-600,
+  `clamp(56px, 10.5vw, 156px)` on the home hero, line-height 0.92, tracking
+  -0.02em to -0.035em. One italic emphasized phrase per headline.
+- Section headlines: `clamp(36px, 6vw, 88px)` ceiling on marketing pages,
+  scaled down inside dashboards and dense pages.
+- Body: DM Sans 16-18px, line-height 1.55-1.6; money always tabular.
+- Scene labels: DM Sans 12px uppercase, 0.12em tracking ("01 / The shop").
+
+### Layout
+
+- 12-column capable grid; container max 1440px; outer margin
+  `clamp(20px, 5vw, 80px)`; 8px spacing rhythm (4px fine).
+- Section padding: 120-200px desktop on the home page, 72-96px mobile.
+- Radius stays 6 / 12 / 20px. Breakpoints stay 680 / 980 / 1280px in effect
+  (existing 640/768/1024 tuned equivalents are kept where pages already use
+  them; new rules use the same steps).
+
+### Motion tokens
+
+| Token | Value |
+|---|---|
+| `--dur-quick` | 140ms (press, hover) |
+| `--dur-standard` | 220ms (small state changes) |
+| `--dur-emphasis` | 420ms (cards landing, panels) |
+| `--dur-scene` | 600-1200ms (scene reveals) |
+| `--ease-out` | `cubic-bezier(.16,1,.3,1)` reveals and entrances |
+| `--ease-inout` | `cubic-bezier(.65,0,.35,1)` position changes |
+| `--ease-snap` | `cubic-bezier(.34,1.56,.64,1)` small confirmations only |
+| `--ease-draw` | `cubic-bezier(.45,0,.15,1)` the brass line drawing |
+
+Rules: stagger 60-90ms between siblings, never more than 12 items; hold
+still at least 300ms after a major move; animate `transform`, `opacity` and
+SVG `stroke-dashoffset` only; `will-change` only during an active animation.
+Motion is always on — there is no toggle. `prefers-reduced-motion` turns
+every scene into the same calm static composition. Mobile gets vertical
+compositions and fewer simultaneous movements.
+
+### Signature motif: the open loop
+
+One continuous brass (gold) line, from the open-loop J mark, travels through
+the experience: tangled chat bubbles in the hero, straightening into the
+storefront scene, through the order slip, closing into the J at delivery.
+It appears in the hero, section dividers, the scroll-progress hairline, the
+story scenes and the closing call. It is never random decoration.
+
+### Grain
+
+One subtle SVG-noise paper grain at 3-5% opacity, on the home hero and the
+closing call only. Never in app screens.
+
+### Illustration and icons
+
+Inline SVG in one line style: 2px stroke at 1x, round caps, sparing fills in
+clay/brass/ink at low opacity. Objects come from JOVAN's world: awning,
+shelf, price tag, parcel, receipt, chat bubble, phone, door with a bell,
+ceramic cup, bolt of cloth. No stock imagery as vendor photography, no emoji
+as feature icons, no icon-library glyphs. Missing store photos use a designed
+placeholder (initial in Fraunces on the surface tint), never a grey box.
+
+### Do / Don't (premium layer)
+
+| Do | Don't |
+|---|---|
+| One dominant idea per screen | Template hero: badge, headline, two buttons, centred |
+| Very large display type against small precise labels | Timid mid-size type everywhere |
+| Break the grid on purpose in a few places | Three identical feature cards as the whole story |
+| Motion that explains or confirms | Floating blobs, glowing orbs, glass on everything |
+| Designed hover/focus/pressed/loading/empty/error states | A button that does nothing |
+
+### Honest limits of this layer
+
+- No numbers are invented: counters show only real counts and hide at zero.
+- Scene 5 payment copy matches the real transfer/verification flow; it never
+  claims escrow or delayed release.
+- The custom cursor ring is decorative (the real pointer stays), appears only
+  on fine-pointer devices, and is off for reduced motion and touch.

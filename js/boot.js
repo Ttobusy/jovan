@@ -4,9 +4,11 @@ import { initHeader, initTheme } from './header.js';
 import { initCopy } from './copy.js';
 import { initConciergeWidget } from './concierge.js';
 import { initDashboardShell } from './dashboard-shell.js';
+import { initMotion } from './motion.js';
 
 initTheme();
 initLayout();
+initMotion();
 initCopy();
 initConciergeWidget();
 await initDashboardShell().catch((err) => console.warn('Dashboard shell:', err));

@@ -4,6 +4,7 @@ import { storeCard, productCard, bindQuickAdd, skeletons } from '../components.j
 import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
 import { startTour } from '../tour.js';
 import { showBundlePopup } from '../bundle.js';
+import { animateCount } from '../motion.js';
 
 const SITE_TOUR = [
   { selector: '.site-header', title: 'Welcome to JOVAN', body: 'The marketplace and storefront builder for independent Nigerian businesses. The menu has every main page - Marketplace, How it works, AI Studio, Pricing and Support.' },
@@ -42,18 +43,33 @@ if (!reduce && 'IntersectionObserver' in window) {
 
 bindQuickAdd();
 
-// Scroll story: the step in view drives the scene.
+// Scroll story: the step nearest the middle of the viewport drives the scene.
 const storySteps = [...document.querySelectorAll('.story-step')];
 const storyVisual = document.getElementById('story-visual');
 if (storySteps.length && storyVisual && 'IntersectionObserver' in window) {
+  const visibleSteps = new Set();
+  const pickScene = () => {
+    const visible = storySteps.filter((s) => visibleSteps.has(s));
+    if (!visible.length) return;
+    const middle = window.innerHeight / 2;
+    const distance = (el) => {
+      const box = el.getBoundingClientRect();
+      return Math.abs(box.top + box.height / 2 - middle);
+    };
+    const step = visible.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+    storyVisual.dataset.activeScene = step.dataset.scene;
+    storySteps.forEach((s) => s.classList.toggle('is-active', s === step));
+  };
   const storyIO = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      storyVisual.dataset.activeScene = entry.target.dataset.scene;
-      storySteps.forEach((s) => s.classList.toggle('is-active', s === entry.target));
+      if (entry.isIntersecting) visibleSteps.add(entry.target);
+      else visibleSteps.delete(entry.target);
     }
-  }, { threshold: 0.6, rootMargin: '-15% 0px -25% 0px' });
+    pickScene();
+  }, { threshold: 0.4, rootMargin: '-15% 0px -25% 0px' });
   storySteps.forEach((s) => storyIO.observe(s));
+  window.addEventListener('scroll', pickScene, { passive: true });
+  window.addEventListener('resize', pickScene);
 }
 
 // Loading skeletons - never show an empty directory while data loads.
@@ -66,8 +82,8 @@ $('#home-products').innerHTML = skeletons(8);
 
 function paintProof(stores, products) {
   if (!stores || !products) return;
-  if (stores > 0) { $('#proof-stores').textContent = `${stores} store${stores === 1 ? '' : 's'}`; $('#proof-stores').hidden = false; }
-  if (products > 0) { $('#proof-products').textContent = `${products} product${products === 1 ? '' : 's'}`; $('#proof-products').hidden = false; }
+  if (stores > 0) { const el = $('#proof-stores'); el.hidden = false; animateCount(el, stores, ` store${stores === 1 ? '' : 's'}`); }
+  if (products > 0) { const el = $('#proof-products'); el.hidden = false; animateCount(el, products, ` product${products === 1 ? '' : 's'}`); }
 }
 
 function paintStores(stores) {

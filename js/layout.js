@@ -109,6 +109,13 @@ function sidebar(role) {
 function publicFooter() {
   return `
   <footer class="site-footer">
+    <div class="container">
+      <svg class="loop-divider" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="loop-path" pathLength="1" d="M0 22 C240 4 420 40 600 22 C780 4 960 40 1200 22" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+        <circle class="loop-dot" cx="600" cy="22" r="4" fill="var(--gold)"/>
+      </svg>
+      <div class="footer-word" aria-hidden="true">JOVAN</div>
+    </div>
     <div class="container footer-grid">
       <div>
         ${brand('index.html')}

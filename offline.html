@@ -22,8 +22,16 @@
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
-  <main id="main" class="container section center" style="min-height:50vh;display:grid;place-content:center">
-    <span class="eyebrow">Offline</span>
+  <main id="main" class="container section center" style="min-height:60vh;display:grid;place-content:center;justify-items:center">
+    <svg class="story-figure draw-on-view" viewBox="0 0 320 180" style="max-width:360px;width:100%" aria-hidden="true" focusable="false">
+      <path class="draw-path" pathLength="1" d="M30 150 L290 150" fill="none" stroke="var(--line)" stroke-width="2"/>
+      <path class="draw-path" pathLength="1" d="M50 130 C90 90 120 150 160 110 C190 78 230 120 270 90" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 8"/>
+      <circle cx="50" cy="130" r="4" fill="var(--gold)"/>
+      <circle cx="270" cy="90" r="4" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+      <path class="draw-fill" d="M250 118 l10 -18 l10 18 z" fill="none" stroke="var(--ink-muted)" stroke-width="1.5"/>
+      <path class="draw-fill" d="M260 106 v-8" stroke="var(--ink-muted)" stroke-width="1.5" fill="none"/>
+    </svg>
+    <span class="eyebrow" style="margin-top:10px">Offline</span>
     <h1>The market is still there.</h1>
     <p class="muted">You're offline right now. Pages you already opened keep working; reconnect to load new ones.</p>
     <div class="cluster" style="justify-content:center">

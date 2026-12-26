@@ -23,11 +23,13 @@
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main" class="container">
-    <div class="steps" aria-label="Checkout progress">
-      <span class="step"><b>1</b> Cart</span>
-      <span class="step active"><b>2</b> Delivery</span>
-      <span class="step"><b>3</b> Payment</span>
-    </div>
+    <div class="story-kicker" style="margin-top:18px">07 / The road to the gate</div>
+    <ol class="route-strip" aria-label="Checkout progress">
+      <li class="is-done">Cart</li><span class="route-line is-done" aria-hidden="true"></span>
+      <li class="is-now">Delivery</li><span class="route-line" aria-hidden="true"></span>
+      <li>Payment</li><span class="route-line" aria-hidden="true"></span>
+      <li>Done</li>
+    </ol>
     <h1>Checkout</h1>
     <div id="checkout-return"></div>
     <div class="cart-layout" id="checkout-layout">

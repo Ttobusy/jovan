@@ -24,14 +24,25 @@
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main">
-    <section class="hero">
-      <div class="container">
-        <span class="eyebrow">Vendor pricing</span>
-        <h1>No monthly fee. <em>Pay when you sell.</em></h1>
-        <p class="lead">Opening a store and listing products is free. JOVAN takes a category-based commission from each successful, verified sale. Paystack processing fees are separate.</p>
-        <div class="hero-actions">
-          <a class="btn" href="auth.html?mode=signup&role=vendor">Open your store</a>
-          <a class="btn btn-secondary" href="#rates">See commission rates</a>
+    <section class="hero story-hero">
+      <div class="container story-split" style="align-items:center">
+        <div>
+          <span class="eyebrow" data-reveal>03 / The price of a sale</span>
+          <h1 class="display" style="font-size:clamp(44px,7.5vw,104px)" data-reveal data-reveal-delay="1">No monthly fee. <em>Pay when you sell.</em></h1>
+          <p class="lead" data-reveal data-reveal-delay="2">Opening a store and listing products is free. JOVAN takes a category-based commission from each successful, verified sale. Paystack processing fees are separate.</p>
+          <div class="hero-actions" data-reveal data-reveal-delay="3">
+            <a class="btn" href="auth.html?mode=signup&role=vendor">Open your store</a>
+            <a class="btn btn-secondary" href="#rates">See commission rates</a>
+          </div>
+        </div>
+        <div class="price-story card" data-reveal data-reveal-delay="2" aria-label="How a sale is split">
+          <p class="story-kicker" style="margin-bottom:14px">One sale, in Naira</p>
+          <div class="price-story-amount"><span class="muted small">A customer pays</span> <strong id="story-amount" class="money">₦25,000</strong></div>
+          <div class="price-story-bar" id="price-story-bar" style="--fee-pct:15%">
+            <div class="price-story-net"><span>You keep</span><strong id="story-net">₦21,250</strong></div>
+            <div class="price-story-fee"><span>JOVAN <b id="story-rate">15%</b></span><strong id="story-fee">₦3,750</strong></div>
+          </div>
+          <p class="small muted" style="margin:12px 0 0">Move the calculator below to see your own numbers. The rate comes from the category you pick.</p>
         </div>
       </div>
     </section>

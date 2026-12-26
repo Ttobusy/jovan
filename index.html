@@ -19,30 +19,53 @@
   <meta name="twitter:title" content="JOVAN · Make your work easy to buy">
   <meta name="twitter:description" content="A Nigerian marketplace and storefront builder for independent businesses. Open a store free, sell in Naira, get paid through verified Paystack checkout.">
 </head>
-<body data-shell="public">
+<body data-shell="public" class="page-home">
   <a class="skip-link" href="#main">Skip to content</a>
   <div id="app-header"></div>
   <main id="main">
     <div id="home-bundle" class="container"></div>
-    <section class="hero hero-landing">
-      <span class="hero-art" aria-hidden="true"><span class="hero-orbit" style="position:absolute;right:6%;top:20%;width:min(32vw,360px);aspect-ratio:1;border-radius:50%;border:1px dashed color-mix(in srgb, var(--terracotta) 30%, transparent)"></span></span>
-      <div class="container">
-        <span class="eyebrow">A storefront for independent business · Nigeria</span>
-        <h1 class="display" data-reveal>Make your work<br><em>easy to buy.</em></h1>
-        <p class="lead" data-reveal data-reveal-delay="1">Build a storefront, list your products with Naira prices, and share one link. Paystack checkout, verified payments, and a workspace that keeps the whole order in one place.</p>
-        <div class="hero-actions" data-reveal data-reveal-delay="2">
-          <a class="btn" href="auth.html?mode=signup&role=vendor">I want to sell</a>
-          <a class="btn btn-secondary" href="marketplace.html">I want to shop</a>
+    <section class="hero hero-landing" aria-labelledby="home-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow" data-reveal>01 / A storefront for independent business · Nigeria</span>
+          <h1 class="display" id="home-title" data-reveal data-reveal-delay="1">Make your work<br><em>easy to buy.</em></h1>
+          <p class="lead" data-reveal data-reveal-delay="2">Build a storefront, list your products with Naira prices, and share one link. Paystack checkout, verified payments, and a workspace that keeps the whole order in one place.</p>
+          <div class="hero-actions" data-reveal data-reveal-delay="3">
+            <a class="btn" href="auth.html?mode=signup&role=vendor">I want to sell</a>
+            <a class="btn btn-secondary" href="marketplace.html">I want to shop</a>
+          </div>
+          <div class="hero-meta" data-reveal data-reveal-delay="4">
+            <span><b class="tick">✓</b> No monthly vendor fee</span>
+            <span><b class="tick">✓</b> Naira-first checkout</span>
+            <span id="proof-stores" hidden></span>
+            <span id="proof-products" hidden></span>
+            <button class="btn btn-sm btn-ghost" type="button" data-site-tour>Take the site tour</button>
+          </div>
         </div>
-        <div class="hero-meta" data-reveal data-reveal-delay="3">
-          <span><b class="tick">✓</b> No monthly vendor fee</span>
-          <span><b class="tick">✓</b> Naira-first checkout</span>
-          <span id="proof-stores" hidden></span>
-          <span id="proof-products" hidden></span>
-          <button class="btn btn-sm btn-ghost" type="button" data-site-tour>Take the site tour</button>
+        <div class="hero-chats" aria-hidden="true">
+          <svg class="hero-loop" viewBox="0 0 420 340" preserveAspectRatio="none" focusable="false">
+            <path class="loop-line" pathLength="1" d="M30 60 C140 10 210 120 300 90 C370 66 350 190 260 210 C180 228 150 150 220 140 C290 130 330 240 250 290 C190 328 90 300 70 260" fill="none" stroke="#d7aa5b" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="30" cy="60" r="3.5" fill="#d7aa5b"/>
+            <circle cx="70" cy="260" r="3.5" fill="#d7aa5b"/>
+          </svg>
+          <div class="chat-bubble b1">How much is this?</div>
+          <div class="chat-bubble b2">Is it still available?</div>
+          <div class="chat-bubble b3">Resend the details.</div>
+          <div class="chat-bubble receipt">
+            <span class="chat-stamp">UNVERIFIED</span>
+            <div class="r-line"></div>
+            <div class="r-line short"></div>
+            <div class="r-line"></div>
+            I have sent it, check your account.
+          </div>
         </div>
       </div>
     </section>
+
+    <svg class="loop-divider" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="loop-path" pathLength="1" d="M0 22 C240 4 420 40 600 22 C780 4 960 40 1200 22" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+      <circle class="loop-dot" cx="600" cy="22" r="4" fill="var(--gold)"/>
+    </svg>
 
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
@@ -169,34 +192,136 @@
           <div class="story-visual" id="story-visual" data-active-scene="1" aria-hidden="true">
             <svg viewBox="0 0 320 320" class="story-svg" role="presentation">
               <g class="scene scene-1">
-                <circle cx="160" cy="160" r="92" fill="none" stroke="var(--terracotta)" stroke-width="2" stroke-dasharray="6 8"/>
-                <circle cx="160" cy="160" r="64" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
-                <path d="M178 118v58c0 16-11 26-27 26s-25-9-25-23" fill="none" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/>
-                <circle cx="196" cy="196" r="9" fill="var(--gold)"/>
+                <circle class="mark-orbit" cx="160" cy="160" r="96" fill="none" stroke="var(--terracotta)" stroke-width="1.5" stroke-dasharray="2 6"/>
+                <circle class="mark-ticks" cx="160" cy="160" r="86" fill="none" stroke="var(--ink-muted)" stroke-width="4" stroke-dasharray="1 21.5"/>
+                <circle class="mark-ticks-long" cx="160" cy="160" r="86" fill="none" stroke="var(--terracotta)" stroke-width="8" stroke-dasharray="1 44.03"/>
+                <circle class="mark-ring" cx="160" cy="160" r="64" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+                <path class="mark-j" d="M178 116v56c0 17-12 28-29 28-15 0-26-10-26-24" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/>
+                <circle class="mark-seal" cx="196" cy="196" r="10" fill="var(--gold)"/>
+                <circle class="mark-seal-dot" cx="196" cy="196" r="3.5" fill="var(--paper)"/>
               </g>
               <g class="scene scene-2">
-                <path d="M70 100h180" stroke="var(--terracotta)" stroke-width="7" stroke-linecap="round"/>
-                <path d="M82 100l-8 26h164l-8-26" fill="none" stroke="var(--terracotta)" stroke-width="5" stroke-linejoin="round"/>
-                <rect x="80" y="126" width="160" height="104" rx="6" fill="none" stroke="var(--ink)" stroke-width="3"/>
-                <path d="M80 168h160M80 210h160" stroke="var(--ink-muted)" stroke-width="2"/>
-                <rect class="shelf-item" x="96" y="138" width="30" height="26" rx="4" fill="var(--gold)"/>
-                <rect class="shelf-item" x="144" y="132" width="34" height="32" rx="4" fill="var(--terracotta)"/>
-                <rect class="shelf-item" x="198" y="140" width="26" height="24" rx="4" fill="var(--forest)"/>
-                <rect class="shelf-item" x="100" y="180" width="34" height="24" rx="4" fill="var(--terracotta)"/>
-                <rect class="shelf-item" x="150" y="176" width="28" height="28" rx="4" fill="var(--gold)"/>
-                <rect class="shelf-item" x="194" y="182" width="30" height="22" rx="4" fill="var(--forest)"/>
-                <rect x="142" y="200" width="36" height="30" rx="3" fill="var(--surface-2)" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                <defs>
+                  <radialGradient id="shop-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" style="stop-color:var(--gold);stop-opacity:.26"/>
+                    <stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/>
+                  </radialGradient>
+                  <linearGradient id="shop-warmth" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style="stop-color:var(--gold);stop-opacity:.08"/>
+                    <stop offset="1" style="stop-color:var(--gold);stop-opacity:.26"/>
+                  </linearGradient>
+                  <pattern id="awning-stripes" width="32" height="8" patternUnits="userSpaceOnUse">
+                    <rect width="16" height="8" fill="var(--terracotta)" opacity=".16"/>
+                  </pattern>
+                </defs>
+
+                <ellipse class="shop-glow" cx="160" cy="188" rx="132" ry="96" fill="url(#shop-glow)"/>
+                <ellipse class="shop-shadow" cx="160" cy="260" rx="104" ry="7" fill="var(--ink)"/>
+
+                <rect class="shop-body rise" x="56" y="104" width="208" height="154" fill="var(--surface)"/>
+                <path class="shop-frame draw" d="M56 104v154h208V104" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="2"/>
+
+                <g class="shop-sign">
+                  <path d="M140 64v-12M180 64v-12" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                  <path d="M136 52h48" stroke="var(--ink-muted)" stroke-width="1.5" stroke-linecap="round"/>
+                  <rect x="118" y="64" width="84" height="32" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <text x="160" y="85" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="600" font-size="10" letter-spacing="2.5" fill="var(--ink)">JOVAN</text>
+                  <circle cx="128" cy="80" r="1.5" fill="var(--gold)"/>
+                  <circle cx="192" cy="80" r="1.5" fill="var(--gold)"/>
+                </g>
+
+                <path class="awning-rail draw" d="M44 104H276" pathLength="1" stroke="var(--terracotta)" stroke-width="4" stroke-linecap="round"/>
+                <path class="awning-edge draw" d="M44 104H276L256 130a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0L44 104Z" pathLength="1" fill="url(#awning-stripes)" stroke="var(--terracotta)" stroke-width="2.5" stroke-linejoin="round"/>
+                <circle class="awning-finial" cx="44" cy="104" r="3.5" fill="var(--gold)"/>
+                <circle class="awning-finial" cx="276" cy="104" r="3.5" fill="var(--gold)"/>
+
+                <g class="shop-window rise">
+                  <rect x="68" y="156" width="104" height="72" fill="var(--surface-2)"/>
+                  <rect x="70" y="158" width="100" height="68" fill="url(#shop-warmth)"/>
+                  <path d="M164 160l-10 16" stroke="var(--surface)" stroke-width="1" opacity=".4"/>
+                  <path class="shop-window-frame draw" d="M70 158v68h100V158" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
+                  <path class="shop-shelf draw" d="M70 210h100" pathLength="1" stroke="var(--ink-muted)" stroke-width="1.2"/>
+                  <g class="shop-item" style="--i:0">
+                    <rect x="78" y="184" width="14" height="26" rx="3" fill="var(--terracotta)"/>
+                    <rect x="82" y="174" width="6" height="10" rx="1.5" fill="var(--terracotta)"/>
+                    <rect x="81" y="169" width="8" height="5" rx="1.5" fill="var(--gold)"/>
+                  </g>
+                  <g class="shop-item" style="--i:1">
+                    <rect x="98" y="192" width="16" height="18" rx="2" fill="var(--gold)"/>
+                    <rect x="97" y="187" width="18" height="5" rx="2" fill="var(--ochre)"/>
+                  </g>
+                  <g class="shop-item" style="--i:2">
+                    <path d="M118 210h12l-2-10h-8Z" fill="var(--terracotta)"/>
+                    <path d="M124 200c-2-8-8-10-8-10c-4 6 1 10 8 10Z" fill="var(--forest)"/>
+                    <path d="M124 200c2-9 8-11 8-11c4 6-1 11-8 11Z" fill="var(--forest)"/>
+                  </g>
+                  <g class="shop-item" style="--i:3">
+                    <rect x="136" y="202" width="18" height="8" rx="1" fill="var(--info)"/>
+                    <rect x="138" y="196" width="14" height="6" rx="1" fill="var(--ochre)"/>
+                  </g>
+                  <g class="shop-item" style="--i:4">
+                    <rect x="158" y="198" width="12" height="12" rx="1.5" fill="var(--forest)"/>
+                    <path d="M164 198v12" stroke="var(--surface)" stroke-width="1.2" opacity=".7"/>
+                  </g>
+                </g>
+                <rect class="shop-sill rise" x="62" y="228" width="116" height="6" rx="1" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+
+                <g class="shop-door rise">
+                  <rect x="178" y="150" width="62" height="108" fill="var(--surface-2)"/>
+                  <rect x="182" y="154" width="54" height="104" rx="1" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
+                  <rect x="189" y="162" width="38" height="46" rx="1" fill="var(--brass-tint)" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <path d="M193 204l24-34" stroke="var(--surface)" stroke-width="1.5" opacity=".5"/>
+                  <rect class="shop-open" x="198" y="174" width="20" height="11" rx="1.5" fill="var(--surface)" stroke="var(--gold)" stroke-width="1"/>
+                  <circle cx="208" cy="174" r="1.2" fill="var(--gold)"/>
+                  <rect x="189" y="218" width="38" height="16" rx="1" fill="none" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <rect x="189" y="240" width="38" height="12" rx="1" fill="none" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <rect class="shop-handle" x="226" y="206" width="2.5" height="10" rx="1.25" fill="var(--gold)"/>
+                  <path d="M182 250h54" stroke="var(--ink-muted)" stroke-width="1" opacity=".5"/>
+                </g>
+                <rect class="shop-step rise" x="176" y="258" width="64" height="5" fill="var(--surface-2)" stroke="var(--ink-muted)" stroke-width="1"/>
+
+                <g class="shop-plant rise">
+                  <path d="M257 260h-12l2-16h8Z" fill="var(--terracotta)"/>
+                  <path d="M251 244c-2-10-10-13-10-13c-4 8 2 13 10 13Z" fill="var(--forest)"/>
+                  <path d="M251 244c2-12 10-15 10-15c4 8-2 15-10 15Z" fill="var(--forest)"/>
+                </g>
+
+                <path class="shop-ground rise" d="M36 260h248" stroke="var(--ink-muted)" stroke-width="1.5" stroke-linecap="round"/>
+                <ellipse class="shop-doorlight" cx="209" cy="259" rx="28" ry="7" fill="var(--gold)"/>
+
+                <path class="shop-brass draw" d="M64 270h160" pathLength="1" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+                <circle class="shop-brass-dot" cx="232" cy="270" r="3" fill="var(--gold)"/>
               </g>
               <g class="scene scene-3">
-                <rect x="96" y="70" width="128" height="180" rx="6" fill="var(--surface)" stroke="var(--ink-muted)" stroke-width="2"/>
-                <path d="M112 100h96M112 122h96M112 144h64" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                <path d="M112 180h40" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                <path d="M176 180h32" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
-                <text x="160" y="92" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" fill="var(--ink-muted)" letter-spacing="2">JOVAN ORDER</text>
-                <text x="160" y="216" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="11" fill="var(--ink)" letter-spacing="1">JV261221-A1B2C3</text>
-                <g class="stamp">
-                  <circle cx="208" cy="226" r="30" fill="none" stroke="var(--forest)" stroke-width="3"/>
-                  <text x="208" y="231" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="13" fill="var(--forest)" letter-spacing="2">PAID</text>
+                <g transform="translate(160 160) scale(1.22) translate(-160 -160)">
+                  <rect class="slip-shadow" x="98" y="72" width="136" height="186" rx="4" fill="var(--ink)"/>
+                  <path class="slip-body" d="M92 66h136v184l-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6Z" fill="var(--surface)" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                  <text x="160" y="88" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" fill="var(--ink-muted)" letter-spacing="2">JOVAN ORDER</text>
+                  <path class="slip-rule" d="M104 98h112" pathLength="1" stroke="var(--ink-muted)" stroke-width="1"/>
+                  <g class="slip-row" style="--i:0">
+                    <path d="M104 112h62" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M184 112h24" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
+                  </g>
+                  <g class="slip-row" style="--i:1">
+                    <path d="M104 128h48" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M188 128h20" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
+                  </g>
+                  <g class="slip-row" style="--i:2">
+                    <path d="M104 144h56" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M184 144h24" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
+                  </g>
+                  <path d="M104 156h112" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+                  <path class="slip-total-line" d="M104 170h34" pathLength="1" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+                  <path class="slip-total-line" d="M182 170h34" pathLength="1" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+                  <text class="slip-number" x="160" y="192" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" fill="var(--ink)" letter-spacing="1">JV261221-A1B2C3</text>
+                  <g class="slip-code">
+                    <path d="M104 204v12M107 204v12M110 202v14M113 204v12M116 202v14M119 204v12M122 202v14M125 204v12M128 204v12M131 202v14M134 204v12M137 202v14M140 204v12M143 204v12M146 202v14M149 204v12M152 202v14M155 204v12M158 204v12M161 202v14M164 204v12M167 202v14M170 204v12M173 204v12M176 202v14M179 204v12M182 202v14M184 204v12" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                  </g>
+                  <g class="stamp">
+                    <circle cx="216" cy="232" r="27" fill="none" stroke="var(--forest)" stroke-width="3"/>
+                    <circle cx="216" cy="232" r="22" fill="none" stroke="var(--forest)" stroke-width="1"/>
+                    <text x="216" y="237" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="13" fill="var(--forest)" letter-spacing="2">PAID</text>
+                  </g>
                 </g>
               </g>
             </svg>
@@ -246,7 +371,7 @@
       <div class="product-grid" id="home-products" style="margin-top:20px" aria-live="polite"></div>
     </section>
 
-    <section class="section" style="background:var(--surface-2);border-block:1px solid var(--line)">
+    <section class="section band-pricing" style="background:var(--surface-2);border-block:1px solid var(--line)">
       <div class="container grid grid-2" style="align-items:center" data-reveal>
         <div>
           <span class="eyebrow">Vendor pricing</span>

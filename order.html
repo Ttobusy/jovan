@@ -23,6 +23,13 @@
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main" class="container" style="padding-block:24px">
+    <div class="story-kicker">08 / The order</div>
+    <ol class="route-strip" aria-label="Order progress">
+      <li class="is-done">Cart</li><span class="route-line is-done" aria-hidden="true"></span>
+      <li class="is-done">Delivery</li><span class="route-line is-done" aria-hidden="true"></span>
+      <li class="is-now">Payment / status</li><span class="route-line" aria-hidden="true"></span>
+      <li>Done</li>
+    </ol>
     <div id="order-root"><div class="skeleton" style="height:180px"></div></div>
 
     <dialog class="modal" id="review-dialog" aria-labelledby="review-title">

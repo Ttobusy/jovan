@@ -26,6 +26,18 @@ function show(kind, text) {
   message.textContent = text;
 }
 
+function renderStory() {
+  const story = document.getElementById('auth-story');
+  if (!story) return;
+  story.dataset.mode = mode;
+  story.dataset.role = $('#role')?.value || 'customer';
+  const label = mode === 'signup'
+    ? (story.dataset.role === 'vendor' ? 'Open your stall.' : 'Step inside.')
+    : 'Welcome back.';
+  const note = document.getElementById('auth-story-note');
+  if (note) note.textContent = label;
+}
+
 function renderMode() {
   tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
   $('#name-field').hidden = mode !== 'signup';
@@ -33,6 +45,7 @@ function renderMode() {
   submit.textContent = mode === 'login' ? 'Sign in' : 'Create account';
   $('#password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   show('', '');
+  renderStory();
 }
 
 tabs.forEach((tab) => tab.addEventListener('click', () => { mode = tab.dataset.mode; renderMode(); }));
@@ -40,6 +53,8 @@ renderMode();
 
 // Honour ?role=vendor from every entry link.
 if (params.get('role') === 'vendor') $('#role').value = 'vendor';
+$('#role')?.addEventListener('change', renderStory);
+renderStory();
 
 // Show / hide password
 $('#toggle-password').addEventListener('click', () => {
