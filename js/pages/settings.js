@@ -104,7 +104,7 @@ function saveName(name) {
 }
 
 const choice = () => {
-  try { return localStorage.getItem('jovan.theme') || 'system'; } catch { return 'system'; }
+  try { return localStorage.getItem('jovan.theme') || 'dark'; } catch { return 'dark'; }
 };
 const resolved = (id) => id === 'system'
   ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
@@ -238,7 +238,12 @@ function paint() {
   const current = choice();
   document.documentElement.dataset.theme = resolved(current);
   document.documentElement.dataset.themeChoice = current;
-  if (current === 'custom') applyCustomVars(); else clearCustomVars();
+  if (current === 'custom') {
+    applyCustomVars();
+    try { if (!localStorage.getItem('jovan.customVars')) saveCustom(loadCustom()); } catch { /* storage blocked */ }
+  } else {
+    clearCustomVars();
+  }
 
   document.querySelectorAll('[data-theme-card]').forEach((card) => {
     card.setAttribute('aria-pressed', String(card.dataset.themeCard === current));
@@ -252,7 +257,11 @@ function paint() {
 
 function setTheme(id) {
   if (id === 'custom') {
-    try { if (!localStorage.getItem('jovan.customTheme')) saveCustom({ ...CUSTOM_DEFAULT }); } catch { /* storage blocked */ }
+    try {
+      // Keep both keys in sync so every page (and the pre-paint init) can load custom colours.
+      if (!localStorage.getItem('jovan.customTheme')) saveCustom({ ...CUSTOM_DEFAULT });
+      else if (!localStorage.getItem('jovan.customVars')) saveCustom(loadCustom());
+    } catch { /* storage blocked */ }
   }
   try { localStorage.setItem('jovan.theme', id); } catch { /* storage blocked */ }
   paint();

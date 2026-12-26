@@ -3,17 +3,27 @@ import { cartCount, onCartChange } from './cart.js';
 import { currentUser, signOut } from './auth.js';
 import { escapeHtml } from './ui.js';
 
+const THEME_VARS = ['--paper','--surface','--surface-2','--ink','--ink-muted','--on-primary','--line','--terracotta','--terracotta-strong','--gold','--forest','--ochre','--rust','--info'];
+function clearCustomVars() { THEME_VARS.forEach((v) => document.documentElement.style.removeProperty(v)); }
+
 export function initTheme() {
-  // theme-init.js already applied the palette in <head>; resolve "system" once more if needed.
-  const choice = document.documentElement.getAttribute('data-theme-choice') || 'system';
+  // theme-init.js already applied the palette in <head>; only resolve "system".
+  const choice = document.documentElement.getAttribute('data-theme-choice') || localStorage.getItem('jovan.theme') || 'dark';
+  if (choice === 'custom') return; // already applied by theme-init.js
+  clearCustomVars();
   if (choice === 'system') {
     document.documentElement.dataset.theme = (window.matchMedia?.('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.dataset.themeChoice = 'system';
   }
 }
 
 function toggleTheme() {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  const resolved = document.documentElement.dataset.theme;
+  // Quick toggle flips between light and dark and clears leaked custom vars.
+  const next = (resolved === 'dark' || resolved === 'midnight') ? 'light' : 'dark';
+  clearCustomVars();
   document.documentElement.dataset.theme = next;
+  document.documentElement.dataset.themeChoice = next;
   try { localStorage.setItem('jovan.theme', next); } catch { /* ignore */ }
 }
 

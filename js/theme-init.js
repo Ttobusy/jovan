@@ -11,10 +11,22 @@
   if (choice === 'custom') {
     try {
       var vars = JSON.parse(localStorage.getItem('jovan.customVars') || 'null');
+      if (!vars) {
+        // Fallback: build from the saved custom theme object.
+        var t = JSON.parse(localStorage.getItem('jovan.customTheme') || 'null');
+        if (t) {
+          vars = {
+            '--paper': t.paper, '--surface': t.surface, '--surface-2': t.surface2,
+            '--ink': t.ink, '--ink-muted': t.inkMuted, '--on-primary': t.onPrimary,
+            '--line': t.line, '--terracotta': t.accent, '--terracotta-strong': t.accentStrong,
+            '--gold': t.gold, '--forest': t.forest, '--ochre': t.ochre, '--rust': t.rust, '--info': t.info
+          };
+        }
+      }
       if (vars) {
         for (var prop in vars) {
-          if (Object.prototype.hasOwnProperty.call(vars, prop) && /^--[a-z0-9-]+$/.test(prop)) {
-            document.documentElement.style.setProperty(prop, String(vars[prop]).slice(0, 60));
+          if (Object.prototype.hasOwnProperty.call(vars, prop) && /^--[a-z0-9-]+$/.test(prop) && typeof vars[prop] === 'string' && /^#[0-9a-f]{3,8}$/i.test(vars[prop])) {
+            document.documentElement.style.setProperty(prop, vars[prop]);
           }
         }
       }
