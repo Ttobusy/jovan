@@ -1625,3 +1625,32 @@ dialog.modal[open] { animation: sheet-in 320ms var(--ease-out); }
 .legal-story-head { display:flex; gap:16px; align-items:end; justify-content:space-between; flex-wrap:wrap; }
 .legal-story-fig { width: min(280px, 60vw); height: auto; flex: none; }
 .legal-story .story-kicker { margin: 0; }
+/* Theme-aware hero (fix: homepage colours follow the selected palette) */
+:root {
+  --hero-bg: var(--ink);
+  --hero-fg: var(--paper);
+  --hero-muted: color-mix(in srgb, var(--paper) 68%, transparent);
+  --hero-line: color-mix(in srgb, var(--paper) 18%, transparent);
+  --hero-accent: var(--gold);
+}
+[data-theme="dark"], [data-theme="midnight"] {
+  --hero-bg: var(--paper);
+  --hero-fg: var(--ink);
+  --hero-muted: color-mix(in srgb, var(--ink) 68%, transparent);
+  --hero-line: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.hero-landing { background: var(--hero-bg) !important; color: var(--hero-fg) !important; }
+.hero-landing .eyebrow { color: var(--hero-accent) !important; }
+.hero-landing .display { color: var(--hero-fg) !important; }
+.hero-landing .display em { color: var(--hero-accent) !important; }
+.hero-landing .display em::after { background: var(--terracotta) !important; }
+.hero-landing .lead { color: var(--hero-muted) !important; }
+.hero-landing .hero-meta { color: var(--hero-muted) !important; border-top-color: var(--hero-line) !important; }
+.hero-landing .tick { color: var(--hero-accent) !important; }
+.hero-landing .btn-ghost { color: var(--hero-fg) !important; }
+.hero-landing .btn-secondary { --btn-fg: var(--hero-fg) !important; --btn-bd: var(--hero-muted) !important; }
+.hero-landing .btn-secondary:hover { background: color-mix(in srgb, var(--hero-fg) 12%, transparent) !important; color: var(--hero-fg) !important; }
+.chat-bubble { background: color-mix(in srgb, var(--hero-fg) 12%, var(--hero-bg)) !important; border-color: color-mix(in srgb, var(--hero-fg) 22%, transparent) !important; color: var(--hero-fg) !important; }
+.chat-bubble.receipt { background: var(--surface) !important; color: var(--ink) !important; }
+.chat-bubble.receipt .r-line { background: color-mix(in srgb, var(--ink) 14%, transparent) !important; }
+.chat-stamp { border-color: var(--ochre) !important; color: var(--ochre) !important; background: var(--surface) !important; }
