@@ -1,4 +1,4 @@
-import { supabase } from '../supabase.js';
+﻿import { supabase } from '../supabase.js';
 import { $, escapeHtml, initials, emptyState, toast, formatDate } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { addToCart } from '../cart.js';
@@ -36,7 +36,7 @@ async function init() {
     return;
   }
 
-  document.title = `${p.title} · ${p.vendor_name} · JOVAN`;
+  document.title = `${p.title} Â· ${p.vendor_name} Â· JOVAN`;
   $('#crumb').textContent = p.title;
 
   // Remember this product for the "Recently viewed" row.
@@ -71,7 +71,7 @@ async function init() {
       <div class="prose" style="margin:0"><p>${escapeHtml(p.description || 'No description yet. Contact the store for details.').replace(/\n/g, '<br>')}</p></div>
       <div class="cluster">
         <div class="qty" aria-label="Quantity">
-          <button type="button" id="qty-minus" aria-label="Decrease quantity">−</button>
+          <button type="button" id="qty-minus" aria-label="Decrease quantity">âˆ’</button>
           <input id="qty" value="1" min="1" max="${Math.max(1, p.stock)}" inputmode="numeric" aria-label="Quantity">
           <button type="button" id="qty-plus" aria-label="Increase quantity">+</button>
         </div>
@@ -80,6 +80,10 @@ async function init() {
       <div class="cluster">
         <button class="btn" id="add-to-cart" type="button" ${out ? 'disabled' : ''}>Add to cart</button>
         <button class="btn btn-secondary" id="buy-now" type="button" ${out ? 'disabled' : ''}>Buy now</button>
+      </div>
+      <div class="cluster">
+        <button class="btn btn-ghost btn-sm" type="button" id="copy-product-link">Copy link</button>
+        <a class="btn btn-ghost btn-sm" id="wa-product-link" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
       </div>
       <div class="card card-flat small muted">
         <p style="margin:0 0 6px"><strong>Payment:</strong> Paystack checkout (card, transfer, USSD). JOVAN verifies every payment before an order is marked paid.</p>
@@ -96,6 +100,14 @@ async function init() {
   $('#qty-plus').addEventListener('click', () => { $('#qty').value = Math.min(Math.max(1, p.stock), qty() + 1); });
   $('#add-to-cart').addEventListener('click', () => { addToCart(item, qty()); toast('Added to cart.', 'success'); });
   $('#buy-now').addEventListener('click', () => { addToCart(item, qty()); location.href = withDemo('cart.html'); });
+  try { localStorage.setItem('jovan.resume', JSON.stringify({ label: p.title, href: 'product.html?id=' + encodeURIComponent(p.id), kind: 'product', at: Date.now() })); } catch {}
+  const productUrl = new URL('product.html?id=' + encodeURIComponent(p.id), location.href).toString();
+  const wa = $('#wa-product-link');
+  if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent('Check this out on JOVAN: ' + p.title + ' - ' + productUrl);
+  $('#copy-product-link')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(productUrl); toast('Link copied.', 'success'); }
+    catch { window.prompt('Copy this link:', productUrl); }
+  });
   document.querySelectorAll('[data-thumb]').forEach((b) => b.addEventListener('click', () => {
     const img = $('#main-image'); if (img) img.src = b.dataset.thumb;
   }));
@@ -114,10 +126,10 @@ async function init() {
     if (revs?.length) {
       const avg = revs.reduce((n, r) => n + r.rating, 0) / revs.length;
       $('#reviews-section').hidden = false;
-      $('#reviews-average').textContent = `${avg.toFixed(1)} ★ · ${revs.length}`;
+      $('#reviews-average').textContent = `${avg.toFixed(1)} â˜… Â· ${revs.length}`;
       $('#reviews-list').innerHTML = revs.map((r) => `
         <article class="card">
-          <div class="between"><strong>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
+          <div class="between"><strong>${'â˜…'.repeat(r.rating)}${'â˜†'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
           ${r.title ? `<h3 style="margin:6px 0 2px">${escapeHtml(r.title)}</h3>` : ''}
           <p class="small" style="margin:0">${escapeHtml(r.body || '')}</p>
           <p class="tiny muted" style="margin:6px 0 0">Verified buyer</p>

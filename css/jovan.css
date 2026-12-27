@@ -1654,3 +1654,22 @@ dialog.modal[open] { animation: sheet-in 320ms var(--ease-out); }
 .chat-bubble.receipt { background: var(--surface) !important; color: var(--ink) !important; }
 .chat-bubble.receipt .r-line { background: color-mix(in srgb, var(--ink) 14%, transparent) !important; }
 .chat-stamp { border-color: var(--ochre) !important; color: var(--ochre) !important; background: var(--surface) !important; }
+/* Lite mode */
+html.lite-mode .hero-chats, html.lite-mode .hero-loop .loop-line { animation: none !important; }
+html.lite-mode .chat-bubble { opacity: 1 !important; transform: none !important; animation: none !important; }
+html.lite-mode .marquee-track { animation: none !important; }
+html.lite-mode .product-media img, html.lite-mode .shop-cover img { transition: none !important; }
+html.lite-mode [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+.lite-note { display:none; margin-top:10px; }
+html.lite-mode .lite-note { display:block; }
+/* Discoverable detail */
+.brand-mark.is-spinning { animation: jovan-spin 700ms var(--ease-inout); transform-origin: 50% 50%; }
+@keyframes jovan-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.resume-strip { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); text-decoration:none; color:inherit; margin-block: 10px 0; }
+.resume-strip:hover { border-color: var(--ink-muted); }
+#home-resume:not([hidden]) { padding-top: 10px; }
+/* Reviews */
+.star-pick { display:flex; gap:6px; }
+.star-pick button { font-size: 28px; line-height:1; background:none; border:0; padding:4px; cursor:pointer; color: color-mix(in srgb, var(--ink) 25%, transparent); transition: transform .12s var(--ease-out), color .12s var(--ease-out); }
+.star-pick button.is-on, .star-pick button:hover { color: var(--gold); }
+.star-pick button:hover { transform: scale(1.08); }

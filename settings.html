@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Settings · JOVAN</title>
+  <title>Settings Â· JOVAN</title>
   <meta name="description" content="Appearance, account, notifications, privacy and language settings for JOVAN. No account needed to change the theme.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
+  <script src="js/lite-init.js"></script>
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
@@ -25,7 +26,7 @@
         <h2 id="appearance-title">Appearance</h2>
         <aside class="theme-quote" style="margin-bottom:12px" aria-label="Shop in style">
           <p class="theme-quote-line">Shop in style.</p>
-          <p>Use a theme below - or create your own. <span class="smiley" aria-hidden="true">☺</span></p>
+          <p>Use a theme below - or create your own. <span class="smiley" aria-hidden="true">â˜º</span></p>
           <a class="btn btn-sm" href="#theme-grid" style="margin-top:8px;justify-self:start">Choose a theme</a>
         </aside>
         <p class="small muted">Pick a palette. Your choice is saved on this device and applies to every page.</p>
@@ -51,6 +52,13 @@
         <p class="tiny muted" style="margin-top:8px">This does not sign you out or delete your account.</p>
       </section>
 
+      <section class="card" id="lite-mode" aria-labelledby="lite-title">
+        <h2 id="lite-title">Lite mode</h2>
+        <p class="small muted">On slow data? Lite mode turns off heavy animation and keeps pages light.</p>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="lite-toggle"> Use Lite mode</label>
+        <p class="tiny muted lite-note">Lite mode is on. Pages will use less motion and fewer effects.</p>
+      </section>
+
       <section class="card" id="language" aria-labelledby="language-title">
         <h2 id="language-title">Language</h2>
         <div class="field" style="margin-bottom:0">
@@ -62,7 +70,7 @@
 
       <section class="card" id="about" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
-        <p class="small muted">JOVAN · a Nigerian marketplace and storefront builder. Naira first, independent stores, made by TREVS DESIGN.</p>
+        <p class="small muted">JOVAN Â· a Nigerian marketplace and storefront builder. Naira first, independent stores, made by TREVS DESIGN.</p>
         <div class="cluster">
           <a class="btn btn-sm btn-secondary" href="design-system.html">Design system</a>
           <a class="btn btn-sm btn-secondary" href="terms.html">Terms</a>
@@ -79,3 +87,4 @@
   <script type="module" src="js/pages/settings.js"></script>
 </body>
 </html>
+

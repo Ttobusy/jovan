@@ -3,32 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page not found · JOVAN</title>
+  <title>Page not found Â· JOVAN</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
+  <script src="js/lite-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/404.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JOVAN">
-  <meta property="og:title" content="Page not found · JOVAN">
+  <meta property="og:title" content="Page not found Â· JOVAN">
   <meta property="og:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
   <meta property="og:url" content="https://jovanon.vercel.app/404.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Page not found · JOVAN">
+  <meta name="twitter:title" content="Page not found Â· JOVAN">
   <meta name="twitter:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main" class="container section center" style="min-height:60vh;display:grid;place-content:center;justify-items:center">
-    <svg class="story-figure draw-on-view" viewBox="0 0 320 220" style="max-width:360px;width:100%" aria-hidden="true" focusable="false">
+    <svg class="story-figure draw-on-view" viewBox="0 0 320 220" style="max-width:360px;width:100%" aria-hidden="true" focusable="false" id="door-scene">
       <path class="draw-path" pathLength="1" d="M30 190 L290 190" fill="none" stroke="var(--line)" stroke-width="2"/>
       <path class="draw-path" pathLength="1" d="M120 190 L120 70 L200 70 L200 190" fill="none" stroke="var(--ink)" stroke-width="2"/>
       <path class="draw-path" pathLength="1" d="M120 70 L160 38 L200 70" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
       <rect class="draw-fill" x="145" y="120" width="30" height="70" rx="2" fill="var(--surface-2)" stroke="var(--ink-muted)" stroke-width="1.5"/>
-      <circle class="draw-fill" cx="168" cy="156" r="2.5" fill="var(--gold)"/>
+      <g id="door-bell" style="cursor:pointer"><circle cx="200" cy="110" r="7" fill="none" stroke="var(--gold)" stroke-width="1.5"/><circle cx="200" cy="113" r="1.5" fill="var(--gold)"/><path d="M193 110 h14" stroke="var(--gold)" stroke-width="1"/></g><circle class="draw-fill" cx="168" cy="156" r="2.5" fill="var(--gold)"/>
       <path class="draw-path" pathLength="1" d="M40 170 C70 150 90 165 120 145" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
       <circle cx="40" cy="170" r="4" fill="var(--gold)"/>
       <text x="236" y="120" font-family="Fraunces, Georgia, serif" font-size="42" fill="var(--ink-12)">?</text>
@@ -44,5 +45,11 @@
   <div id="app-footer"></div>
   <script src="js/env.js"></script>
   <script type="module" src="js/boot.js"></script>
+  <script type="module">
+    const bell = document.getElementById('door-bell');
+    const ring = () => { bell?.animate([{transform:'rotate(0deg)'},{transform:'rotate(-12deg)'},{transform:'rotate(10deg)'},{transform:'rotate(0deg)'}], {duration:420, easing:'ease-out'}); };
+    ring(); bell?.addEventListener('click', ring);
+  </script>
 </body>
 </html>
+

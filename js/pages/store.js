@@ -66,6 +66,10 @@ async function init() {
           <hr class="hr">
           <p class="small muted">Prices in Naira. Payment is handled by Paystack and verified by JOVAN.</p>
           <button class="btn btn-secondary btn-block" type="button" id="follow-btn">Follow store</button>
+          <div class="cluster" style="margin-top:10px">
+            <button class="btn btn-ghost btn-sm" type="button" id="copy-store-link">Copy link</button>
+            <a class="btn btn-ghost btn-sm" id="wa-store-link" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+          </div>
         </div>
         <div class="card">
           <h3 class="mt-0">Buying here</h3>
@@ -92,6 +96,15 @@ async function init() {
   const themed = $('#store-theme');
   if (themed) applyTheme(themed, vendor.theme || {});
   bindQuickAdd();
+  try { localStorage.setItem('jovan.resume', JSON.stringify({ label: vendor.name, href: 'store.html?slug=' + encodeURIComponent(vendor.slug), kind: 'store', at: Date.now() })); } catch {}
+
+  const storeUrl = new URL('store.html?slug=' + encodeURIComponent(vendor.slug), location.href).toString();
+  const wa = $('#wa-store-link');
+  if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent('Check out ' + vendor.name + ' on JOVAN: ' + storeUrl);
+  $('#copy-store-link')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(storeUrl); toast('Store link copied.', 'success'); }
+    catch { window.prompt('Copy this store link:', storeUrl); }
+  });
 
   const followBtn = $('#follow-btn');
   if (isDemo()) {

@@ -316,3 +316,13 @@ $('#clear-local').addEventListener('click', () => {
   toast('Local data cleared.', 'success');
   setTimeout(() => location.reload(), 600);
 });
+  // Lite mode
+  const lite = $('#lite-toggle');
+  if (lite) {
+    try { lite.checked = localStorage.getItem('jovan.lite') === '1' || document.documentElement.classList.contains('lite-mode'); } catch { lite.checked = document.documentElement.classList.contains('lite-mode'); }
+    lite.addEventListener('change', () => {
+      try { localStorage.setItem('jovan.lite', lite.checked ? '1' : '0'); } catch {}
+      document.documentElement.classList.toggle('lite-mode', lite.checked);
+      toast(lite.checked ? 'Lite mode is on.' : 'Lite mode is off.', 'success');
+    });
+  }

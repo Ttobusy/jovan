@@ -310,3 +310,36 @@ function bindFollows() {
     });
   });
 }
+  // Gift finder (uses real filters)
+  const giftBtn = document.getElementById('gift-go');
+  const giftCat = document.getElementById('gift-cat');
+  const giftBudget = document.getElementById('gift-budget');
+  const giftNote = document.getElementById('gift-note');
+  const syncGiftCats = () => {
+    if (!giftCat || giftCat.options.length > 1) return;
+    document.querySelectorAll('#category-filters [data-cat]').forEach((btn) => {
+      const opt = document.createElement('option');
+      opt.value = btn.dataset.cat || '';
+      opt.textContent = btn.textContent || '';
+      giftCat.append(opt);
+    });
+  };
+  setTimeout(syncGiftCats, 800);
+  giftBtn?.addEventListener('click', () => {
+    syncGiftCats();
+    const max = Number(giftBudget?.value || 0);
+    if ($('#max-price')) $('#max-price').value = max ? String(max) : '';
+    if ($('#min-price')) $('#min-price').value = '';
+    minKobo = null;
+    maxKobo = max ? max * 100 : null;
+    const cat = giftCat?.value || '';
+    if (cat) {
+      const chip = document.querySelector(`#category-filters [data-cat="${CSS.escape(cat)}"]`);
+      chip?.click();
+      return;
+    }
+    category = '';
+    document.querySelectorAll('#category-filters [data-cat]').forEach((b) => b.classList.toggle('active', !b.dataset.cat));
+    if (giftNote) giftNote.textContent = max ? `Showing items up to ₦${max.toLocaleString('en-NG')}.` : 'Showing all prices.';
+    from = 0; render();
+  });

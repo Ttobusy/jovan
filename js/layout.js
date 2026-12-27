@@ -127,6 +127,7 @@ function publicFooter() {
         <a href="pricing.html">Pricing</a>
         <a href="how-it-works.html">How it works</a>
         <a href="support.html">Support</a>
+        <a href="reviews.html">Rate JOVAN</a>
         <a href="guide.html">Guide</a>
         <a href="settings.html">Settings</a>
         <a href="terms.html">Terms</a>

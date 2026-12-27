@@ -35,8 +35,26 @@ function paintCart() {
   });
 }
 
+let brandTaps = 0;
+let brandTapTimer = 0;
+function spinBrandMark(target) {
+  const mark = target?.closest?.('.brand')?.querySelector('.brand-mark') || document.querySelector('.brand-mark');
+  if (!mark) return;
+  mark.classList.remove('is-spinning');
+  // restart animation
+  void mark.getBoundingClientRect();
+  mark.classList.add('is-spinning');
+}
+
 export async function initHeader() {
   document.addEventListener('click', async (e) => {
+    const brand = e.target.closest('.brand-mark, .brand');
+    if (brand && e.target.closest('.brand-mark')) {
+      brandTaps += 1;
+      clearTimeout(brandTapTimer);
+      brandTapTimer = setTimeout(() => { brandTaps = 0; }, 900);
+      if (brandTaps >= 3) { brandTaps = 0; spinBrandMark(brand); }
+    }
     const themeBtn = e.target.closest('[data-theme-toggle]');
     if (themeBtn) toggleTheme();
 

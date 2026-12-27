@@ -127,3 +127,15 @@ if (isDemo()) {
   paintProof(storeCount || 0, productCount || 0);
   paintRange(cats?.map((c) => c.commission_bps));
 }
+  const resume = (() => { try { return JSON.parse(localStorage.getItem('jovan.resume') || 'null'); } catch { return null; } })();
+  const resumeEl = document.getElementById('home-resume');
+  if (resumeEl && resume && resume.href && resume.label && (Date.now() - (resume.at || 0)) < 1000*60*60*24*14) {
+    const safeHref = /^(product\.html\?id=|store\.html\?slug=)/.test(String(resume.href)) ? String(resume.href) : 'marketplace.html';
+    const a = document.createElement('a');
+    a.className = 'resume-strip';
+    a.href = safeHref;
+    a.innerHTML = '<span class="eyebrow" style="margin:0">Pick up where you left off</span><strong></strong><span class="muted small">Continue</span>';
+    a.querySelector('strong').textContent = String(resume.label).slice(0, 80);
+    resumeEl.hidden = false;
+    resumeEl.append(a);
+  }
