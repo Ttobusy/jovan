@@ -83,7 +83,7 @@ function init() {
 async function loadAll() {
   const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm, bs, fb] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
-    supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path').order('created_at', { ascending: false }).limit(100),
+    supabase.from('orders').select('id, order_number, customer_id, customer_name, customer_email, customer_phone, delivery_address, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path').order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
     supabase.from('categories').select('id, name, slug, commission_bps').order('position'),
     supabase.from('platform_settings').select('key, value').in('key', ['pricing', 'public_site', 'commission_notice', 'payment_details']),
@@ -227,35 +227,33 @@ function renderCommission() {
 }
 
 function renderCustomers() {
-  const unconfirmed = authUsers.filter((u) => !u.email_confirmed_at);
-  const authBlock = authUsers.length
-    ? `<h3 style="margin-top:24px">Sign-in accounts (${authUsers.length}) · ${unconfirmed.length} unconfirmed</h3>
-       <p class="small muted">Use Confirm when someone cannot get their confirmation email.</p>
-       <div class="table-wrap"><table class="data">
-         <thead><tr><th>Email</th><th>Status</th><th>Created</th><th>Last sign-in</th><th>Actions</th></tr></thead>
-         <tbody>${authUsers.map((u) => `<tr>
-           <td>${escapeHtml(u.email || '—')}</td>
-           <td>${u.email_confirmed_at ? '<span class="badge badge-paid">Confirmed</span>' : '<span class="badge badge-pending">Unconfirmed</span>'}</td>
-           <td>${formatDate(u.created_at)}</td>
-           <td>${u.last_sign_in_at ? formatDate(u.last_sign_in_at, true) : 'Never'}</td>
-           <td class="table-actions">${u.email_confirmed_at ? '—' : `<button class="btn btn-sm" data-confirm-email="${u.id}">Confirm</button>`}</td>
-         </tr>`).join('')}</tbody></table></div>`
-    : '';
+  const byId = new Map(authUsers.map((u) => [u.id, u]));
+  const rows = customers.map((c) => ({ ...c, email: byId.get(c.id)?.email || '', email_confirmed_at: byId.get(c.id)?.email_confirmed_at || null }));
+  // Include auth users that don't have a profile row.
+  authUsers.forEach((u) => { if (!rows.find((r) => r.id === u.id)) rows.push({ id: u.id, full_name: '', phone: '', role: 'account', created_at: u.created_at, email: u.email, email_confirmed_at: u.email_confirmed_at }); });
+  const unconfirmed = rows.filter((u) => u.email && !u.email_confirmed_at);
 
-  $('#customers-table').innerHTML = (!customers.length
+  $('#customers-table').innerHTML = !rows.length
     ? emptyState('No accounts yet.', 'Customers appear here when they sign up.')
-    : `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>Joined</th></tr></thead>
-      <tbody>${customers.map((c) => `<tr>
+    : `<p class="small muted" style="margin-bottom:10px">${rows.length} account(s) · ${unconfirmed.length} unconfirmed email(s). Click "View" to see all details they submitted.</p>
+      <div class="table-wrap"><table class="data">
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody>${rows.map((c) => `<tr>
         <td>${escapeHtml(c.full_name || 'Unnamed')}</td>
+        <td>${c.email ? escapeHtml(c.email) : '<span class="muted">—</span>'}<div class="small">${c.email ? (c.email_confirmed_at ? '<span class="badge badge-paid">Confirmed</span>' : '<span class="badge badge-pending">Not confirmed</span>') : ''}</div></td>
         <td>${escapeHtml(c.phone || '—')}</td>
-        <td><span class="badge badge-info">${escapeHtml(c.role)}</span></td>
-        <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody></table></div>`) + authBlock;
+        <td><span class="badge badge-info">${escapeHtml(c.role || 'account')}</span></td>
+        <td>${formatDate(c.created_at)}</td>
+        <td class="table-actions">
+          <button class="btn btn-sm btn-secondary" data-customer-view="${c.id}">View</button>
+          ${c.email && !c.email_confirmed_at ? `<button class="btn btn-sm" data-confirm-email="${c.id}">Confirm</button>` : ''}
+        </td></tr>`).join('')}</tbody></table></div>`;
 
   document.querySelectorAll('[data-confirm-email]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('Confirm this email address? The person can then sign in.')) return;
     adminAction('confirm-user-email', { user_id: b.dataset.confirmEmail }, 'Email confirmed.');
   }));
+  document.querySelectorAll('[data-customer-view]').forEach((b) => b.addEventListener('click', () => openReport('customer', b.dataset.customerView)));
 }
 
 function renderPayouts() {
@@ -414,6 +412,30 @@ async function openReport(kind, id) {
       actions.push(['activate-bundle', 'Activate bundle', 'btn']);
       actions.push(['reject-bundle', 'Reject request', 'btn-ghost']);
     }
+  } else if (kind === 'customer') {
+    const c = customers.find((x) => x.id === id) || {};
+    const au = authUsers.find((u) => u.id === id) || {};
+    title = c.full_name || au.email || 'Customer';
+    const email = au.email || '';
+    const custOrders = orders.filter((o) => (o.customer_id && o.customer_id === id) || (o.customer_email && email && o.customer_email.toLowerCase() === email.toLowerCase()));
+    const custTickets = tickets.filter((t) => email && (t.email || '').toLowerCase() === email.toLowerCase());
+    const custBundles = bundles.filter((b) => b.account_id === id);
+    const custFeedback = feedback.filter((f) => f.user_id === id || (email && (f.contact_email || '').toLowerCase() === email.toLowerCase()));
+    html = field('Name', escapeHtml(c.full_name || '—'))
+      + field('Email', email ? copyBtn(email) : '—')
+      + field('Email confirmed', au.email_confirmed_at ? `Yes (${formatDate(au.email_confirmed_at, true)})` : '<span class="badge badge-pending">Not confirmed</span>')
+      + field('Phone', escapeHtml(c.phone || '—'))
+      + field('Role', escapeHtml(c.role || 'account'))
+      + field('Account ID', copyBtn(id))
+      + field('Joined', formatDate(c.created_at || au.created_at, true))
+      + `<h3 style="margin-top:16px">Orders (${custOrders.length})</h3>`
+      + (custOrders.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Order</th><th>Status</th><th>Payment</th><th class="num">Total</th><th>Date</th></tr></thead><tbody>${custOrders.map((o) => `<tr><td>${escapeHtml(o.order_number || '')}<div class="small muted">${escapeHtml(o.customer_name || '')} · ${escapeHtml(o.customer_phone || '')}</div><div class="small muted">${escapeHtml(typeof o.delivery_address === 'string' ? o.delivery_address : (o.delivery_address ? [o.delivery_address.address, o.delivery_address.city, o.delivery_address.state].filter(Boolean).join(', ') : ''))}</div></td><td>${escapeHtml(o.status || '')}</td><td>${escapeHtml(o.payment_status || '')}</td><td class="num">${formatNaira(o.total_kobo||0)}</td><td>${formatDate(o.created_at)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No orders found for this account.</p>')
+      + `<h3 style="margin-top:16px">Support messages (${custTickets.length})</h3>`
+      + (custTickets.length ? custTickets.map((t) => `<div class="card card-flat small" style="margin-bottom:8px"><strong>${escapeHtml(t.subject||'')}</strong> · ${formatDate(t.created_at)}<br>${escapeHtml(t.message||'')}</div>`).join('') : '<p class="small muted">No support messages.</p>')
+      + `<h3 style="margin-top:16px">Bundles (${custBundles.length})</h3>`
+      + (custBundles.length ? custBundles.map((b) => `<div class="small" style="margin-bottom:6px"><span class="badge badge-info">${escapeHtml(b.plan)}</span> ${escapeHtml(b.status)} · ${formatNaira(b.amount_kobo||0)} · ${formatDate(b.created_at)}</div>`).join('') : '<p class="small muted">No bundle records.</p>')
+      + `<h3 style="margin-top:16px">Feedback (${custFeedback.length})</h3>`
+      + (custFeedback.length ? custFeedback.map((f) => `<div class="card card-flat small" style="margin-bottom:8px">${'★'.repeat(Number(f.rating)||0)} · ${escapeHtml(f.kind||'')} · ${escapeHtml(f.area||'')} · ${formatDate(f.created_at)}<br>${escapeHtml(f.body||'')}</div>`).join('') : '<p class="small muted">No feedback.</p>');
   } else if (kind === 'vendor') {
     const v = vendors.find((x) => x.id === id);
     if (!v) return;
