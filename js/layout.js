@@ -31,6 +31,7 @@ const WORKSPACE_NAV = {
     ['admin.html#customers', 'Customers'],
     ['admin.html#payouts', 'Payouts'],
     ['admin.html#reviews', 'Reviews'],
+    ['admin.html#feedback', 'Feedback'],
     ['admin.html#support', 'Support'],
     ['admin.html#discounts', 'Discounts'],
     ['admin.html#ai', 'AI drafts'],

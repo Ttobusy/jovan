@@ -31,7 +31,7 @@
     <div class="grid grid-2" style="align-items:start;margin-top:28px">
       <section class="card">
         <h2>Leave a rating</h2>
-        <p class="small muted">Pick a star rating and send it to the JOVAN team. Your message goes by email.</p>
+        <p class="small muted">Pick a star rating and send it to the JOVAN team. It goes to the admin panel.</p>
         <form id="review-form">
           <div class="field">
             <label>Rating</label>
@@ -50,10 +50,11 @@
           <div class="field"><label for="rv-area">About</label>
             <select id="rv-area"><option>Marketplace</option><option>Store builder</option><option>AI Studio</option><option>Checkout</option><option>Dashboard</option><option>Orders and delivery</option><option>Support</option><option>Other</option></select>
           </div>
+          <div class="field"><label for="rv-email">Your email <span class="muted">(optional, so we can reply)</span></label><input id="rv-email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
           <div class="field"><label for="rv-text">Your note <span class="muted">(optional)</span></label><textarea id="rv-text" maxlength="1500" style="min-height:120px" placeholder="What worked, what didn't, or what you want to see."></textarea></div>
           <div id="rv-status" class="alert" hidden role="status"></div>
           <button class="btn" type="submit">Send rating</button>
-          <p class="tiny muted" style="margin-top:8px">This opens your email app with your rating. No fake reviews are posted.</p>
+          <p class="tiny muted" style="margin-top:8px">Your rating is saved for the JOVAN admin. No fake reviews are posted publicly.</p>
         </form>
       </section>
       <section class="card card-flat">

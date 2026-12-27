@@ -19,6 +19,7 @@ let auditLogs = [];
 let commissionCharges = [];
 let authUsers = [];
 let bundles = [];
+let feedback = [];
 let grantAccount = null;
 
 if (me) {
@@ -80,7 +81,7 @@ function init() {
 }
 
 async function loadAll() {
-  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm, bs] = await Promise.all([
+  const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm, bs, fb] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
     supabase.from('orders').select('id, order_number, customer_name, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path').order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
@@ -93,7 +94,8 @@ async function loadAll() {
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at, after').order('created_at', { ascending: false }).limit(100),
     supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, submitted_amount_kobo, payment_code, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100)
+    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, submitted_amount_kobo, payment_code, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100),
+    supabase.from('platform_feedback').select('id, created_at, rating, kind, area, body, contact_email, status, page, user_id').order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
   categories = c.data || []; settings = s.data || [];
@@ -101,10 +103,11 @@ async function loadAll() {
   discounts = dis.data || []; aiSessions = ai.data || []; auditLogs = aud.data || [];
   commissionCharges = cm.data || [];
   bundles = bs.data || [];
+  feedback = fb?.data || [];
   try { authUsers = (await api('/api/admin?action=list-auth-users', { method: 'POST', body: {} })).users || []; }
   catch { authUsers = []; }
   renderStats(); renderVendors(); renderOrders(); renderCustomers(); renderPayouts();
-  renderReviews(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderBundles(); renderSettings();
+  renderReviews(); renderFeedback(); renderSupport(); renderDiscounts(); renderAI(); renderAudit(); renderCommission(); renderBundles(); renderSettings();
 
   try {
     const { data: money } = await supabase.rpc('admin_finance_summary');
@@ -593,6 +596,42 @@ function renderOrders() {
   }));
 }
 
+
+function renderFeedback() {
+  const box = $('#feedback-table');
+  if (!box) return;
+  if (!feedback.length) {
+    box.innerHTML = emptyState('No ratings yet.', 'Ratings sent from the Rate JOVAN page will appear here.');
+    return;
+  }
+  box.innerHTML = `<div class="table-wrap"><table class="data">
+    <thead><tr><th>Date</th><th>Rating</th><th>Type</th><th>Area</th><th>Message</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${feedback.map((f) => `<tr>
+      <td class="small muted">${formatDate(f.created_at)}</td>
+      <td>${'★'.repeat(Number(f.rating)||0)}${'☆'.repeat(Math.max(0,5-(Number(f.rating)||0)))}</td>
+      <td>${escapeHtml(f.kind || '')}</td>
+      <td>${escapeHtml(f.area || '')}</td>
+      <td style="max-width:340px">${escapeHtml(f.body || '') || '<span class="muted">—</span>'}<div class="tiny muted">${escapeHtml(f.page || '')}</div></td>
+      <td class="small">${f.contact_email ? `<a href="mailto:${escapeHtml(f.contact_email)}">${escapeHtml(f.contact_email)}</a>` : '<span class="muted">—</span>'}</td>
+      <td><span class="badge ${f.status === 'new' ? 'badge-pending' : f.status === 'reviewed' ? 'badge-info' : 'badge-paid'}">${escapeHtml(f.status)}</span></td>
+      <td class="table-actions">
+        ${f.status !== 'reviewed' ? `<button class="btn btn-sm btn-secondary" data-feedback-status="${f.id}" data-status="reviewed">Mark reviewed</button>` : ''}
+        ${f.status !== 'closed' ? `<button class="btn btn-sm btn-ghost" data-feedback-status="${f.id}" data-status="closed">Close</button>` : ''}
+      </td>
+    </tr>`).join('')}</tbody></table></div>`;
+
+  box.querySelectorAll('[data-feedback-status]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = btn.dataset.feedbackStatus;
+    const status = btn.dataset.status;
+    btn.disabled = true;
+    const { error } = await supabase.from('platform_feedback').update({ status }).eq('id', id);
+    if (error) { toast(error.message, 'error'); btn.disabled = false; return; }
+    const row = feedback.find((x) => x.id === id);
+    if (row) row.status = status;
+    renderFeedback();
+    toast('Feedback updated.', 'success');
+  }));
+}
 function renderReviews() {
   $('#reviews-table').innerHTML = !reviews.length
     ? emptyState('Nothing to moderate.', 'New reviews wait here before they go public.')
