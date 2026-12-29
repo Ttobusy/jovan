@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vendor pricing Â· JOVAN</title>
+  <title>Vendor pricing - JOVAN</title>
   <meta name="description" content="No monthly vendor fee. Category-based commission on successful sales, plus optional Pro and Featured plans.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,11 +15,11 @@
   <link rel="canonical" href="https://jovanon.vercel.app/pricing.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JOVAN">
-  <meta property="og:title" content="Vendor pricing Â· JOVAN">
+  <meta property="og:title" content="Vendor pricing - JOVAN">
   <meta property="og:description" content="No monthly vendor fee. Category-based commission on successful sales, plus optional Pro and Featured plans.">
   <meta property="og:url" content="https://jovanon.vercel.app/pricing.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Vendor pricing Â· JOVAN">
+  <meta name="twitter:title" content="Vendor pricing - JOVAN">
   <meta name="twitter:description" content="No monthly vendor fee. Category-based commission on successful sales, plus optional Pro and Featured plans.">
 </head>
 <body data-shell="public">
@@ -38,10 +38,10 @@
         </div>
         <div class="price-story card" data-reveal data-reveal-delay="2" aria-label="How a sale is split">
           <p class="story-kicker" style="margin-bottom:14px">One sale, in Naira</p>
-          <div class="price-story-amount"><span class="muted small">A customer pays</span> <strong id="story-amount" class="money">â‚¦25,000</strong></div>
+          <div class="price-story-amount"><span class="muted small">A customer pays</span> <strong id="story-amount" class="money">N25,000</strong></div>
           <div class="price-story-bar" id="price-story-bar" style="--fee-pct:15%">
-            <div class="price-story-net"><span>You keep</span><strong id="story-net">â‚¦21,250</strong></div>
-            <div class="price-story-fee"><span>JOVAN <b id="story-rate">15%</b></span><strong id="story-fee">â‚¦3,750</strong></div>
+            <div class="price-story-net"><span>You keep</span><strong id="story-net">N21,250</strong></div>
+            <div class="price-story-fee"><span>JOVAN <b id="story-rate">15%</b></span><strong id="story-fee">N3,750</strong></div>
           </div>
           <p class="small muted" style="margin:12px 0 0">Move the calculator below to see your own numbers. The rate comes from the category you pick.</p>
         </div>
@@ -50,7 +50,7 @@
 
     <section class="section container">
       <div class="grid grid-3" id="plans">
-        <div class="card"><span class="eyebrow">Free</span><h2>Free store</h2><p class="muted small">Everything you need to start selling.</p><p class="money" style="font-size:1.6rem">â‚¦0<span class="small muted"> / month</span></p><ul class="small"><li>Storefront + marketplace listing</li><li>Product management</li><li>Order management</li><li>5 AI Studio drafts a month</li></ul><a class="btn btn-block" href="auth.html?mode=signup&role=vendor">Start free</a></div>
+        <div class="card"><span class="eyebrow">Free</span><h2>Free store</h2><p class="muted small">Everything you need to start selling.</p><p class="money" style="font-size:1.6rem">N0<span class="small muted"> / month</span></p><ul class="small"><li>Storefront + marketplace listing</li><li>Product management</li><li>Order management</li><li>5 AI Studio drafts a month</li></ul><a class="btn btn-block" href="auth.html?mode=signup&role=vendor">Start free</a></div>
         <div class="card" id="plan-pro"></div>
         <div class="card" id="plan-featured"></div>
       </div>
@@ -64,16 +64,16 @@
           <div class="table-wrap">
             <table class="data">
               <thead><tr><th>Category</th><th class="num">Commission</th></tr></thead>
-              <tbody id="rate-rows"><tr><td colspan="2" class="muted">Loading ratesâ€¦</td></tr></tbody>
+              <tbody id="rate-rows"><tr><td colspan="2" class="muted">Loading rates...</td></tr></tbody>
             </table>
           </div>
           <div class="card">
             <h3 class="mt-0">Fee calculator</h3>
-            <div class="field"><label for="calc-amount">Sale amount (â‚¦)</label><input id="calc-amount" inputmode="decimal" value="25000"></div>
+            <div class="field"><label for="calc-amount">Sale amount (N)</label><input id="calc-amount" inputmode="decimal" value="25000"></div>
             <div class="field"><label for="calc-cat">Category</label><select id="calc-cat"></select></div>
-            <div class="summary-line"><span>Customer pays</span><span class="money" id="calc-total">â‚¦25,000</span></div>
-            <div class="summary-line"><span>JOVAN commission</span><span class="money" id="calc-fee">â‚¦0</span></div>
-            <div class="summary-line summary-total"><span>You keep</span><span class="money" id="calc-net">â‚¦25,000</span></div>
+            <div class="summary-line"><span>Customer pays</span><span class="money" id="calc-total">N25,000</span></div>
+            <div class="summary-line"><span>JOVAN commission</span><span class="money" id="calc-fee">N0</span></div>
+            <div class="summary-line summary-total"><span>You keep</span><span class="money" id="calc-net">N25,000</span></div>
             <p class="tiny muted" style="margin-top:10px">Estimate only. Paystack's processing fee is separate and is not shown here.</p>
           </div>
         </div>

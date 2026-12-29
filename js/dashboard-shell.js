@@ -108,7 +108,7 @@ export async function initDashboardShell() {
       <button class="dash-menu-btn icon-btn" type="button" data-dash-menu aria-label="Open menu" aria-expanded="false">${ICONS.menu}</button>
       <a class="dash-logo" href="${isAdmin ? 'admin.html' : 'vendor-dashboard.html'}">
         <img src="assets/logo-mark.svg" alt="" width="22" height="22"><span>JOVAN</span>
-      </a>
+</a>
       <button class="dash-search" type="button" data-search-open>
         ${ICONS.search}<span>Search</span><kbd>Ctrl K</kbd>
       </button>

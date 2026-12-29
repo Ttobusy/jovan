@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin console Â· JOVAN</title>
+  <title>Admin console - JOVAN</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,11 +14,11 @@
   <link rel="canonical" href="https://jovanon.vercel.app/admin.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JOVAN">
-  <meta property="og:title" content="Admin console Â· JOVAN">
+  <meta property="og:title" content="Admin console - JOVAN">
   <meta property="og:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
   <meta property="og:url" content="https://jovanon.vercel.app/admin.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Admin console Â· JOVAN">
+  <meta name="twitter:title" content="Admin console - JOVAN">
   <meta name="twitter:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
 </head>
 <body data-shell="workspace" data-role="admin">
@@ -66,7 +66,7 @@
         <h2>Bundles</h2>
         <p class="small muted">Bundle requests from accounts. Match the payer's code to the record, then activate only after you have received the payment - activation switches on the benefits and sets the expiry date.</p>
         <form class="searchbar" id="bundle-code-form" style="max-width:440px;margin-bottom:12px">
-          <input id="bundle-code-input" placeholder="Check a payment code (JB-â€¦)" aria-label="Bundle payment code" autocomplete="off">
+          <input id="bundle-code-input" placeholder="Check a payment code (JB-...)" aria-label="Bundle payment code" autocomplete="off">
           <button class="btn btn-sm" type="submit">Check code</button>
         </form>
 
@@ -75,7 +75,7 @@
           <p class="small muted">Give a customer bundle access directly - no payment request needed.</p>
           <div class="field">
             <label for="grant-search">Find a customer by name</label>
-            <input id="grant-search" placeholder="Start typing a nameâ€¦" autocomplete="off">
+            <input id="grant-search" placeholder="Start typing a name..." autocomplete="off">
             <div id="grant-results" class="cluster" style="margin-top:8px"></div>
           </div>
           <div class="grid grid-2">
@@ -111,7 +111,7 @@
         <form class="card" id="admin-discount-form" style="margin-bottom:16px">
           <div class="grid grid-4">
             <div class="field"><label for="ad-code">Code</label><input id="ad-code" required pattern="[A-Za-z0-9_-]{3,20}" placeholder="JOVAN10" style="text-transform:uppercase"></div>
-            <div class="field"><label for="ad-kind">Type</label><select id="ad-kind"><option value="percent">Percent</option><option value="fixed">Fixed (â‚¦)</option></select></div>
+            <div class="field"><label for="ad-kind">Type</label><select id="ad-kind"><option value="percent">Percent</option><option value="fixed">Fixed (N)</option></select></div>
             <div class="field"><label for="ad-value">Value</label><input id="ad-value" required inputmode="decimal" placeholder="10"></div>
             <div class="field"><label for="ad-max">Max uses</label><input id="ad-max" type="number" min="1" placeholder="100"></div>
           </div>
@@ -140,15 +140,15 @@
           <a class="card" href="admin.html#payouts" style="text-decoration:none;color:inherit">
             <span class="eyebrow">Money out</span><h3 style="margin:4px 0">Payouts &amp; commission</h3>
             <p class="small muted mb-0">Vendor settlements, commission owed and direct-payment charges.</p>
-          </a>
+</a>
           <a class="card" href="admin.html#bundles" style="text-decoration:none;color:inherit">
             <span class="eyebrow">Money in</span><h3 style="margin:4px 0">Bundles</h3>
             <p class="small muted mb-0">Pro and Featured requests, payment codes and activation.</p>
-          </a>
+</a>
           <a class="card" href="admin.html#orders" style="text-decoration:none;color:inherit">
             <span class="eyebrow">To check</span><h3 style="margin:4px 0">Transfers awaiting confirmation</h3>
             <p class="small muted mb-0">Orders where the payer submitted a reference and screenshot.</p>
-          </a>
+</a>
         </div>
       </section>
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Products Â· JOVAN vendor workspace</title>
+  <title>Products - JOVAN vendor workspace</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,11 +14,11 @@
   <link rel="canonical" href="https://jovanon.vercel.app/vendor-products.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JOVAN">
-  <meta property="og:title" content="Products Â· JOVAN vendor workspace">
+  <meta property="og:title" content="Products - JOVAN vendor workspace">
   <meta property="og:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
   <meta property="og:url" content="https://jovanon.vercel.app/vendor-products.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Products Â· JOVAN vendor workspace">
+  <meta name="twitter:title" content="Products - JOVAN vendor workspace">
   <meta name="twitter:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
 </head>
 <body data-shell="workspace" data-role="vendor">
@@ -30,7 +30,7 @@
         <button class="btn" id="add-product" type="button">Add product</button>
       </div>
       <div class="between" style="margin-bottom:16px">
-        <input id="product-search" type="search" placeholder="Search your productsâ€¦" style="max-width:320px" aria-label="Search products">
+        <input id="product-search" type="search" placeholder="Search your products..." style="max-width:320px" aria-label="Search products">
       </div>
       <div id="products-list"></div>
     </main>
@@ -42,8 +42,8 @@
       <input type="hidden" id="product-id">
       <div class="field"><label for="p-title">Title</label><input id="p-title" required maxlength="120"></div>
       <div class="grid grid-2">
-        <div class="field"><label for="p-price">Price (â‚¦)</label><input id="p-price" inputmode="decimal" required placeholder="12500"></div>
-        <div class="field"><label for="p-compare">Compare at (â‚¦) <span class="muted">optional</span></label><input id="p-compare" inputmode="decimal" placeholder="15000"></div>
+        <div class="field"><label for="p-price">Price (N)</label><input id="p-price" inputmode="decimal" required placeholder="12500"></div>
+        <div class="field"><label for="p-compare">Compare at (N) <span class="muted">optional</span></label><input id="p-compare" inputmode="decimal" placeholder="15000"></div>
       </div>
       <div class="grid grid-2">
         <div class="field" id="stock-field"><label for="p-stock">Stock</label><input id="p-stock" type="number" min="0" value="1" required></div>
@@ -55,7 +55,7 @@
         <input id="p-custom-category" maxlength="60" placeholder="e.g. Cake decorating">
         <span class="hint">It is saved with the product and shown to customers. Commission for "Others" is 7%.</span>
       </div>
-      <div class="field"><label for="p-desc">Description</label><textarea id="p-desc" maxlength="2000" placeholder="Materials, sizing, deliveryâ€¦"></textarea></div>
+      <div class="field"><label for="p-desc">Description</label><textarea id="p-desc" maxlength="2000" placeholder="Materials, sizing, delivery..."></textarea></div>
       <div class="field">
         <label for="p-images">Images <span class="muted">(up to 5, JPEG/PNG/WebP, 5MB each)</span></label>
         <input id="p-images" type="file" accept="image/jpeg,image/png,image/webp" multiple>

@@ -14,7 +14,7 @@ export function productCard(p, { saved = false, rating = null } = {}) {
     <div class="product-media-wrap">
       <a class="product-media" href="${href}" aria-label="${escapeHtml(p.title)}">
         ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="500">` : `<span class="ph" aria-hidden="true">${escapeHtml(initials(p.title))}</span>`}
-      </a>
+</a>
       <button class="save-heart" type="button" data-save="${escapeHtml(p.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from saved' : 'Save'} ${escapeHtml(p.title)}">${saved ? '♥' : '♡'}</button>
     </div>
     <div class="product-body">
@@ -54,7 +54,7 @@ export function shopCard(v, photos = [], { following = false } = {}) {
     ${photos.length ? `<div class="shop-photos">${photos.slice(0, 3).map((p) => `
       <a href="product.html?id=${encodeURIComponent(p.id)}" aria-label="${escapeHtml(p.title)}">
         ${p.images?.[0] ? `<img src="${escapeHtml(p.images[0])}" alt="" loading="lazy">` : `<span class="ph-sm">${escapeHtml(initials(p.title))}</span>`}
-      </a>`).join('')}</div>` : ''}
+</a>`).join('')}</div>` : ''}
   </article>`;
 }
 
@@ -66,7 +66,7 @@ export function storeCard(v) {
       <h3>${escapeHtml(v.name)} ${v.featured_until && new Date(v.featured_until) > new Date() ? '<span class="badge badge-featured">Featured</span>' : ''}</h3>
       <p>${escapeHtml(v.tagline || v.category_name || 'Independent store on JOVAN')}</p>
     </span>
-  </a>`;
+</a>`;
 }
 
 export function skeletons(n = 8) {

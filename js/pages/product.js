@@ -36,7 +36,7 @@ async function init() {
     return;
   }
 
-  document.title = `${p.title} Â· ${p.vendor_name} Â· JOVAN`;
+  document.title = `${p.title} - ${p.vendor_name} - JOVAN`;
   $('#crumb').textContent = p.title;
 
   // Remember this product for the "Recently viewed" row.
@@ -71,7 +71,7 @@ async function init() {
       <div class="prose" style="margin:0"><p>${escapeHtml(p.description || 'No description yet. Contact the store for details.').replace(/\n/g, '<br>')}</p></div>
       <div class="cluster">
         <div class="qty" aria-label="Quantity">
-          <button type="button" id="qty-minus" aria-label="Decrease quantity">âˆ’</button>
+          <button type="button" id="qty-minus" aria-label="Decrease quantity">-</button>
           <input id="qty" value="1" min="1" max="${Math.max(1, p.stock)}" inputmode="numeric" aria-label="Quantity">
           <button type="button" id="qty-plus" aria-label="Increase quantity">+</button>
         </div>
@@ -126,10 +126,10 @@ async function init() {
     if (revs?.length) {
       const avg = revs.reduce((n, r) => n + r.rating, 0) / revs.length;
       $('#reviews-section').hidden = false;
-      $('#reviews-average').textContent = `${avg.toFixed(1)} â˜… Â· ${revs.length}`;
+      $('#reviews-average').textContent = `${avg.toFixed(1)} … - ${revs.length}`;
       $('#reviews-list').innerHTML = revs.map((r) => `
         <article class="card">
-          <div class="between"><strong>${'â˜…'.repeat(r.rating)}${'â˜†'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
+          <div class="between"><strong>${'…'.repeat(r.rating)}${'†'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
           ${r.title ? `<h3 style="margin:6px 0 2px">${escapeHtml(r.title)}</h3>` : ''}
           <p class="small" style="margin:0">${escapeHtml(r.body || '')}</p>
           <p class="tiny muted" style="margin:6px 0 0">Verified buyer</p>

@@ -212,12 +212,12 @@ function bindSearch() {
             ${p.images?.[0] ? `<img src="${escapeHtml(p.images[0])}" alt="">` : '<span class="sugg-ph"></span>'}
             <span style="flex:1;min-width:0"><strong>${escapeHtml(p.title)}</strong><span class="tiny muted" style="display:block">${escapeHtml(p.vendor_name || '')}</span></span>
             <span class="small money">${formatNaira(p.price_kobo)}</span>
-          </a>`).join('')}</div>` : '') +
+</a>`).join('')}</div>` : '') +
         (shops?.length ? `<div class="sugg-group"><span class="sugg-label">Shops</span>${shops.map((s) => `
           <a class="sugg" role="option" href="store.html?slug=${encodeURIComponent(s.slug)}">
             ${s.logo_url ? `<img src="${escapeHtml(s.logo_url)}" alt="">` : '<span class="sugg-ph"></span>'}
             <span style="flex:1"><strong>${escapeHtml(s.name)}</strong><span class="tiny muted" style="display:block">Shop</span></span>
-          </a>`).join('')}</div>` : '');
+</a>`).join('')}</div>` : '');
     }
     box.hidden = false;
     input.setAttribute('aria-expanded', 'true');
