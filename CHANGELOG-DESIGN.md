@@ -90,3 +90,10 @@ changed. Colours and fonts unchanged (see DESIGN.md addendum).
 - Before this, the Pro badge never appeared, "advanced analytics" was the page every store had, and Featured's 5 AI drafts were the free amount.
 - The same migration closes two faults: a new store could give itself Pro and zero commission, and a customer could not open a store.
 - An account without a store can no longer buy a bundle.
+
+## Smoother film (31 Dec 2026)
+
+- Cause of the lag: connections rated 3G were sent every second picture, but the player could only blend a picture with its direct neighbour, so the film moved about 3 times a second. It now blends the closest pictures it has, on either side.
+- Twice as many pictures (337 for computers, 211 for phones). The in-betweens are fetched only near the visitor, and not on metered data.
+- The film follows the scroll two to four times more closely. The length of the story is unchanged.
+- The large promise lines, workspace card and awning no longer redraw on every scroll step.

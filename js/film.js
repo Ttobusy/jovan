@@ -19,7 +19,7 @@ export function initFilm() {
   watchHeader();
   if (!live) return;
 
-  const stage = film.querySelector('.film-stage');
+  const picture = film.querySelector('.film-picture');
   const canvas = film.querySelector('canvas');
   let painter = createPainter(canvas);
   const ctx = painter ? null : canvas.getContext('2d'); // without WebGL the coral stays coral
@@ -31,10 +31,10 @@ export function initFilm() {
   const kind = innerWidth / innerHeight < .85 ? 'mobile' : 'desktop';
   const { p: table, intro, w, h } = FRAMES[kind];
   canvas.width = w; canvas.height = h;
-  const url = (key) => `assets/film/${kind}/${key}.webp?v=3`;
+  const url = (key) => `assets/film/${kind}/${key}.webp?v=4`;
   const key = (i) => `f${String(i).padStart(3, '0')}`;
 
-  /* ── Download: the opening, then every 16th frame, then the gaps ── */
+  /* ── Download: the opening, then every 32nd frame, then the gaps ── */
   const blobs = new Map(), open = new Map(), pending = new Set();
   const fetchFrame = async (k) => {
     if (blobs.has(k)) return;
@@ -44,27 +44,41 @@ export function initFilm() {
   };
   const queue = [];
   const seen = new Set();
-  // On slow or metered data every second picture is enough.
-  const net = navigator.connection, thrifty = net && (net.saveData || /2g|3g/.test(net.effectiveType || ''));
-  for (const step of thrifty ? [16, 8, 4, 2] : [16, 8, 4, 2, 1]) for (let i = 0; i < table.length; i += step) if (!seen.has(i)) { seen.add(i); queue.push(i); }
+  // Every second picture is an in-between. Those are fetched only around the
+  // visitor (see extras), and not at all on metered data; the player blends
+  // across whatever is missing.
+  const net = navigator.connection, metered = net?.saveData || /2g/.test(net?.effectiveType || '');
+  for (const step of metered ? [32, 16, 8, 4] : [32, 16, 8, 4, 2]) for (let i = 0; i < table.length; i += step) if (!seen.has(i)) { seen.add(i); queue.push(i); }
   async function download() {
     const worker = async () => {
       while (queue.length) {
         // Whatever the visitor is looking at now comes first.
-        const near = queue.length > 1 ? queue.findIndex((i) => i % 4 === 0 && Math.abs(i - want) < 14) : -1;
+        const near = queue.length > 1 ? queue.findIndex((i) => i % 4 === 0 && Math.abs(i - want) < 28) : -1;
         const [i] = queue.splice(Math.max(0, near), 1);
         await fetchFrame(key(i)).catch(() => null);
         dirty = true;
       }
     };
     await Promise.all(Array.from({ length: 5 }, worker));
+    ready = !metered; extras();
   }
+  let ready = false, busy = 0;
+  function extras() {
+    if (!ready) return;
+    for (let d = 0; d < 30 && busy < 4; d++) {
+      const i = (want | 1) + (d - 2) * dir * 2, k = key(i);
+      if (i < 0 || i >= table.length || blobs.has(k) || asked.has(k)) continue;
+      asked.add(k); busy++;
+      fetchFrame(k).then(() => { dirty = true; }, () => null).finally(() => { busy--; extras(); });
+    }
+  }
+  const asked = new Set();
 
   const toPicture = (blob) => (painter ? createImageBitmap(blob, PIC) : createImageBitmap(blob));
 
   /* ── Decode a small window around the current frame ── */
   const KEEP = 14;
-  const GLIDE = 3; // how quickly the film catches up with the scroll; lower is calmer
+  const GLIDE = matchMedia('(pointer: coarse)').matches ? 12 : 8; // how quickly the film follows the scroll; low feels like lag
   function decode(k) {
     if (open.has(k) || pending.has(k) || !blobs.has(k)) return;
     pending.add(k);
@@ -72,13 +86,14 @@ export function initFilm() {
       open.set(k, bmp); dirty = true;
     }).catch(() => null).finally(() => pending.delete(k));
   }
+  const nearestOpen = (p) => { let g = Math.round(p), d = Infinity; for (const k of blobs.keys()) { if (k[0] !== 'f') continue; const e = Math.abs(+k.slice(1) - p); if (e < d) { d = e; g = +k.slice(1); } } return g; };
   function trim() {
     if (open.size <= KEEP) return;
     [...open.keys()].filter((k) => k[0] === 'f').sort((a, b) => Math.abs(+b.slice(1) - want) - Math.abs(+a.slice(1) - want))
       .slice(0, open.size - KEEP).forEach((k) => { open.get(k).close(); open.delete(k); });
   }
 
-  let want = 0, at = 0, pos = 0, shown = '', dirty = true, target = 0, now = 0, last = 0, dir = 1, opening = true, raf = 0, visible = true;
+  let want = 0, pos = 0, shown = '', dirty = true, target = 0, now = 0, last = 0, dir = 1, opening = true, raf = 0, visible = true;
   const nearest = (p) => { let lo = 0, hi = table.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (table[m] < p) lo = m + 1; else hi = m; } return lo && p - table[lo - 1] < table[lo] - p ? lo - 1 : lo; };
   // The same place as nearest(), but with the share of the way to the next frame.
   const place = (p) => { let i = nearest(p); if (table[i] > p) i--; if (i < 0) return 0; if (i >= table.length - 1) return table.length - 1; return i + (p - table[i]) / (table[i + 1] - table[i]); };
@@ -98,22 +113,39 @@ export function initFilm() {
     canvas.addEventListener('webglcontextrestored', () => { painter = createPainter(canvas); painter?.accent(accentColour()); shown = ''; dirty = true; wake(); });
   }
   function showFrame() {
-    for (const o of [0, dir, 2 * dir, 3 * dir, -dir, 4 * dir]) { const i = want + o; if (i >= 0 && i < table.length) decode(key(i)); }
-    // Slow scrolling: blend into the next frame so the film never steps.
-    const a = Math.floor(pos), part = clamp((pos - a - .3) / .4);
-    const mix = part * part * (3 - 2 * part); // short blend: falling objects must not show twice
-    if (open.has(key(a)) && (mix < .02 || open.has(key(a + 1)))) {
-      paint(key(a), key(a + 1), mix < .02 ? 0 : mix); trim(); return;
+    // Ask for the pictures around this place. When the scroll is fast, reach
+    // further with fewer pictures, so opening them never falls behind.
+    const gap = speed > 26 ? 4 : speed > 12 ? 2 : 1, base = Math.floor(pos / gap) * gap;
+    for (const o of dir > 0 ? [0, 1, 2, 3, 4, -1] : [1, 0, -1, -2, -3, 2]) {
+      if (pending.size > 5) break;
+      reach(base + o * gap, gap);
     }
-    let best = null, d = Infinity;
-    for (const k of open.keys()) { if (k[0] !== 'f') continue; const g = Math.abs(+k.slice(1) - want); if (g < d) { d = g; best = k; } }
-    if (d > 2) { // nothing close is open yet: reach for the closest one downloaded
-      let b = null, bd = Infinity;
-      for (const k of blobs.keys()) { if (k[0] !== 'f') continue; const g = Math.abs(+k.slice(1) - want); if (g < bd) { bd = g; b = k; } }
-      if (b && bd < d) decode(b);
+    // Blend between the closest open picture on each side, however far apart.
+    let a = -1, b = Infinity;
+    for (const k of open.keys()) {
+      if (k[0] !== 'f') continue;
+      const i = +k.slice(1);
+      if (i <= pos && i > a) a = i;
+      if (i >= pos && i < b) b = i;
     }
-    if (best) paint(best);
+    if (a < 0 && b === Infinity) return;
+    if (a < 0) a = b; if (b === Infinity) b = a;
+    if (b - a > 40) { if (pos - a > b - pos) a = b; else b = a; } // unrelated scenes never mix
+    const part = b > a ? (pos - a) / (b - a) : 0;
+    // The wider apart they are, the shorter the blend, so nothing shows double for long.
+    const mix = b - a > 1 ? part + (part * part * (3 - 2 * part) - part) * .7 : part;
+    if (mix > .985) paint(key(b)); else paint(key(a), key(b), mix < .015 ? 0 : mix);
     trim();
+  }
+  /** Opens picture i, or the nearest one that has been downloaded. */
+  function reach(i, gap) {
+    i = clamp(i, 0, table.length - 1);
+    for (let d = 0; d <= 32; d++) {
+      const f = blobs.has(key(i + d)) ? i + d : blobs.has(key(i - d)) ? i - d : -1;
+      if (f >= 0) { decode(key(f)); break; }
+    }
+    // Something must be ready on both sides, or there is nothing to blend.
+    if (gap === 1) for (let d = 1; d <= 32; d++) if (blobs.has(key(i + d))) { decode(key(i + d)); break; }
   }
 
   function captions(p) {
@@ -130,29 +162,28 @@ export function initFilm() {
     for (const l of late) l.el.classList.toggle('is-in', p >= l.at);
     let on = -1; rail.forEach((r, i) => { if (p >= r.from) on = i; });
     rail.forEach((r, i) => r.el.classList.toggle('is-now', i === on));
-    film.style.setProperty('--film-p', p.toFixed(4));
     film.classList.toggle('is-ending', p > .87);
   }
 
   const measure = () => { const r = film.getBoundingClientRect(); target = clamp(-r.top / Math.max(1, r.height - innerHeight)); };
+  let speed = 0; // pictures a second
   function tick(t) {
     raf = 0;
-    const dt = Math.min(.06, (t - last) / 1000 || .016); last = t;
+    const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
     const gap = target - now;
     now = Math.abs(gap) < .0005 ? target : now + gap * (1 - Math.exp(-dt * GLIDE));
     if (gap) dir = gap > 0 ? 1 : -1;
     const i = nearest(now);
-    if (i !== want) { want = i; dirty = true; }
-    // While moving, follow the exact place; at rest, settle on one clean frame.
-    at = place(now);
-    const goal = now === target ? Math.round(at) : at;
-    const step = Math.abs(goal - pos) > 1.5 ? goal : pos + (goal - pos) * (1 - Math.exp(-dt * 9));
-    const rest = Math.abs(goal - step) < .01 && now === target;
-    const to = rest ? goal : step;
-    if (to !== pos) { pos = to; dirty = true; }
+    if (i !== want) { want = i; dirty = true; extras(); }
+    // Follow the exact place; at rest, ease onto one clean picture.
+    const at = place(now), was = pos;
+    if (now !== target) pos = at;
+    else { const goal = nearestOpen(at); pos = Math.abs(goal - pos) < .02 ? goal : pos + (goal - pos) * (1 - Math.exp(-dt * 6)); }
+    speed += (Math.abs(pos - was) / dt - speed) * .2;
+    if (pos !== was) dirty = true;
     if (!opening && (dirty || pending.size)) { dirty = false; showFrame(); }
     captions(now);
-    if (visible && (now !== target || dirty || pending.size)) wake();
+    if (visible && (now !== target || pos !== was || dirty || pending.size)) wake();
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
   addEventListener('scroll', () => { measure(); if (target > .004) opening = false; wake(); }, { passive: true });
@@ -172,8 +203,7 @@ export function initFilm() {
   // The picture leans a little toward the pointer.
   if (matchMedia('(pointer: fine)').matches) {
     film.addEventListener('pointermove', (e) => {
-      stage.style.setProperty('--mx', ((e.clientX / innerWidth - .5) * -14).toFixed(1) + 'px');
-      stage.style.setProperty('--my', ((e.clientY / innerHeight - .5) * -8).toFixed(1) + 'px');
+      picture.style.transform = `translate3d(${((e.clientX / innerWidth - .5) * -14).toFixed(1)}px, ${((e.clientY / innerHeight - .5) * -8).toFixed(1)}px, 0)`;
     }, { passive: true });
   }
 

@@ -1,9 +1,10 @@
 // Which moments of the film are rendered. More frames where more moves.
+// Every second one is an in-between, sent only to fast connections.
 const RUNS = [[0, .1, 6], [.1, .235, 26], [.235, .44, 50], [.44, .54, 26], [.54, .635, 24], [.635, .75, 28], [.75, .81, 22], [.81, .87, 14], [.87, 1, 32]];
 export const SIZES = { desktop: { w: 1280, h: 800, q: .44, k: .74 }, mobile: { w: 600, h: 1100, q: .46, k: .46 } };
 export function frameTable(mode) {
   const { k } = SIZES[mode], ps = [];
-  for (const [a, b, n] of RUNS) { const m = Math.max(3, Math.round(n * k)); for (let i = 0; i < m; i++) ps.push(+(a + (b - a) * i / m).toFixed(4)); }
+  for (const [a, b, n] of RUNS) { const m = 2 * Math.max(3, Math.round(n * k)); for (let i = 0; i < m; i++) ps.push(+(a + (b - a) * i / m).toFixed(4)); }
   return [...ps, 1];
 }
 const ramp = (n) => Array.from({ length: n }, (_, i) => +(i / n).toFixed(4));

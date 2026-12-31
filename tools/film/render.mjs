@@ -23,7 +23,8 @@ else {
   jobs = [...INTRO[mode].map((open, i) => ({ name: `i${String(i).padStart(3, '0')}`, p: 0, open })),
     ...frameTable(mode).map((p, i) => ({ name: `f${String(i).padStart(3, '0')}`, p, open: 1 }))].map((j) => ({ ...j, w, h, q }));
 }
-if (only) jobs = jobs.filter((j) => only.split(',').includes(j.name));
+if (only === 'odd') jobs = jobs.filter((j) => j.name[0] === 'f' && +j.name.slice(1) % 2);
+else if (only) jobs = jobs.filter((j) => only.split(',').includes(j.name));
 jobs = jobs.filter((_, i) => i % Number(workers) === Number(worker));
 
 const browser = await puppeteer.launch({

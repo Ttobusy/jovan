@@ -1,7 +1,7 @@
 // JOVAN service worker. Pages come from the network first, so nobody sees an
 // old one; the cache is the offline fallback. Fonts and film pictures never
 // change under the same address, so they are served from the cache at once.
-const CACHE = 'jovan-shell-v8';
+const CACHE = 'jovan-shell-v9';
 const SHELL = ['/offline.html', '/css/jovan.css', '/css/fonts.css', '/js/env.js', '/js/boot.js', '/js/layout.js', '/js/logo.js', '/js/header.js', '/js/ui.js', '/js/vendor/supabase.js', '/assets/favicon.svg'];
 const FIXED = /^\/assets\/(film|fonts)\//;
 
