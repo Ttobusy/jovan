@@ -2,7 +2,9 @@ import { supabase } from '../supabase.js';
 import { requireUser } from '../auth.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, emptyState, toast, setBusy } from '../ui.js';
 import { formatNaira } from '../money.js';
-import { storeCard } from '../components.js';
+import { storeCard, productCard, bindQuickAdd } from '../components.js';
+import { initSaved, saved, savedPrice } from '../saved.js';
+import { proofCode, readProofCode, TYPO_MESSAGE } from '../proof-code.js';
 import { startTour } from '../tour.js';
 import { mountBundleBanner } from '../bundle.js';
 
@@ -33,7 +35,12 @@ if (me) {
     document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     renderTab(b.dataset.tab);
   }));
-  renderTab('orders');
+  bindQuickAdd();
+  const first = new URLSearchParams(location.search).get('tab');
+  (document.querySelector(`[data-tab="${CSS.escape(first || 'orders')}"]`) || document.querySelector('[data-tab="orders"]')).click();
+  supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null).then(({ count }) => {
+    if (count) document.querySelector('[data-tab="notifications"]').insertAdjacentHTML('beforeend', ` <span class="badge badge-info">${count}</span>`);
+  });
   setTimeout(() => startTour({ id: 'customer-account', uid: me.user.id, steps: CUSTOMER_TOUR }), 900);
 }
 
@@ -41,27 +48,55 @@ async function renderTab(tab) {
   const el = $('#account-content');
   el.innerHTML = '<div class="skeleton" style="height:120px"></div>';
   if (tab === 'orders') return orders(el);
+  if (tab === 'saved') return savedItems(el);
   if (tab === 'following') return following(el);
   if (tab === 'notifications') return notifications(el);
   return profile(el);
 }
 
 async function orders(el) {
-  const { data } = await supabase.from('orders')
-    .select('id, order_number, status, payment_status, total_kobo, created_at')
-    .order('created_at', { ascending: false }).limit(50);
-  el.innerHTML = !data?.length
-    ? emptyState('No orders yet.', 'Your orders will appear here after checkout.', '<a class="btn btn-sm" href="marketplace.html">Browse the marketplace</a>')
-    : `<div class="table-wrap"><table class="data">
-        <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Payment</th><th class="num">Total</th><th></th></tr></thead>
-        <tbody>${data.map((o) => `<tr>
-          <td>${escapeHtml(o.order_number)}</td>
-          <td>${formatDate(o.created_at)}</td>
-          <td><span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
-          <td><span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span></td>
-          <td class="num">${formatNaira(o.total_kobo)}</td>
-          <td><a class="btn btn-sm btn-secondary" href="order.html?id=${o.id}">View</a></td>
-        </tr>`).join('')}</tbody></table></div>`;
+  const { data, error } = await supabase.from('orders')
+    .select('id, order_number, status, payment_status, manual_payment_submitted_at, total_kobo, created_at, order_items(title_snapshot)')
+    .order('created_at', { ascending: false }).limit(200);
+  if (error) return void (el.innerHTML = emptyState('Your orders could not be loaded.', 'Check your connection and reload the page.'));
+  if (!data.length) return void (el.innerHTML = emptyState('No orders yet.', 'Your orders will appear here after checkout.', '<a class="btn btn-sm" href="marketplace.html">Browse the marketplace</a>'));
+  const toPay = (o) => o.payment_status === 'pending' && o.status !== 'cancelled' && !o.manual_payment_submitted_at;
+  el.innerHTML = `
+    <div class="inline-field" style="max-width:480px;margin-bottom:16px"><input id="order-find" type="search" placeholder="Item, order number or proof code" aria-label="Search your orders"></div>
+    <p class="small muted" id="order-none" role="status" hidden></p>
+    <div class="order-list">${data.map((o) => `
+      <a class="order-card" href="order.html?id=${o.id}" data-find="${escapeHtml([o.order_number, proofCode('order', o.id), ...o.order_items.map((i) => i.title_snapshot)].join(' ').toLowerCase())}">
+        <span><strong>${escapeHtml(o.order_items[0]?.title_snapshot || 'Order')}${o.order_items.length > 1 ? ` and ${o.order_items.length - 1} more` : ''}</strong>
+          <span class="small muted">${escapeHtml(o.order_number)} · ${formatDate(o.created_at)}</span></span>
+        <span class="badge ${statusClass(o.status)}">${toPay(o) ? 'waiting for payment' : o.manual_payment_submitted_at && o.payment_status === 'pending' ? 'proof being checked' : statusLabel(o.status)}</span>
+        <strong class="money">${formatNaira(o.total_kobo)}</strong>
+        <span class="order-go">${toPay(o) ? 'Pay' : 'View'}</span>
+      </a>`).join('')}</div>`;
+  $('#order-find').addEventListener('input', (e) => {
+    const typed = e.target.value.trim(), read = readProofCode(typed), want = (read?.code || typed).toLowerCase();
+    let shown = 0;
+    el.querySelectorAll('[data-find]').forEach((a) => { a.hidden = !a.dataset.find.includes(want); shown += !a.hidden; });
+    $('#order-none').hidden = shown > 0;
+    $('#order-none').textContent = read?.error ? TYPO_MESSAGE : 'No order matches that.';
+  });
+}
+
+async function savedItems(el) {
+  await initSaved();
+  const none = () => { el.innerHTML = emptyState('Nothing saved yet.', 'Tap the heart on any product to keep it here.', '<a class="btn btn-sm" href="marketplace.html">Browse the marketplace</a>'); };
+  if (!saved.size) return none();
+  const { data, error } = await supabase.from('public_products').select('*').in('id', [...saved].slice(0, 200));
+  if (error) return void (el.innerHTML = emptyState('Your saved items could not be loaded.', 'Check your connection and reload the page.'));
+  if (!data.length) return none();
+  el.innerHTML = `<div class="product-grid">${data.map((p) => {
+    const drop = savedPrice(p.id) - Number(p.price_kobo);
+    return `<div class="saved-item">${productCard(p, { saved: true })}${drop > 0 ? `<p class="small price-drop">${formatNaira(drop)} less than when you saved it</p>` : ''}</div>`;
+  }).join('')}</div>`;
+  document.addEventListener('jovan:saved', (e) => {
+    if (e.detail.on || !el.querySelector('.saved-item')) return;
+    el.querySelector(`[data-save="${CSS.escape(e.detail.id)}"]`)?.closest('.saved-item')?.remove();
+    if (!el.querySelector('.saved-item')) none();
+  });
 }
 
 async function following(el) {

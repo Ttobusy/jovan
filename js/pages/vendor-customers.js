@@ -7,7 +7,6 @@ import { DEMO_ORDERS } from '../demo-data.js';
 const ctx = await vendorContext();
 let customers = [];
 
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
   let data;
@@ -52,3 +51,6 @@ function render() {
           <td>${formatDate(c.last)}</td>
         </tr>`).join('')}</tbody></table></div>`;
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');

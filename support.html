@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Support - JOVAN</title>
   <meta name="description" content="Get help with JOVAN accounts, orders, payments and storefronts.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
+  <link rel="stylesheet" href="css/film.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/support.html">
@@ -21,30 +23,43 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Support - JOVAN">
   <meta name="twitter:description" content="Get help with JOVAN accounts, orders, payments and storefronts.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/support.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
-  <main id="main" class="container section">
-    <div class="story-split" style="align-items:end;margin-bottom:28px">
+  <main id="main">
+    <section class="film-hero">
+      <img src="assets/film/messages.webp?v=3" alt="" width="1600" height="800" fetchpriority="high">
+      <div class="container">
       <div>
         <span class="eyebrow" data-reveal>05 / The help desk</span>
         <h1 data-reveal data-reveal-delay="1">How can we help?</h1>
         <p class="lead" data-reveal data-reveal-delay="2">Ask the concierge for a quick answer, or send us a message and we will reply by email.</p>
       </div>
-      <svg class="draw-on-view story-figure" viewBox="0 0 420 140" style="max-width:460px;justify-self:end" aria-hidden="true" focusable="false">
-        <path class="draw-path" pathLength="1" d="M20 120 L400 120" fill="none" stroke="var(--line)" stroke-width="2"/>
-        <path class="draw-path" pathLength="1" d="M40 120 L40 70 L100 70 L100 120 M120 120 L120 58 L180 58 L180 120 M200 120 L200 70 L260 70 L260 120 M280 120 L280 58 L340 58 L340 120" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/>
-        <g class="draw-fill" font-family="DM Sans, sans-serif" font-size="9" fill="var(--ink-muted)" text-anchor="middle">
-          <text x="70" y="98">Orders</text><text x="150" y="92">Stores</text><text x="230" y="98">Payments</text><text x="310" y="92">Account</text>
-        </g>
-        <path class="draw-path" pathLength="1" d="M20 120 C70 120 90 42 150 42 C210 42 240 42 310 42" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" style="transition-delay:350ms"/>
-        <circle cx="310" cy="42" r="4" fill="var(--gold)"/>
-        <g class="draw-fill">
-          <rect x="320" y="28" width="72" height="34" rx="10" fill="color-mix(in srgb,var(--gold) 16%,var(--surface))" stroke="var(--gold)" stroke-width="1.5"/>
-          <text x="356" y="49" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="9" fill="var(--ink)">Ask JOVAN</text>
-        </g>
-      </svg>
-    </div>
+      </div>
+    </section>
+    <div class="container section">
     <div class="grid grid-2" style="align-items:start">
       <div class="faq">
         <details open><summary>How do I pay for an order?</summary><p>At checkout you pay the store directly by bank transfer: the account is shown, then you upload your screenshot and transfer reference on your order page. Card payment is not available at the moment. Never send money outside a JOVAN order page.</p></details>
@@ -81,6 +96,7 @@
         <button class="btn btn-block" type="submit" id="sp-submit">Send message</button>
         <p class="small muted center" style="margin-top:10px">We reply to the email you give us.</p>
       </form>
+    </div>
     </div>
   </main>
   <div id="app-footer"></div>

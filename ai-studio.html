@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Studio - JOVAN</title>
   <meta name="description" content="Describe your business and get an editable storefront draft from JOVAN AI Studio.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
+  <link rel="stylesheet" href="css/film.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/ai-studio.html">
@@ -21,33 +23,43 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="AI Studio - JOVAN">
   <meta name="twitter:description" content="Describe your business and get an editable storefront draft from JOVAN AI Studio.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/ai-studio.js">
+  <link rel="modulepreload" href="js/plans.js">
+  <link rel="modulepreload" href="js/pages/vendor-common.js">
+  <link rel="modulepreload" href="js/theme.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main">
-    <section class="hero story-hero" style="padding-block:48px 32px">
-      <div class="container story-split" style="align-items:end">
+    <section class="film-hero">
+      <img src="assets/film/draft.webp?v=3" alt="" width="1600" height="800" fetchpriority="high">
+      <div class="container">
         <div>
           <span class="eyebrow" data-reveal>09 / A sentence becomes a shop</span>
           <h1 data-reveal data-reveal-delay="1">Describe it. See it. <em>Make it yours.</em></h1>
           <p class="lead" data-reveal data-reveal-delay="2">Tell JOVAN about your business and get a storefront direction you can edit, publish, and refine - in your own words, with your own products.</p>
         </div>
-        <svg class="draw-on-view story-figure" viewBox="0 0 460 210" style="max-width:500px;justify-self:end" aria-hidden="true" focusable="false">
-          <rect x="20" y="40" width="170" height="44" rx="10" fill="color-mix(in srgb,var(--paper) 85%, transparent)" stroke="var(--ink-muted)" stroke-width="1.5"/>
-          <text x="36" y="67" font-family="DM Sans, sans-serif" font-size="11" fill="var(--ink)">"A calm home for handmade ceramics."</text>
-          <path class="draw-path" pathLength="1" d="M190 62 C230 62 240 62 270 80" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
-          <g class="draw-fill">
-            <rect x="270" y="50" width="160" height="120" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
-            <rect x="270" y="50" width="160" height="34" rx="8" fill="color-mix(in srgb,var(--terracotta) 10%, var(--surface))"/>
-            <text x="350" y="72" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="13" fill="var(--ink)">Your shop</text>
-            <rect x="286" y="96" width="36" height="36" rx="4" fill="var(--surface-2)" stroke="var(--line)"/>
-            <rect x="330" y="96" width="36" height="36" rx="4" fill="var(--surface-2)" stroke="var(--line)"/>
-            <rect x="374" y="96" width="36" height="36" rx="4" fill="var(--surface-2)" stroke="var(--line)"/>
-            <path d="M296 124 h16 M340 124 h16 M384 124 h16" stroke="var(--ink-muted)" stroke-width="1.5" stroke-linecap="round"/>
-          </g>
-          <circle cx="430" cy="170" r="4" fill="var(--gold)"/>
-          <path class="draw-path" pathLength="1" d="M270 170 L430 170" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
-        </svg>
       </div>
     </section>
 

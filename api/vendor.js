@@ -112,7 +112,7 @@ async function submitCommission(req, res) {
   const reference = String(body.reference || '').trim().slice(0, 100);
   if (reference.length < 3) return fail(res, 400, 'Enter the transfer reference', 'reference');
   const proofPath = String(body.proof_path || '').trim().slice(0, 500);
-  if (proofPath.length < 3) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
+  if (!proofPath.startsWith(`${me.user.id}/`)) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
 
   const db = adminClient();
   const { data, error } = await db.from('commission_charges').update({

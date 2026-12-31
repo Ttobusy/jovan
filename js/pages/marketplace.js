@@ -1,7 +1,8 @@
 import { supabase } from '../supabase.js';
+import { pinFirst, rotateDaily } from '../plans.js';
 import { $, escapeHtml, emptyState, debounce, toast } from '../ui.js';
 import { productCard, shopCard, skeletons, bindQuickAdd } from '../components.js';
-import { currentUser } from '../auth.js';
+import { initSaved, saved } from '../saved.js';
 import { parseNairaInput, formatNaira } from '../money.js';
 
 const params = new URLSearchParams(location.search);
@@ -14,36 +15,22 @@ let inStock = false;
 let page = 0;
 let totalCount = 0;
 const PAGE = 24;
-const SAVED_KEY = 'jovan.saved.v1';
 const RECENT_KEY = 'jovan.recent.v1';
 
 let me = null;
-const saved = new Set(readLocal(SAVED_KEY));
 
 function readLocal(key) {
   try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
-function writeLocal(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked */ }
-}
-
 bindQuickAdd();
-me = await currentUser().catch(() => null);
-if (me && supabase) await loadWishlist();
+initSaved().then((user) => { me = user; if (me) loadRows().then(loadRecentlyViewed); }); // products never wait for the sign-in check
 bindSearch();
 bindFilters();
-bindHearts();
 bindFollows();
 
-await Promise.all([loadCategories(), loadProducts(true), loadRows(), loadRecentlyViewed()]);
+await Promise.all([loadCategories(), loadProducts(true), loadRows().then(loadRecentlyViewed)]);
 
 // ── Data helpers ────────────────────────────────────────────────────────
-async function loadWishlist() {
-  const { data } = await supabase.from('wishlists').select('product_id').eq('customer_id', me.user.id);
-  for (const row of data || []) saved.add(row.product_id);
-  writeLocal(SAVED_KEY, [...saved]);
-}
-
 async function ratingsFor(ids) {
   if (!supabase || !ids.length) return {};
   const { data } = await supabase.from('product_ratings').select('product_id, average, count').in('product_id', ids);
@@ -100,8 +87,8 @@ async function loadProducts(reset) {
   if (reset) {
     if (!data?.length) {
       $('#product-grid').innerHTML = emptyState(
-        query || category || minKobo !== null || inStock ? 'Nothing matches yet.' : 'The first products are on their way.',
-        query || category || minKobo !== null || inStock
+        query || category || minKobo !== null || maxKobo !== null || inStock ? 'Nothing matches yet.' : 'The first products are on their way.',
+        query || category || minKobo !== null || maxKobo !== null || inStock
           ? 'Try another search or clear the filters.'
           : 'Invite a vendor to open a store, or open yours.',
         '<a class="btn btn-sm" href="auth.html?mode=signup&role=vendor">Open a store</a>');
@@ -115,7 +102,7 @@ async function loadProducts(reset) {
 
   $('#result-count').textContent = totalCount
     ? `${totalCount} product${totalCount === 1 ? '' : 's'}${query ? ` for “${query}”` : ''}${category ? ` in ${category.replace(/-/g, ' ')}` : ''}`
-    : (query ? `No products for “${query}”.` : 'No products yet.');
+    : (query ? `No products for “${query}”.` : minKobo !== null || maxKobo !== null || inStock ? 'No products match these filters.' : 'No products yet.');
   $('#load-more').hidden = (page + 1) * PAGE >= totalCount;
   if (!$('#load-more').hidden) $('#load-more').onclick = () => { page += 1; loadProducts(false); };
 }
@@ -131,13 +118,26 @@ function row(title, cardsHtml, moreHref) {
 
 async function loadRows() {
   const root = $('#market-rows');
-  root.innerHTML = `<div class="market-row-block"><div class="skeleton" style="height:22px;width:160px;margin-bottom:10px"></div><div class="market-row">${'<div class="skeleton" style="min-width:180px;aspect-ratio:4/5;border-radius:12px"></div>'.repeat(4)}</div></div>`;
+  if (!root.children.length) root.innerHTML = `<div class="market-row-block"><div class="skeleton" style="height:22px;width:160px;margin-bottom:10px"></div><div class="market-row">${'<div class="skeleton" style="min-width:180px;aspect-ratio:4/5;border-radius:12px"></div>'.repeat(4)}</div></div>`;
   if (!supabase) { root.innerHTML = ''; return; }
 
-  const [{ data: fresh }, { data: vendors }] = await Promise.all([
+  const [{ data: fresh }, { data: ranked }] = await Promise.all([
     supabase.from('public_products').select('*').order('created_at', { ascending: false }).limit(8),
-    supabase.from('public_vendors').select('*').order('featured_until', { ascending: false, nullsFirst: false }).limit(8)
+    supabase.from('public_vendors').select('*').order('featured_until', { ascending: false, nullsFirst: false }).limit(30)
   ]);
+  const paid = rotateDaily((ranked || []).filter((v) => v.featured_until && new Date(v.featured_until) > new Date()));
+  const vendors = [...paid, ...(ranked || []).filter((v) => !paid.includes(v))].slice(0, 8);
+
+  // Featured and Pro stores take turns: one product from each, then a second from each.
+  const featuredWrap = document.createElement('div');
+  if (paid.length) {
+    const { data: pool } = await supabase.from('public_products').select('*').in('vendor_id', paid.map((v) => v.id)).gt('stock', 0)
+      .order('created_at', { ascending: false }).limit(200);
+    const lists = paid.map((v) => pinFirst(v, (pool || []).filter((p) => p.vendor_id === v.id)));
+    const picks = [];
+    for (let i = 0; i < 4 && picks.length < 8; i++) for (const l of lists) if (l[i] && picks.length < 8) picks.push(l[i]);
+    if (picks.length) await paintCards(picks, featuredWrap);
+  }
 
   let vendorPhotos = {};
   const vendorIds = (vendors || []).map((v) => v.id);
@@ -167,6 +167,7 @@ async function loadRows() {
   }
 
   root.innerHTML =
+    row('Featured', featuredWrap.innerHTML, null) +
     row('New on JOVAN', freshWrap.innerHTML, 'marketplace.html') +
     row('Shops to follow', shopsHtml, 'marketplace.html') +
     followingHtml;
@@ -260,32 +261,6 @@ function bindFilters() {
   $('#sort').addEventListener('change', () => { sort = $('#sort').value; loadProducts(true); });
 }
 
-// ── Hearts ────────────────────────────────────────────────────────────
-function bindHearts() {
-  document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-save]');
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const id = btn.dataset.save;
-    const on = !saved.has(id);
-    if (on) saved.add(id); else saved.delete(id);
-    writeLocal(SAVED_KEY, [...saved]);
-    document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach((b) => {
-      b.setAttribute('aria-pressed', String(on));
-      b.textContent = on ? '♥' : '♡';
-      b.setAttribute('aria-label', `${on ? 'Remove from saved' : 'Save'} ${b.getAttribute('aria-label').replace(/^(Save|Remove from saved)\s*/, '')}`);
-    });
-    if (me && supabase) {
-      const result = on
-        ? await supabase.from('wishlists').insert({ customer_id: me.user.id, product_id: id })
-        : await supabase.from('wishlists').delete().eq('customer_id', me.user.id).eq('product_id', id);
-      if (result.error) toast('Saved on this device only - sign in again to sync.', 'error');
-    }
-    toast(on ? 'Saved.' : 'Removed from saved.', 'success');
-  });
-}
-
 // ── Follow buttons on shop cards ──────────────────────────────────────
 function bindFollows() {
   document.addEventListener('click', async (e) => {
@@ -333,6 +308,8 @@ function bindFollows() {
     minKobo = null;
     maxKobo = max ? max * 100 : null;
     const cat = giftCat?.value || '';
+    if (giftNote) giftNote.textContent = max ? `Showing items up to ₦${max.toLocaleString('en-NG')}.` : 'Showing all prices.';
+    $('#product-grid').scrollIntoView({ block: 'start', behavior: 'smooth' });
     if (cat) {
       const chip = document.querySelector(`#category-filters [data-cat="${CSS.escape(cat)}"]`);
       chip?.click();
@@ -340,6 +317,5 @@ function bindFollows() {
     }
     category = '';
     document.querySelectorAll('#category-filters [data-cat]').forEach((b) => b.classList.toggle('active', !b.dataset.cat));
-    if (giftNote) giftNote.textContent = max ? `Showing items up to ₦${max.toLocaleString('en-NG')}.` : 'Showing all prices.';
-    from = 0; render();
+    loadProducts(true);
   });

@@ -1,27 +1,34 @@
 import { supabase } from '../supabase.js';
 import { $, emptyState } from '../ui.js';
 import { storeCard, productCard, bindQuickAdd, skeletons } from '../components.js';
+import { initSaved } from "../saved.js";
 import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
 import { startTour } from '../tour.js';
 import { showBundlePopup } from '../bundle.js';
-import { animateCount } from '../motion.js';
+import { rotateDaily } from '../plans.js';
+import { animateCount } from "../motion.js";
+import { initFilm, initScrub } from "../film.js";
+
+initFilm();
+initScrub();
 
 const SITE_TOUR = [
   { selector: '.site-header', title: 'Welcome to JOVAN', body: 'The marketplace and storefront builder for independent Nigerian businesses. The menu has every main page - Marketplace, How it works, AI Studio, Pricing and Support.' },
   { selector: '.hero-actions', title: 'Two ways in', body: '“I want to sell” opens a free store. “I want to shop” takes you to the marketplace. One account does both.' },
+  { selector: ".film-rail", title: "The JOVAN story", body: "Scroll the opening film: the market ring becomes a shopfront, products land on the shelves, and an order slip is stamped paid." },
   { selector: '#home-stores', title: 'Real shops', body: 'Published stores appear here and in the marketplace. Follow a shop to keep up with it.' },
   { selector: '#home-products', title: 'Real products', body: 'Every product is from an active listing, priced in Naira. Add one to the cart from the card.' },
-  { selector: '#story', title: 'The JOVAN story', body: 'Scroll this section: the market ring becomes a shopfront, products land on the shelves, and an order slip is stamped paid.' },
   { selector: '.theme-quote', title: 'Shop in style', body: 'JOVAN has several colour schemes - and you can build your own palette in Settings. It is saved on this device until you change it. <span style="display:block;margin-top:8px"><a class="btn btn-sm" href="settings.html#appearance">Customise your colours</a></span>' },
   { selector: '.concierge-fab', title: 'JOVAN concierge', body: 'The floating helper answers questions about paying, orders, stores and commission on any page.' },
   { selector: '.site-footer', title: 'The rest of JOVAN', body: 'The footer links to the Guide, Support and the legal pages. The Guide explains every page and feature in one place. <span style="display:block;margin-top:8px"><a class="btn btn-sm btn-secondary" href="guide.html">Open the JOVAN guide</a></span>' }
 ];
 
 function startSiteTour(force = false) {
+  scrollTo({ top: 0, behavior: "auto" });
   return startTour({ id: 'site', uid: 'public', steps: SITE_TOUR, force });
 }
 document.querySelector('[data-site-tour]')?.addEventListener('click', () => startSiteTour(true));
-setTimeout(() => startSiteTour(), 1000);
+// The tour starts from its button only, so it never covers the opening film.
 
 // The Pro welcome popup on the home page (once per session).
 showBundlePopup().catch(() => null);
@@ -42,35 +49,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 }
 
 bindQuickAdd();
-
-// Scroll story: the step nearest the middle of the viewport drives the scene.
-const storySteps = [...document.querySelectorAll('.story-step')];
-const storyVisual = document.getElementById('story-visual');
-if (storySteps.length && storyVisual && 'IntersectionObserver' in window) {
-  const visibleSteps = new Set();
-  const pickScene = () => {
-    const visible = storySteps.filter((s) => visibleSteps.has(s));
-    if (!visible.length) return;
-    const middle = window.innerHeight / 2;
-    const distance = (el) => {
-      const box = el.getBoundingClientRect();
-      return Math.abs(box.top + box.height / 2 - middle);
-    };
-    const step = visible.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
-    storyVisual.dataset.activeScene = step.dataset.scene;
-    storySteps.forEach((s) => s.classList.toggle('is-active', s === step));
-  };
-  const storyIO = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) visibleSteps.add(entry.target);
-      else visibleSteps.delete(entry.target);
-    }
-    pickScene();
-  }, { threshold: 0.4, rootMargin: '-15% 0px -25% 0px' });
-  storySteps.forEach((s) => storyIO.observe(s));
-  window.addEventListener('scroll', pickScene, { passive: true });
-  window.addEventListener('resize', pickScene);
-}
+initSaved();
 
 // Loading skeletons - never show an empty directory while data loads.
 $('#home-stores').innerHTML = Array.from({ length: 3 }, () => `
@@ -116,13 +95,14 @@ if (isDemo()) {
   $('#home-products').innerHTML = note('products');
 } else {
   const [{ data: stores }, { data: products }, { data: cats }, { count: storeCount }, { count: productCount }] = await Promise.all([
-    supabase.from('public_vendors').select('*').order('featured_until', { ascending: false, nullsFirst: false }).limit(3),
+    supabase.from('public_vendors').select('*').order('featured_until', { ascending: false, nullsFirst: false }).limit(30),
     supabase.from('public_products').select('*').order('created_at', { ascending: false }).limit(8),
     supabase.from('categories').select('commission_bps').eq('active', true),
     supabase.from('public_vendors').select('id', { count: 'exact', head: true }),
     supabase.from('public_products').select('id', { count: 'exact', head: true })
   ]);
-  paintStores(stores);
+  const paid = (s) => s.featured_until && new Date(s.featured_until) > new Date();
+  paintStores([...rotateDaily((stores || []).filter(paid)), ...(stores || []).filter((s) => !paid(s))].slice(0, 3));
   paintProducts(products);
   paintProof(storeCount || 0, productCount || 0);
   paintRange(cats?.map((c) => c.commission_bps));

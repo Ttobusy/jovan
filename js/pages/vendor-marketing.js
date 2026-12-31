@@ -2,9 +2,9 @@ import { supabase } from '../supabase.js';
 import { $, escapeHtml, formatDate, setBusy, toast, emptyState } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
 import { vendorContext } from './vendor-common.js';
+import { mountMarketingTools } from '../member-tools.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
   if (ctx.demo) {
@@ -13,6 +13,7 @@ async function init() {
   }
   $('#discount-form').addEventListener('submit', create);
   await load();
+  await mountMarketingTools($('#member-tools'), ctx.vendor);
 }
 
 async function load() {
@@ -73,3 +74,6 @@ async function create(e) {
   toast('Discount code created.', 'success');
   await load();
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');

@@ -4,6 +4,8 @@ import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState 
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
 import { DEMO_ORDERS } from '../demo-data.js';
+import { wordmark } from '../logo.js';
+import { proofCode, readProofCode, sameReference, TYPO_MESSAGE } from '../proof-code.js';
 
 const ctx = await vendorContext();
 const demo = Boolean(ctx?.demo);
@@ -72,6 +74,7 @@ function fulfilmentOf(g) {
 function paymentOf(g) {
   if (g.order.payment_status === 'refunded') return { label: 'Refunded', cls: 'badge-cancelled' };
   if (g.order.payment_status === 'success') return { label: 'Paid', cls: 'badge-paid' };
+  if (g.order.status === 'cancelled') return { label: 'Cancelled', cls: 'badge-cancelled' };
   if (g.order.manual_payment_submitted_at) return { label: 'Awaiting confirmation', cls: 'badge-pending' };
   return { label: 'Unpaid', cls: 'badge-pending' };
 }
@@ -91,7 +94,7 @@ function filtered() {
     if (state.fulfilment === 'unfulfilled' && ful === 'delivered') return false;
     if (state.fulfilment === 'fulfilled' && ful !== 'delivered') return false;
     if (q) {
-      const hay = [g.order.order_number, g.order.customer_name, g.order.customer_email, ...g.items.map((i) => i.title_snapshot)].join(' ').toLowerCase();
+      const hay = [g.order.order_number, g.order.customer_name, g.order.customer_email, ...g.items.map((i) => i.title_snapshot), proofCode('order', g.order.id), g.order.manual_payment_ref || ''].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -155,15 +158,20 @@ function renderBulk() {
 function bindControls() {
   $('#code-check').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const q = $('#code-input').value.trim().replace(/[%_]/g, '');
-    if (q.length < 3) return toast('Enter at least 3 characters of the code.', 'error');
-    if (demo) return toast('Code checking needs your real store.', 'error');
-    const { data, error } = await supabase.from('orders')
-      .select('id').or(`order_number.ilike.%${q}%,manual_payment_ref.ilike.%${q}%`).limit(1);
-    if (error) return toast(error.message, 'error');
-    if (!data?.length) return toast('No order matches that code.', 'error');
-    if (!state.groups.find((g) => g.order.id === data[0].id)) return toast('That order is not in your list.', 'error');
-    openDetail(data[0].id);
+    const typed = $('#code-input').value.trim();
+    const say = (text) => { $('#code-result').textContent = text; };
+    say('');
+    if (typed.replace(/[^a-z0-9]/gi, '').length < 4) return say('Enter the whole code, order number or bank reference.');
+    const read = readProofCode(typed);
+    if (read?.error) return say(TYPO_MESSAGE);
+    if (read && read.kind !== 'order') return say(`${read.code} is a ${read.kind} payment to JOVAN, not an order from your store.`);
+    // Only this store's own orders are loaded, so a match here is always yours.
+    const q = typed.toUpperCase();
+    const found = state.groups.find((g) => read ? proofCode('order', g.order.id) === read.code
+      : g.order.order_number.toUpperCase() === q || sameReference(g.order.manual_payment_ref, typed))
+      || (read ? null : state.groups.find((g) => g.order.order_number.toUpperCase().includes(q)));
+    if (!found) return say(read ? `${read.code} is a real code, but not for an order from your store.` : 'None of your orders matches that.');
+    openDetail(found.order.id);
   });
 
   document.querySelectorAll('#order-tabs [data-tab]').forEach((b) => b.addEventListener('click', () => {
@@ -238,6 +246,10 @@ async function openDetail(id) {
   const pay = paymentOf(g);
   const ful = fulfilmentOf(g);
 
+  const twin = o.manual_payment_ref && state.groups.find((x) => x.order.id !== o.id && sameReference(x.order.manual_payment_ref, o.manual_payment_ref));
+  const digits = String(o.customer_phone || '').replace(/\D/g, '');
+  const phone = /^0\d{10}$/.test(digits) ? '234' + digits.slice(1) : /^234\d{10}$/.test(digits) ? digits : '';
+
   $('#order-detail').innerHTML = `
     <h2 id="order-dialog-title" style="margin-bottom:2px">${escapeHtml(o.order_number)}</h2>
     <p class="small muted" style="margin:0 0 12px">Placed ${formatDate(o.created_at, true)} ·
@@ -268,24 +280,46 @@ async function openDetail(id) {
         <h3 style="margin-top:12px">Delivery</h3>
         <p class="small" style="margin:0">${escapeHtml([address.street, address.city, address.state, address.landmark].filter(Boolean).join(', ') || 'Not provided')}</p>
 
-        ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status !== 'success' ? `
-          <h3 style="margin-top:12px">Bank transfer</h3>
-          ${o.manual_payment_submitted_at
-            ? `<p class="small" style="margin:0">Sender: <strong>${escapeHtml(o.manual_payment_sender || '')}</strong><br>
-                 Reference: <strong>${escapeHtml(o.manual_payment_ref || '')}</strong><br>
-                 Submitted ${formatDate(o.manual_payment_submitted_at, true)}</p>
-               ${o.payment_proof_path ? '<p style="margin:8px 0 0"><a class="btn btn-sm btn-secondary" id="view-proof" href="#" target="_blank" rel="noopener">View payment proof</a></p>' : ''}`
-            : '<p class="small muted" style="margin:0">The customer has not submitted transfer details yet.</p>'}
-          ${!demo ? `<button class="btn btn-sm" type="button" style="margin-top:8px" data-confirm-transfer="${escapeHtml(o.id)}">Confirm transfer received</button>
-          <p class="tiny muted" style="margin:4px 0 0">Only confirm after the money is in ${o.payment_method === 'vendor_direct' ? 'your account' : 'the JOVAN account'}.</p>` : ''}` : ''}
+        <h3 style="margin-top:12px">Payment</h3>
+        <p class="small" style="margin:0">Proof code <strong>${proofCode('order', o.id)}</strong> <button class="slip-copy" type="button" data-copy="${proofCode('order', o.id)}" aria-label="Copy proof code">Copy</button>
+          ${o.manual_payment_submitted_at ? `<br>Sender <strong>${escapeHtml(o.manual_payment_sender || '')}</strong><br>
+          Bank reference <strong>${escapeHtml(o.manual_payment_ref || '')}</strong><br>
+          Sent ${formatDate(o.manual_payment_submitted_at, true)}` : ''}</p>
+        ${twin ? `<div class="alert alert-danger" style="margin-top:8px">The same bank reference was used for ${escapeHtml(twin.order.order_number)}. One transfer cannot pay for two orders. Check your account before confirming.</div>` : ''}
+        ${o.payment_proof_path ? '<a class="proof-thumb" id="view-proof" href="#" target="_blank" rel="noopener"><img alt="The buyer\'s payment screenshot" hidden><span>Open screenshot</span></a>' : ''}
+        ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status === 'pending' && o.status !== 'cancelled' && !demo ? `
+          ${o.manual_payment_submitted_at ? '' : '<p class="small muted" style="margin:8px 0 0">The customer has not sent proof yet.</p>'}
+          <div class="confirm-box">
+            <label class="check"><input type="checkbox" id="seen-money"> I opened ${o.payment_method === 'vendor_direct' ? 'my bank app' : 'the JOVAN account'} and ${formatNaira(o.total_kobo)} is there. A screenshot alone is not payment.</label>
+            <button class="btn btn-sm" type="button" data-confirm-transfer="${escapeHtml(o.id)}" disabled>Confirm payment received</button>
+          </div>` : ''}
+        <p style="margin:10px 0 0"><button class="btn btn-sm btn-ghost" type="button" id="print-slip">Print packing slip</button></p>
+        ${phone && !demo ? `<p style="margin:10px 0 0"><a class="btn btn-sm btn-ghost" href="https://wa.me/${phone}?text=${encodeURIComponent(`Hello, about your JOVAN order ${o.order_number}: `)}" target="_blank" rel="noopener noreferrer">Message on WhatsApp ↗</a></p>` : ''}
       </div>
     </div>`;
 
   $('#order-dialog').showModal();
+  $('#print-slip')?.addEventListener('click', () => {
+    const address = o.delivery_address || {};
+    const slip = document.createElement('div');
+    slip.className = 'packing-slip';
+    slip.innerHTML = `${wordmark()}<h1>${escapeHtml(o.order_number)}</h1>
+      <p><strong>${escapeHtml(o.customer_name || '')}</strong><br>${escapeHtml(o.customer_phone || '')}<br>${[address.street, address.city, address.state, address.landmark].filter(Boolean).map(escapeHtml).join(', ')}</p>
+      <table>${g.items.map((i) => `<tr><td>□</td><td>${escapeHtml(i.title_snapshot)}</td><td>× ${i.quantity}</td></tr>`).join('')}</table>
+      <p>Proof code ${proofCode('order', o.id)}</p>`;
+    document.body.append(slip); document.body.classList.add('is-packing');
+    addEventListener('afterprint', () => { slip.remove(); document.body.classList.remove('is-packing'); }, { once: true });
+    print();
+  });
 
   if (o.payment_proof_path) {
     const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(o.payment_proof_path, 3600);
-    if (data?.signedUrl) document.querySelector('#view-proof')?.setAttribute('href', data.signedUrl);
+    const link = document.querySelector('#view-proof');
+    if (data?.signedUrl && link) {
+      link.href = data.signedUrl;
+      const img = link.querySelector('img');
+      img.src = data.signedUrl; img.hidden = false;
+    } else if (link) link.outerHTML = '<p class="small muted">The screenshot could not be opened.</p>';
   }
 
   document.querySelectorAll('[data-next]').forEach((sel) => sel.addEventListener('change', async () => {
@@ -298,8 +332,8 @@ async function openDetail(id) {
     await load();
   }));
 
+  $('#seen-money')?.addEventListener('change', (e) => { document.querySelector('[data-confirm-transfer]').disabled = !e.target.checked; });
   document.querySelectorAll('[data-confirm-transfer]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm('Confirm the transfer is in the account?')) return;
     b.disabled = true;
     try {
       await api('/api/vendor?action=confirm-transfer', { method: 'POST', body: { order_id: b.dataset.confirmTransfer } });

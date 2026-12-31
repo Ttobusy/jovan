@@ -5,7 +5,6 @@ import { $, setBusy, toast } from '../ui.js';
 import { vendorContext } from './vendor-common.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
   if (ctx.demo) {
@@ -57,3 +56,6 @@ async function init() {
     } catch (err) { toast(err.message, 'error'); }
   });
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');

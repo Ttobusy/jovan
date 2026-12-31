@@ -1,6 +1,7 @@
 // Shared page chrome. Every page includes <div id="app-header"></div> and,
 // for public pages, <div id="app-footer"></div>.
 import { withDemo, isDemo } from './demo-data.js';
+import { mark, wordmark } from './logo.js';
 
 const PUBLIC_NAV = [
   ['index.html', 'Home'],
@@ -40,12 +41,22 @@ const WORKSPACE_NAV = {
   ]
 };
 
+// One line-icon set, 1.5px stroke (DESIGN.md section 10).
+const ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  menu: ICON('<path d="M4 8h16M4 16h16"/>'),
+  settings: ICON('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  cart: ICON('<path d="M5 9h14l-1.2 10.5H6.2L5 9Z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>'),
+  person: ICON('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.500-5.500 7-5.500s6.200 1.700 7 5.500"/>'),
+  out: ICON('<path d="M14 5H6v14h8M11 12h9M17 9l3 3-3 3"/>')
+};
+
 function currentFile() {
   return location.pathname.split('/').pop() || 'index.html';
 }
 
 function brand(href) {
-  return `<a class="brand" href="${href}"><img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">JOVAN<span class="dot">.</span></a>`;
+  return `<a class="brand" href="${href}" aria-label="JOVAN">${mark()}${wordmark()}</a>`;
 }
 
 function publicHeader() {
@@ -56,13 +67,13 @@ function publicHeader() {
   <header class="site-header">
     <div class="container">
       ${brand(withDemo('index.html'))}
-      <button class="icon-btn menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" data-menu-toggle>☰</button>
-      <nav class="main-nav" aria-label="Primary" data-main-nav>${links}</nav>
+      <button class="icon-btn menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" data-menu-toggle>${ICONS.menu}</button>
+      <nav class="main-nav" aria-label="Primary" data-main-nav>${links}<a class="nav-extra" href="${withDemo('settings.html')}">Settings</a><a class="nav-extra" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a></nav>
       <div class="header-actions">
-        <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">⚙</a>
-        <a class="icon-btn" href="${withDemo('cart.html')}" aria-label="Cart">🛒<span class="cart-count" data-cart-count hidden></span></a>
-        <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Sign in" data-account-link>👤</a>
-        <a class="btn btn-sm" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a>
+        <a class="icon-btn nav-wide" href="${withDemo('settings.html')}" aria-label="Settings">${ICONS.settings}</a>
+        <a class="icon-btn" href="${withDemo('cart.html')}" aria-label="Cart">${ICONS.cart}<span class="cart-count" data-cart-count hidden></span></a>
+        <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Sign in" data-account-link>${ICONS.person}</a>
+        <a class="btn btn-sm nav-wide" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a>
       </div>
     </div>
   </header>`;
@@ -78,9 +89,9 @@ function workspaceHeader(role) {
         <a href="${withDemo(role === 'admin' ? 'admin.html' : 'vendor-dashboard.html')}" aria-current="page">${role === 'admin' ? 'Admin console' : 'Vendor workspace'}</a>
       </nav>
       <div class="header-actions">
-        <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">⚙</a>
-        <a class="icon-btn" href="${withDemo('account.html')}" aria-label="Dashboard">👤</a>
-        <button class="icon-btn" type="button" aria-label="Sign out" data-signout>⎋</button>
+        <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">${ICONS.settings}</a>
+        <a class="icon-btn" href="${withDemo('account.html')}" aria-label="Dashboard">${ICONS.person}</a>
+        <button class="icon-btn" type="button" aria-label="Sign out" data-signout>${ICONS.out}</button>
       </div>
     </div>
   </header>`;
@@ -115,7 +126,7 @@ function publicFooter() {
         <path class="loop-path" pathLength="1" d="M0 22 C240 4 420 40 600 22 C780 4 960 40 1200 22" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
         <circle class="loop-dot" cx="600" cy="22" r="4" fill="var(--gold)"/>
       </svg>
-      <div class="footer-word" aria-hidden="true">JOVAN</div>
+      <div class="footer-word" aria-hidden="true">${wordmark()}</div>
     </div>
     <div class="container footer-grid">
       <div>
@@ -143,7 +154,7 @@ export function initLayout() {
   // Installable app metadata, injected once on every page.
   if (!document.querySelector('link[rel="manifest"]')) {
     document.head.insertAdjacentHTML('beforeend',
-      '<link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#241a16">');
+      '<link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#14100e">');
   }
   const header = document.getElementById('app-header');
   const footer = document.getElementById('app-footer');

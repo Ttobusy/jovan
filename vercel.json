@@ -1,43 +1,152 @@
 {
   "redirects": [
-    { "source": "/dashboard.html", "destination": "/vendor-dashboard.html", "permanent": true },
-    { "source": "/customer-dashboard.html", "destination": "/account.html", "permanent": true },
-    { "source": "/admin-dashboard.html", "destination": "/admin.html", "permanent": true },
-    { "source": "/admin-payments.html", "destination": "/admin.html#orders", "permanent": true },
-    { "source": "/admin-ai-studio-payments.html", "destination": "/admin.html#orders", "permanent": true },
-    { "source": "/confirmation.html", "destination": "/account.html", "permanent": true },
-    { "source": "/payment-return.html", "destination": "/checkout.html", "permanent": true },
-    { "source": "/transfer.html", "destination": "/how-it-works.html#payment", "permanent": true },
-    { "source": "/vendor-payment.html", "destination": "/how-it-works.html#payment", "permanent": true },
-    { "source": "/verification.html", "destination": "/how-it-works.html#payment", "permanent": true },
-    { "source": "/ai-studio-payment.html", "destination": "/pricing.html", "permanent": true },
-    { "source": "/animations.html", "destination": "/index.html", "permanent": true },
-    { "source": "/categories/:slug", "destination": "/marketplace.html?category=:slug", "permanent": true },
-    { "source": "/stores/:storeId", "destination": "/store.html?id=:storeId", "permanent": true },
-    { "source": "/JOVAN/vendor/:path*", "destination": "/vendor-dashboard.html", "permanent": true }
+    {
+      "source": "/dashboard.html",
+      "destination": "/vendor-dashboard.html",
+      "permanent": true
+    },
+    {
+      "source": "/customer-dashboard.html",
+      "destination": "/account.html",
+      "permanent": true
+    },
+    {
+      "source": "/admin-dashboard.html",
+      "destination": "/admin.html",
+      "permanent": true
+    },
+    {
+      "source": "/admin-payments.html",
+      "destination": "/admin.html#orders",
+      "permanent": true
+    },
+    {
+      "source": "/admin-ai-studio-payments.html",
+      "destination": "/admin.html#orders",
+      "permanent": true
+    },
+    {
+      "source": "/confirmation.html",
+      "destination": "/account.html",
+      "permanent": true
+    },
+    {
+      "source": "/payment-return.html",
+      "destination": "/checkout.html",
+      "permanent": true
+    },
+    {
+      "source": "/transfer.html",
+      "destination": "/how-it-works.html#payment",
+      "permanent": true
+    },
+    {
+      "source": "/vendor-payment.html",
+      "destination": "/how-it-works.html#payment",
+      "permanent": true
+    },
+    {
+      "source": "/verification.html",
+      "destination": "/how-it-works.html#payment",
+      "permanent": true
+    },
+    {
+      "source": "/ai-studio-payment.html",
+      "destination": "/pricing.html",
+      "permanent": true
+    },
+    {
+      "source": "/animations.html",
+      "destination": "/index.html",
+      "permanent": true
+    },
+    {
+      "source": "/categories/:slug",
+      "destination": "/marketplace.html?category=:slug",
+      "permanent": true
+    },
+    {
+      "source": "/stores/:storeId",
+      "destination": "/store.html?id=:storeId",
+      "permanent": true
+    },
+    {
+      "source": "/JOVAN/vendor/:path*",
+      "destination": "/vendor-dashboard.html",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/api/payments/webhook", "destination": "/api/payments?action=webhook" },
-    { "source": "/api/payments/verify", "destination": "/api/payments?action=verify" },
-    { "source": "/api/cron/release", "destination": "/api/payments?action=release" }
+    {
+      "source": "/s/:slug",
+      "destination": "/api/store?slug=:slug"
+    },
+    {
+      "source": "/api/payments/webhook",
+      "destination": "/api/payments?action=webhook"
+    },
+    {
+      "source": "/api/payments/verify",
+      "destination": "/api/payments?action=verify"
+    },
+    {
+      "source": "/api/cron/release",
+      "destination": "/api/payments?action=release"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.paystack.com; script-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co https://esm.sh; frame-src 'self' https://checkout.paystack.com https://jdashboardy.vercel.app; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.paystack.com; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.paystack.co; frame-src 'self' https://checkout.paystack.com https://jdashboardy.vercel.app; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/assets/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/film/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     }
   ],
   "crons": [
-    { "path": "/api/cron/release", "schedule": "0 8 * * *" }
+    {
+      "path": "/api/cron/release",
+      "schedule": "0 8 * * *"
+    }
   ]
 }

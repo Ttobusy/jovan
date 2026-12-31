@@ -1,5 +1,6 @@
 // Reusable storefront fragments.
 import { escapeHtml, initials } from './ui.js';
+import { planBadge } from './plans.js';
 import { formatNaira } from './money.js';
 import { addToCart } from './cart.js';
 import { toast } from './ui.js';
@@ -15,7 +16,7 @@ export function productCard(p, { saved = false, rating = null } = {}) {
       <a class="product-media" href="${href}" aria-label="${escapeHtml(p.title)}">
         ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="500">` : `<span class="ph" aria-hidden="true">${escapeHtml(initials(p.title))}</span>`}
 </a>
-      <button class="save-heart" type="button" data-save="${escapeHtml(p.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from saved' : 'Save'} ${escapeHtml(p.title)}">${saved ? '♥' : '♡'}</button>
+      <button class="save-heart" type="button" data-save="${escapeHtml(p.id)}" data-price="${p.price_kobo}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from saved' : 'Save'} ${escapeHtml(p.title)}">${saved ? '♥' : '♡'}</button>
     </div>
     <div class="product-body">
       <a class="product-title" href="${href}">${escapeHtml(p.title)}</a>
@@ -39,14 +40,13 @@ export function shopCard(v, photos = [], { following = false } = {}) {
   const cover = v.banner_url
     ? `<img src="${escapeHtml(v.banner_url)}" alt="" loading="lazy">`
     : '<span class="shop-cover-ph" aria-hidden="true"></span>';
-  const featured = v.featured_until && new Date(v.featured_until) > new Date();
   return `
   <article class="shop-card">
     <a class="shop-cover" href="store.html?slug=${encodeURIComponent(v.slug)}" aria-label="Open ${escapeHtml(v.name)}" tabindex="-1">${cover}</a>
     <div class="shop-body">
       <span class="store-avatar">${v.logo_url ? `<img src="${escapeHtml(v.logo_url)}" alt="" loading="lazy">` : escapeHtml(initials(v.name))}</span>
       <div style="min-width:0">
-        <a class="shop-name" href="store.html?slug=${encodeURIComponent(v.slug)}">${escapeHtml(v.name)} ${featured ? '<span class="badge badge-featured">Featured</span>' : ''}</a>
+        <a class="shop-name" href="store.html?slug=${encodeURIComponent(v.slug)}">${escapeHtml(v.name)} ${planBadge(v)}</a>
         <div class="small muted">${escapeHtml(v.category_name || 'Independent store')}</div>
       </div>
       <button class="btn btn-sm btn-secondary" type="button" data-follow="${escapeHtml(v.id)}" aria-pressed="${following}" style="margin-left:auto">${following ? 'Following' : 'Follow'}</button>
@@ -63,7 +63,7 @@ export function storeCard(v) {
   <a class="store-card" href="${withDemo(`store.html?slug=${encodeURIComponent(v.slug)}`)}">
     <span class="store-avatar">${v.logo_url ? `<img src="${escapeHtml(v.logo_url)}" alt="" loading="lazy">` : escapeHtml(initials(v.name))}</span>
     <span>
-      <h3>${escapeHtml(v.name)} ${v.featured_until && new Date(v.featured_until) > new Date() ? '<span class="badge badge-featured">Featured</span>' : ''}</h3>
+      <h3>${escapeHtml(v.name)} ${planBadge(v)}</h3>
       <p>${escapeHtml(v.tagline || v.category_name || 'Independent store on JOVAN')}</p>
     </span>
 </a>`;

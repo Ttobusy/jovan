@@ -3,6 +3,12 @@ import { api } from '../api.js';
 import { requireRole } from '../auth.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
+import { ago, bars, chartCard, count, dayKey, kpi, naira, named, perDay, periods, rangePicker, readAll, sourceName, startOf, todo, total, visits } from '../dash.js';
+import { proofCode, readProofCode, sameReference, TYPO_MESSAGE } from '../proof-code.js';
+
+const ORDER_COLS = 'id, order_number, customer_id, customer_name, customer_email, customer_phone, delivery_address, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path';
+const BUNDLE_COLS = 'id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, submitted_amount_kobo, payment_code, profiles(full_name)';
+const CHARGE_COLS = 'id, vendor_id, amount_kobo, status, created_at, paid_at, submitted_at, submitted_reference, submitted_note, submitted_proof_path, vendors(name), orders(order_number)';
 
 const me = await requireRole(['admin']);
 let vendors = [];
@@ -22,12 +28,14 @@ let bundles = [];
 let feedback = [];
 let grantAccount = null;
 
-if (me) {
-  init();
-}
+const TITLES = { overview: 'Overview', vendors: 'Vendors', orders: 'Orders', customers: 'Customers', payouts: 'Payouts and commission', bundles: 'Bundles', reviews: 'Reviews', feedback: 'Ratings and feedback', support: 'Support inbox', discounts: 'Discount codes', ai: 'AI Studio drafts', audit: 'Audit log', finance: 'Finance', settings: 'Settings' };
 
 function sectionFromHash() {
-  const name = (location.hash || '#overview').slice(1);
+  const asked = (location.hash || '#overview').slice(1);
+  const name = TITLES[asked] ? asked : 'overview';
+  $('#admin-title').textContent = TITLES[name];
+  document.querySelector('[data-range]').hidden = name !== 'overview';
+  scrollTo(0, 0);
   document.querySelectorAll('[data-admin-section]').forEach((s) => { s.hidden = s.dataset.adminSection !== name; });
 }
 
@@ -35,16 +43,11 @@ function init() {
   sectionFromHash();
   window.addEventListener('hashchange', sectionFromHash);
   $('#refresh').addEventListener('click', () => loadAll());
+  bindRange();
+  LISTS.forEach(addListTools);
   $('#release-payouts').addEventListener('click', () => adminAction('release-payouts', {}, 'Settlements released.'));
   $('#admin-discount-form').addEventListener('submit', createAdminDiscount);
-  $('#bundle-code-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const code = $('#bundle-code-input').value.trim().toUpperCase();
-    if (!code) return;
-    const found = bundles.find((b) => (b.payment_code || '').toUpperCase() === code);
-    if (found) openReport('bundle', found.id);
-    else toast('No bundle matches that code.', 'error');
-  });
+  $('#code-form').addEventListener('submit', checkCode);
 
   $('#grant-search')?.addEventListener('input', async () => {
     const q = $('#grant-search').value.trim().replace(/[%_]/g, '');
@@ -80,21 +83,191 @@ function init() {
   loadAll();
 }
 
+/** Finds a payment from a proof code, an order number or a bank reference, however old it is. */
+async function checkCode(e) {
+  e.preventDefault();
+  const typed = $('#code-input').value.trim();
+  const box = $('#code-result');
+  const btn = $('#code-submit');
+  if (typed.replace(/[^a-z0-9]/gi, '').length < 4) { box.textContent = 'Enter the whole code or reference.'; return; }
+  const read = readProofCode(typed);
+  if (read?.error) { box.textContent = TYPO_MESSAGE; return; }
+  btn.disabled = true;
+  box.textContent = 'Looking…';
+  try {
+    const hits = [];
+    const run = async (q) => { const { data, error } = await q; if (error) throw error; return data || []; };
+    const between = (table, cols, col = 'id') => supabase.from(table).select(cols).gte(col, read.from).lte(col, read.to).order('created_at', { ascending: false }).limit(20);
+    if (read) {
+      if (read.kind === 'order') hits.push(...(await run(between('orders', ORDER_COLS))).map((x) => ['order', x]));
+      if (read.kind === 'bundle') hits.push(...(await run(between('subscriptions', BUNDLE_COLS))).map((x) => ['bundle', x]));
+      if (read.kind === 'commission') hits.push(...(await run(between('commission_charges', CHARGE_COLS, 'vendor_id').limit(100))).map((x) => ['commission', x]));
+    } else {
+      const ref = typed.replace(/[%_\\]/g, '\\$&');
+      const [byNumber, byRef, subs, charges] = await Promise.all([
+        run(supabase.from('orders').select(ORDER_COLS).ilike('order_number', ref).limit(5)),
+        run(supabase.from('orders').select(ORDER_COLS).ilike('manual_payment_ref', ref).limit(10)),
+        run(supabase.from('subscriptions').select(BUNDLE_COLS).ilike('submitted_reference', ref).limit(10)),
+        run(supabase.from('commission_charges').select(CHARGE_COLS).ilike('submitted_reference', ref).limit(50))
+      ]);
+      const seen = new Set();
+      [...byNumber, ...byRef].forEach((x) => { if (!seen.has(x.id)) { seen.add(x.id); hits.push(['order', x]); } });
+      subs.forEach((x) => hits.push(['bundle', x]));
+      charges.forEach((x) => hits.push(['commission', x]));
+    }
+    // Add anything older than the loaded list, so its report can open.
+    const lists = { order: orders, bundle: bundles, commission: commissionCharges };
+    hits.forEach(([kind, x]) => { if (!lists[kind].some((y) => y.id === x.id)) lists[kind].push(x); });
+    // One commission payment can cover several charges: show each store once.
+    const results = [...new Map(hits.map(([kind, x]) => [kind === 'commission' ? x.vendor_id : x.id, [kind, x]])).values()];
+    if (!results.length) { box.textContent = read ? `${read.code} is typed correctly, but no payment has that code.` : 'No payment matches that number or reference.'; return; }
+    box.innerHTML = results.map(([kind, x]) => {
+      const [label, amount, state] = kind === 'order' ? [`Order ${x.order_number} · ${x.customer_name || 'Customer'}`, x.total_kobo, statusLabel(x.payment_status)]
+        : kind === 'bundle' ? [`${x.plan} bundle · ${x.profiles?.full_name || 'Account'}`, x.amount_kobo, x.status]
+        : [`Commission · ${x.vendors?.name || 'Store'}`, commissionCharges.filter((c) => c.vendor_id === x.vendor_id && c.status === 'due').reduce((n, c) => n + Number(c.amount_kobo), 0), 'due now'];
+      return `<button class="code-hit" type="button" data-report="${kind}:${kind === 'commission' ? x.vendor_id : x.id}"><span>${escapeHtml(label)}</span><strong>${formatNaira(amount)}</strong><span class="badge badge-info">${escapeHtml(state)}</span></button>`;
+    }).join('') + (results.length > 1 ? '<p class="small muted" style="margin:6px 0 0">More than one payment uses this reference. One transfer cannot pay for two things.</p>' : '');
+    if (results.length === 1) box.querySelector('[data-report]').click();
+  } catch (err) {
+    box.textContent = `The check did not finish: ${err.message}`;
+  } finally { btn.disabled = false; }
+}
+
+/* ── Overview dashboard ── */
+let days = 30, run = 0;
+
+function bindRange() {
+  const spot = document.querySelector('[data-range]');
+  const draw = () => {
+    spot.innerHTML = rangePicker(days);
+    spot.querySelectorAll('[data-days]').forEach((b) => b.addEventListener('click', () => { days = Number(b.dataset.days); draw(); spot.querySelector(`[data-days="${days}"]`).focus(); loadOverview(); }));
+  };
+  draw();
+}
+
+async function loadOverview() {
+  const mine = ++run, p = periods(days), since = startOf(p.before[0]);
+  try {
+    const [all, lines, people, traffic] = await Promise.all([
+      readAll(() => supabase.from('orders').select('id, total_kobo, status, payment_status, created_at').gte('created_at', since).order('created_at').order('id')),
+      readAll(() => supabase.from('order_items').select('id, order_id, vendor_id, line_total_kobo, commission_kobo, created_at').gte('created_at', since).order('created_at').order('id')),
+      readAll(() => supabase.from('profiles').select('id, created_at').gte('created_at', since).order('created_at').order('id')),
+      supabase.rpc('admin_traffic', { p_days: days }).then(({ data, error }) => (error ? null : data))
+    ]);
+    if (mine === run) paintOverview(p, all, lines, people, traffic);
+  } catch (err) {
+    console.warn(err);
+    if (mine === run) toast('The overview numbers could not be loaded.', 'error');
+  }
+}
+
+function paintOverview(p, all, lines, people, traffic) {
+  const when = (x) => x.created_at, isNow = (x) => dayKey(x.created_at) >= p.now[0];
+  const paid = all.filter((o) => o.payment_status === 'success'), paidIds = new Set(paid.map((o) => o.id));
+  const sold = lines.filter((l) => paidIds.has(l.order_id));
+  const both = (rows, value) => [perDay(p.now, rows, when, value), perDay(p.before, rows, when, value)];
+  const [sales, salesWas] = both(paid, (o) => Number(o.total_kobo));
+  const [orderDays, ordersWas] = both(paid, () => 1);
+  const [earned, earnedWas] = both(sold, (l) => Number(l.commission_kobo));
+  const [joined, joinedWas] = both(people, () => 1);
+  const seen = visits(traffic, p);
+  const card = (label, now, was, format, href) => kpi({ label, value: format(total(now)), now: total(now), before: total(was) || null, line: now, note: `Last ${days} days`, days, href });
+  $('#admin-kpis').innerHTML = card('Sales', sales, salesWas, naira, '#orders') + card('JOVAN commission', earned, earnedWas, naira, '#finance')
+    + card('Paid orders', orderDays, ordersWas, count, '#orders')
+    + kpi({ label: 'Store visitors', value: seen ? count(total(seen.now)) : '—', now: seen ? total(seen.now) : null, before: seen?.before ? total(seen.before) : null, line: seen?.now, note: seen ? `${count(total(seen.views))} page views` : 'Not counting yet', days })
+    + card('New accounts', joined, joinedWas, count, '#customers');
+
+  chartCard($('#admin-chart'), [
+    { id: 'sales', label: 'Sales', values: sales, previous: salesWas, money: true },
+    { id: 'commission', label: 'Commission', values: earned, previous: earnedWas, money: true },
+    { id: 'orders', label: 'Orders', values: orderDays, previous: ordersWas },
+    ...(seen ? [{ id: 'visitors', label: 'Visitors', values: seen.now, previous: seen.before }] : []),
+    { id: 'accounts', label: 'Accounts', values: joined, previous: joinedWas }
+  ], { days: p.now, before: p.before });
+
+  const toCheck = orders.filter((o) => o.payment_status === 'pending' && o.manual_payment_submitted_at && o.status !== 'cancelled');
+  $('#admin-queue').innerHTML = '<h2>Waiting for you</h2>' + todo([
+    { n: toCheck.filter(isOverdue).length, text: ['transfer waiting over 24 hours', 'transfers waiting over 24 hours'], href: '#orders', urgent: true },
+    { n: toCheck.filter((o) => !isOverdue(o)).length, text: ['new transfer to confirm', 'new transfers to confirm'], href: '#orders' },
+    { n: new Set(commissionCharges.filter((c) => c.status === 'due' && c.submitted_at).map((c) => c.vendor_id)).size, text: 'commission proof to check, by store', href: '#payouts', urgent: true },
+    { n: bundles.filter((b) => b.status === 'pending').length, text: ['bundle request to review', 'bundle requests to review'], href: '#bundles' },
+    { n: payouts.filter((x) => x.status !== 'paid').length, text: ['payout to make', 'payouts to make'], href: '#payouts' },
+    { n: tickets.filter((t) => ['open', 'in_progress'].includes(t.status)).length, text: 'open in support', href: '#support' },
+    { n: reviews.length, text: 'waiting in reviews', href: '#reviews' },
+    { n: feedback.filter((f) => f.status === 'new').length, text: 'new in ratings and feedback', href: '#feedback' },
+    { n: authUsers.filter((u) => u.email && !u.email_confirmed_at).length, text: ['account with an unconfirmed email', 'accounts with an unconfirmed email'], href: '#customers' }
+  ], 'Nothing is waiting.');
+
+  const name = new Map(vendors.map((v) => [v.id, v.name])), shops = new Map();
+  for (const l of sold.filter(isNow)) shops.set(l.vendor_id, (shops.get(l.vendor_id) || 0) + Number(l.line_total_kobo));
+  $('#admin-stores').innerHTML = `<div class="biz-head"><h2>Top stores by sales</h2><a class="small" href="#vendors">All vendors</a></div>${bars([...shops].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => ({ name: name.get(id) || 'Closed store', n })), { format: naira, empty: 'No paid orders in this period.' })}
+    ${traffic?.stores?.length ? `<h3>Most visited</h3>${bars(traffic.stores.slice(0, 4).map((s) => ({ name: name.get(s.id) || 'Closed store', n: Number(s.visitors) })))}` : ''}`;
+  $('#admin-traffic').innerHTML = `<h2>Where visitors come from</h2>${bars(named(traffic?.sources, sourceName), { share: true, empty: seen ? 'No store visits in this period.' : 'Visit counting is not switched on yet.' })}${traffic?.cities?.length ? `<h3>Places</h3>${bars(traffic.cities)}` : ''}`;
+
+  const due = commissionCharges.filter((c) => c.status === 'due'), sum = (l, k) => total(l.map((x) => Number(x[k] || 0)));
+  $('#admin-money').innerHTML = `<div class="biz-head"><h2>Money</h2><a class="small" href="#finance">Finance</a></div><dl class="ledger">
+    <div><dt>Customers paid</dt><dd>${naira(total(sales))}</dd></div>
+    <div class="is-sum"><dt>JOVAN commission</dt><dd>${naira(total(earned))}</dd></div>
+    <div><dt>Commission still owed</dt><dd>${naira(sum(due, 'amount_kobo'))}</dd></div>
+    <div><dt>Transfers to be confirmed</dt><dd>${naira(sum(toCheck, 'total_kobo'))}</dd></div>
+    <div><dt>Payouts to make</dt><dd>${naira(sum(payouts.filter((x) => x.status !== 'paid'), 'amount_kobo'))}</dd></div>
+    <div><dt>Active bundles</dt><dd>${count(bundles.filter((b) => b.status === 'active').length)}</dd></div></dl>`;
+
+  $('#admin-orders').innerHTML = '<div class="biz-head"><h2>Latest orders</h2><a class="small" href="#orders">All orders</a></div>' + (!orders.length ? emptyState('No orders yet.', 'Orders appear here after checkout.')
+    : `<div class="table-wrap"><table class="data"><thead><tr><th>Order</th><th>Customer</th><th>Payment</th><th class="num">Total</th><th>When</th></tr></thead><tbody>${orders.slice(0, 8).map((o) => `<tr>
+      <td><button class="order-link" type="button" data-report="order:${o.id}">${escapeHtml(o.order_number)}</button></td><td>${escapeHtml(o.customer_name || 'Customer')}</td>
+      <td><span class="badge ${statusClass(o.payment_status)}">${toCheck.includes(o) ? 'to confirm' : statusLabel(o.payment_status)}</span></td><td class="num">${formatNaira(o.total_kobo)}</td><td>${ago(o.created_at)}</td></tr>`).join('')}</tbody></table></div>`);
+
+  const feed = [
+    ...orders.slice(0, 10).map((o) => ({ at: o.created_at, kind: 'order', text: `${o.customer_name || 'A customer'} placed ${o.order_number}`, sub: formatNaira(o.total_kobo) })),
+    ...vendors.slice(0, 6).map((v) => ({ at: v.created_at, kind: 'view', text: `${v.name} opened a store`, sub: statusLabel(v.status) })),
+    ...customers.slice(0, 6).map((c) => ({ at: c.created_at, kind: 'view', text: `${c.full_name || 'Someone'} joined`, sub: c.role || 'account' })),
+    ...tickets.slice(0, 5).map((t) => ({ at: t.created_at, kind: 'view', text: `Support: ${t.subject}`, sub: t.name || t.email }))
+  ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 4);
+  $('#admin-activity').innerHTML = `<div class="biz-head"><h2>Latest activity</h2><a class="small" href="#audit">Audit log</a></div>${feed.length ? `<ul class="feed">${feed.map((f) => `<li class="is-${f.kind}"><span>${escapeHtml(f.text)}</span><small>${escapeHtml(f.sub)} · ${ago(f.at)}</small></li>`).join('')}</ul>` : '<p class="small muted mb-0">Nothing yet.</p>'}`;
+}
+
+/* ── Search and status filter above every list ── */
+const LISTS = ['vendors-table', 'orders-table', 'customers-table', 'payouts-table', 'commission-table', 'bundles-table', 'reviews-table', 'feedback-table', 'support-table', 'discounts-table', 'ai-table', 'audit-table'];
+function addListTools(id) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  const tools = document.createElement('div');
+  tools.className = 'list-tools';
+  tools.innerHTML = '<input type="search" placeholder="Search this list" aria-label="Search this list"><select aria-label="Status"><option value="">Any status</option></select><span class="small muted" role="status"></span>';
+  box.before(tools);
+  const [input, select, note] = tools.children;
+  const labels = (tr) => [...tr.querySelectorAll('.badge')].map((b) => b.textContent.trim().toLowerCase()).concat([...tr.querySelectorAll('select[data-ticket]')].map((s) => s.selectedOptions[0]?.textContent.trim().toLowerCase()));
+  const apply = () => {
+    const rows = [...box.querySelectorAll('tbody tr')], q = input.value.trim().toLowerCase();
+    tools.hidden = !rows.length;
+    const names = [...new Set(rows.flatMap(labels).filter(Boolean))].sort(), keep = select.value;
+    select.hidden = names.length < 2;
+    select.innerHTML = '<option value="">Any status</option>' + names.map((n) => `<option${n === keep ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('');
+    let shown = 0;
+    rows.forEach((tr) => { tr.hidden = !(tr.textContent.toLowerCase().includes(q) && (!select.value || labels(tr).includes(select.value))); shown += !tr.hidden; });
+    note.textContent = q || select.value ? `${shown} of ${rows.length}` : `${rows.length} in this list`;
+  };
+  input.addEventListener('input', apply); select.addEventListener('change', apply);
+  new MutationObserver(apply).observe(box, { childList: true });
+  apply();
+}
+
 async function loadAll() {
   const [v, o, r, c, s, cu, pay, sup, dis, ai, aud, cm, bs, fb] = await Promise.all([
     supabase.from('vendors').select('id, name, slug, status, plan, commission_override_bps, featured_until, created_at').order('created_at', { ascending: false }),
-    supabase.from('orders').select('id, order_number, customer_id, customer_name, customer_email, customer_phone, delivery_address, status, payment_status, total_kobo, paystack_reference, created_at, payment_method, manual_payment_submitted_at, manual_payment_sender, manual_payment_ref, payment_proof_path').order('created_at', { ascending: false }).limit(100),
+    supabase.from('orders').select(ORDER_COLS).order('created_at', { ascending: false }).limit(100),
     supabase.from('reviews').select('id, rating, title, body, status, created_at, products(title), vendors(name)').eq('status', 'pending').order('created_at'),
     supabase.from('categories').select('id, name, slug, commission_bps').order('position'),
     supabase.from('platform_settings').select('key, value').in('key', ['pricing', 'public_site', 'commission_notice', 'payment_details']),
     supabase.from('profiles').select('id, full_name, phone, role, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('payouts').select('id, vendor_id, amount_kobo, status, paystack_transfer_code, created_at, vendors(name)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('support_tickets').select('id, name, email, subject, message, status, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('support_tickets').select('id, user_id, name, email, subject, message, status, created_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('discount_codes').select('*, vendors(name)').order('created_at', { ascending: false }).limit(100),
     supabase.from('ai_sessions').select('id, prompt, template, status, created_at, vendors(name)').order('created_at', { ascending: false }).limit(50),
     supabase.from('audit_logs').select('id, action, entity, entity_id, actor_id, created_at, after').order('created_at', { ascending: false }).limit(100),
-    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, vendors(name), orders(order_number)').order('created_at', { ascending: false }).limit(100),
-    supabase.from('subscriptions').select('id, plan, status, amount_kobo, benefits, current_period_end, created_at, account_id, submitted_reference, submitted_at, submitted_proof_path, submitted_amount_kobo, payment_code, profiles(full_name)').not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100),
+    supabase.from('commission_charges').select(CHARGE_COLS).order('created_at', { ascending: false }).limit(100),
+    supabase.from('subscriptions').select(BUNDLE_COLS).not('account_id', 'is', null).order('created_at', { ascending: false }).limit(100),
     supabase.from('platform_feedback').select('id, created_at, rating, kind, area, body, contact_email, status, page, user_id').order('created_at', { ascending: false }).limit(100)
   ]);
   vendors = v.data || []; orders = o.data || []; reviews = r.data || [];
@@ -114,6 +287,7 @@ async function loadAll() {
     renderMoney(money?.[0] || null);
   } catch { renderMoney(null); }
   renderFinance();
+  await loadOverview();
 }
 
 function renderMoney(f) {
@@ -135,7 +309,8 @@ function renderFinance() {
   const activeBundles = bundles.filter((b) => b.status === 'active');
   const due = commissionCharges.filter((c) => c.status === 'due');
   const openPayouts = payouts.filter((p) => p.status !== 'paid');
-  const awaiting = orders.filter((o) => o.payment_status === 'pending' && o.manual_payment_submitted_at);
+  const awaiting = orders.filter((o) => o.payment_status === 'pending' && o.manual_payment_submitted_at)
+    .sort((a, b) => new Date(a.manual_payment_submitted_at) - new Date(b.manual_payment_submitted_at));
   const sum = (list, key) => list.reduce((n, x) => n + Number(x[key] || 0), 0);
 
   const card = (title, meta, rows, href) => `
@@ -160,7 +335,7 @@ function renderFinance() {
       openPayouts.slice(0, 4).map((p) => `<td>${escapeHtml(p.vendors?.name || 'Vendor')}</td><td class="small muted">${escapeHtml(p.status)}</td><td class="num">${formatNaira(p.amount_kobo)}</td>`),
       'admin.html#payouts')}
     ${card('Transfers awaiting confirmation', formatNaira(sum(awaiting, 'total_kobo')),
-      awaiting.slice(0, 4).map((o) => `<td>${escapeHtml(o.order_number)}</td><td class="small muted">${escapeHtml(o.manual_payment_sender || '')}</td><td class="num">${formatNaira(o.total_kobo)}</td>`),
+      awaiting.slice(0, 4).map((o) => `<td>${escapeHtml(o.order_number)}${isOverdue(o) ? ' <span class="badge badge-cancelled">Over 24 hours</span>' : ''}</td><td class="small muted">${escapeHtml(o.manual_payment_sender || '')}</td><td class="num">${formatNaira(o.total_kobo)}</td>`),
       'admin.html#orders')}
   </div>`;
 
@@ -169,6 +344,12 @@ function renderFinance() {
     adminAction('activate-bundle', { subscription_id: b.dataset.bundleActivate }, 'Bundle activated.');
   }));
 }
+
+const bundleCode = (b) => b.payment_code || proofCode('bundle', b.id);
+const twinWarning = (list, x, key, name) => {
+  const twin = x[key] && list.find((y) => y.id !== x.id && sameReference(y[key], x[key]));
+  return twin ? `<div class="alert alert-danger" style="margin-bottom:8px">The same bank reference was also sent for ${escapeHtml(name(twin))}. One transfer cannot pay for two things.</div>` : '';
+};
 
 function renderBundles() {
   $('#bundles-table').innerHTML = !bundles.length
@@ -179,7 +360,7 @@ function renderBundles() {
         <td>${escapeHtml(b.profiles?.full_name || 'Account')}</td>
         <td><button class="order-link" type="button" data-report="bundle:${b.id}"><span class="badge badge-info">${escapeHtml(b.plan)}</span></button></td>
         <td class="num">${formatNaira(b.amount_kobo)}</td>
-        <td class="small">${b.payment_code ? `<code>${escapeHtml(b.payment_code)}</code>` : '—'}</td>
+        <td class="small">${`<code>${escapeHtml(bundleCode(b))}</code>`}</td>
         <td class="small muted">${escapeHtml(b.submitted_reference || '—')}</td>
         <td><span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span></td>
         <td>${b.current_period_end && b.status === 'active' ? formatDate(b.current_period_end) : '—'}</td>
@@ -211,12 +392,14 @@ function renderCommission() {
   $('#commission-table').innerHTML = !commissionCharges.length
     ? emptyState('No commission charges.', 'They are created when a vendor confirms a direct payment.')
     : `<div class="table-wrap"><table class="data">
-      <thead><tr><th>Store</th><th>Order</th><th class="num">Commission</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Store</th><th>Proof code</th><th>Order</th><th class="num">Commission</th><th>Status</th><th>Bank reference</th><th>Date</th><th>Actions</th></tr></thead>
       <tbody>${commissionCharges.map((c) => `<tr>
-        <td>${escapeHtml(c.vendors?.name || '—')}</td>
+        <td><button class="order-link" type="button" data-report="commission:${c.vendor_id}">${escapeHtml(c.vendors?.name || '—')}</button></td>
+        <td class="small"><code>${proofCode('commission', c.vendor_id)}</code></td>
         <td>${escapeHtml(c.orders?.order_number || '—')}</td>
         <td class="num">${formatNaira(c.amount_kobo)}</td>
-        <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' ? 'badge-info' : 'badge-pending'}">${escapeHtml(c.status)}</span></td>
+        <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' || c.submitted_at ? 'badge-info' : 'badge-pending'}">${c.status === 'due' && c.submitted_at ? 'proof sent' : escapeHtml(c.status)}</span></td>
+        <td class="small muted">${escapeHtml(c.submitted_reference || '—')}</td>
         <td>${formatDate(c.created_at)}</td>
         <td class="table-actions">${c.status === 'due' ? `<button class="btn btn-sm" data-commission-paid="${c.id}">Mark paid</button>` : '—'}</td>
       </tr>`).join('')}</tbody></table></div>`;
@@ -274,13 +457,17 @@ function renderPayouts() {
   }));
 }
 
+const memberOf = (t) => bundles.find((b) => b.status === 'active' && b.account_id === t.user_id);
 function renderSupport() {
+  // Priority support: open messages from Pro and Featured accounts come first.
+  const waiting = (t) => (['open', 'in_progress'].includes(t.status) && memberOf(t) ? 0 : 1);
+  tickets.sort((a, b) => waiting(a) - waiting(b) || new Date(b.created_at) - new Date(a.created_at));
   $('#support-table').innerHTML = !tickets.length
     ? emptyState('No support messages.', 'Messages from the support form appear here.')
     : `<div class="table-wrap"><table class="data">
       <thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Status</th><th>Date</th></tr></thead>
       <tbody>${tickets.map((t) => `<tr>
-        <td>${escapeHtml(t.name || '')}<div class="small muted">${escapeHtml(t.email)}</div></td>
+        <td>${escapeHtml(t.name || '')} ${memberOf(t) ? `<span class="badge badge-featured">${memberOf(t).plan === 'pro' ? 'Pro' : 'Featured'} member</span>` : ''}<div class="small muted">${escapeHtml(t.email)}</div></td>
         <td>${escapeHtml(t.subject)}</td>
         <td class="small" style="max-width:320px">${escapeHtml((t.message || '').slice(0, 160))}${(t.message || '').length > 160 ? '…' : ''}</td>
         <td><select data-ticket="${t.id}" aria-label="Ticket status" style="min-height:32px;width:auto;padding:2px 6px;font-size:.8rem">
@@ -361,7 +548,9 @@ async function openReport(kind, id) {
     if (!o) return;
     const addr = o.delivery_address || {};
     title = `Order ${o.order_number}`;
-    html = field('Status', `<span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span>`)
+    html = twinWarning(orders, o, 'manual_payment_ref', (t) => `order ${t.order_number}`)
+      + field('Proof code', copyBtn(proofCode('order', o.id)))
+      + field('Status', `<span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span>`)
       + field('Payment', `<span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span>`)
       + field('Method', escapeHtml(o.payment_method || 'legacy'))
       + field('Customer', escapeHtml(o.customer_name || 'Customer'))
@@ -393,15 +582,15 @@ async function openReport(kind, id) {
     if (!b) return;
     title = `${String(b.plan).charAt(0).toUpperCase() + String(b.plan).slice(1)} bundle`;
     const warnings =
-      (b.payment_code && b.status !== 'pending'
+      (b.status !== 'pending'
         ? `<div class="alert alert-warn" style="margin-bottom:8px">This code is <strong>${escapeHtml(b.status)}</strong> - do not accept another payment for it.</div>` : '')
       + (b.submitted_amount_kobo && b.submitted_amount_kobo !== b.amount_kobo
         ? `<div class="alert alert-danger" style="margin-bottom:8px">Amount sent (${formatNaira(b.submitted_amount_kobo)}) differs from the bundle price (${formatNaira(b.amount_kobo)}). Check before granting access.</div>` : '');
-    html = warnings + field('Account', escapeHtml(b.profiles?.full_name || 'Account'))
+    html = twinWarning(bundles, b, 'submitted_reference', (t) => `another ${t.plan} bundle (${t.profiles?.full_name || 'account'})`) + warnings + field('Account', escapeHtml(b.profiles?.full_name || 'Account'))
       + field('Amount', formatNaira(b.amount_kobo))
       + field('Status', `<span class="badge ${b.status === 'active' ? 'badge-paid' : b.status === 'pending' ? 'badge-pending' : 'badge-cancelled'}">${escapeHtml(b.status)}</span>`)
       + field('Requested', formatDate(b.created_at, true))
-      + field('Payment code', b.payment_code ? copyBtn(b.payment_code) : 'Not issued yet')
+      + field('Proof code', copyBtn(bundleCode(b)))
       + field('Amount sent', b.submitted_amount_kobo ? formatNaira(b.submitted_amount_kobo) : 'Not submitted')
       + field('Reference', b.submitted_reference ? copyBtn(b.submitted_reference) : 'Not submitted')
       + field('Submitted', b.submitted_at ? formatDate(b.submitted_at, true) : '—')
@@ -412,6 +601,21 @@ async function openReport(kind, id) {
       actions.push(['activate-bundle', 'Activate bundle', 'btn']);
       actions.push(['reject-bundle', 'Reject request', 'btn-ghost']);
     }
+  } else if (kind === 'commission') {
+    const list = commissionCharges.filter((c) => c.vendor_id === id);
+    if (!list.length) return;
+    const open = list.filter((c) => c.status === 'due');
+    const sum = (l) => formatNaira(l.reduce((n, c) => n + Number(c.amount_kobo), 0));
+    const sent = open.filter((c) => c.submitted_at);
+    title = `Commission from ${list[0].vendors?.name || 'store'}`;
+    html = field('Proof code', copyBtn(proofCode('commission', id))) + field('Due', sum(open)) + field('Proof sent, not yet confirmed', sum(sent))
+      // Charges sent together share one screenshot and one reference.
+      + [...new Set(sent.map((c) => c.submitted_proof_path || c.submitted_reference))].map((key) => {
+        const batch = sent.filter((c) => (c.submitted_proof_path || c.submitted_reference) === key);
+        return `<div class="card card-flat" style="margin-top:12px"><strong>${sum(batch)}</strong> <span class="small muted">sent ${formatDate(batch[0].submitted_at, true)}</span>
+          ${field('Bank reference', copyBtn(batch[0].submitted_reference || '—'))}${field('Orders', escapeHtml(batch.map((c) => c.orders?.order_number || '').join(', ')))}${batch[0].submitted_note ? field('Note', escapeHtml(batch[0].submitted_note)) : ''}${field('Proof', proofBtn(batch[0].submitted_proof_path))}
+          <button class="btn btn-sm" type="button" data-commission-batch="${batch.map((c) => c.id).join(',')}">Mark ${sum(batch)} paid</button></div>`;
+      }).join('');
   } else if (kind === 'customer') {
     const c = customers.find((x) => x.id === id) || {};
     const au = authUsers.find((u) => u.id === id) || {};
@@ -478,6 +682,16 @@ async function openReport(kind, id) {
       dialog.close();
     } catch (err) { toast(err.message, 'error'); }
   });
+  body.querySelectorAll('[data-commission-batch]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('Only mark this paid after the money is in the JOVAN account. Continue?')) return;
+    b.disabled = true;
+    try {
+      for (const charge of b.dataset.commissionBatch.split(',')) await api('/api/admin?action=mark-commission-paid', { method: 'POST', body: { charge_id: charge } });
+      toast('Commission marked paid.', 'success');
+      dialog.close();
+    } catch (err) { toast(err.message, 'error'); b.disabled = false; }
+    loadAll();
+  }));
   body.querySelectorAll('[data-proof-report]').forEach((b) => b.addEventListener('click', async () => {
     const { data, error } = await supabase.storage.from('payment-proofs').createSignedUrl(b.dataset.proofReport, 600);
     if (error) return toast(error.message, 'error');
@@ -486,10 +700,21 @@ async function openReport(kind, id) {
   body.querySelectorAll('[data-report-action]').forEach((b) => b.addEventListener('click', () => runReportAction(b.dataset.reportAction, id)));
 }
 
+const paidToStore = (id) => orders.find((o) => o.id === id)?.payment_method === 'vendor_direct';
+const refundPrompt = (id) => paidToStore(id)
+  ? 'The store received this money. Record the refund only after the store has sent it back to the customer. Continue?'
+  : 'Record the refund only after sending the money back from the JOVAN account. Continue?';
+const confirmPrompt = (id) => paidToStore(id)
+  ? 'Has the store checked its account and told you this transfer arrived?'
+  : 'Confirm the transfer is in the JOVAN account?';
+// Proof sent more than a day ago and still nobody has confirmed the money.
+const isOverdue = (o) => o.payment_status === 'pending' && o.manual_payment_submitted_at
+  && Date.now() - new Date(o.manual_payment_submitted_at).getTime() > 864e5;
+
 function runReportAction(action, id) {
   if (action === 'open-order') { window.open(`order.html?id=${encodeURIComponent(id)}`, '_blank', 'noopener'); return; }
   if (action === 'confirm-transfer') {
-    if (confirm('Confirm the transfer is in the account?')) adminAction('confirm-transfer', { order_id: id }, 'Payment confirmed.');
+    if (confirm(confirmPrompt(id))) adminAction('confirm-transfer', { order_id: id }, 'Payment confirmed.');
     return;
   }
   if (action === 'reject-transfer') {
@@ -498,7 +723,7 @@ function runReportAction(action, id) {
     return;
   }
   if (action === 'refund-transfer') {
-    if (confirm('Only after sending the refund. Continue?')) adminAction('refund-transfer', { order_id: id }, 'Refund recorded.');
+    if (confirm(refundPrompt(id))) adminAction('refund-transfer', { order_id: id }, 'Refund recorded.');
     return;
   }
   if (action === 'activate-bundle') {
@@ -579,7 +804,7 @@ function renderOrders() {
         <td><button class="order-link" type="button" data-report="order:${o.id}">${escapeHtml(o.order_number)}</button></td>
         <td>${escapeHtml(o.customer_name || 'Customer')}</td>
         <td><span class="badge ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
-        <td><span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span>
+        <td><span class="badge ${statusClass(o.payment_status)}">${statusLabel(o.payment_status)}</span>${isOverdue(o) ? ' <span class="badge badge-cancelled">Over 24 hours</span>' : ''}
           ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) ? `<div class="small muted">${o.payment_method === 'vendor_direct' ? 'Direct to vendor · ' : ''}${o.manual_payment_submitted_at ? `Transfer: ${escapeHtml(o.manual_payment_sender || 'submitted')}` : 'Transfer: not submitted'}</div>` : ''}</td>
         <td class="num">${formatNaira(o.total_kobo)}</td>
         <td>${formatDate(o.created_at)}</td>
@@ -604,11 +829,11 @@ function renderOrders() {
     window.open(data.signedUrl, '_blank', 'noopener');
   }));
   document.querySelectorAll('[data-refund-transfer]').forEach((b) => b.addEventListener('click', () => {
-    if (!confirm('Record a refund for this bank-transfer order? Only do this after sending the money back from the JOVAN account.')) return;
+    if (!confirm(refundPrompt(b.dataset.refundTransfer))) return;
     adminAction('refund-transfer', { order_id: b.dataset.refundTransfer }, 'Refund recorded.');
   }));
   document.querySelectorAll('[data-confirm-transfer]').forEach((b) => b.addEventListener('click', () => {
-    if (!confirm('Confirm the transfer is in the JOVAN account?')) return;
+    if (!confirm(confirmPrompt(b.dataset.confirmTransfer))) return;
     adminAction('confirm-transfer', { order_id: b.dataset.confirmTransfer }, 'Payment confirmed.');
   }));
   document.querySelectorAll('[data-reject-transfer]').forEach((b) => b.addEventListener('click', () => {
@@ -714,3 +939,6 @@ async function adminAction(action, body, successMessage) {
     toast(err.message, 'error');
   }
 }
+
+// Last, so everything above exists before the page starts.
+if (me) init();

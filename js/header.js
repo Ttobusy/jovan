@@ -87,9 +87,9 @@ export async function initHeader() {
       accountLink.classList.add('nav-account');
       accountLink.innerHTML = escapeHtml(first);
       accountLink.setAttribute('aria-label', `Go to your dashboard as ${first}`);
-      document.querySelector('[data-create-store]')?.setAttribute('hidden', '');
+      document.querySelectorAll('[data-create-store]').forEach((el) => el.setAttribute('hidden', ''));
     } else {
-      document.querySelector('[data-create-store]')?.removeAttribute('hidden');
+      document.querySelectorAll('[data-create-store]').forEach((el) => el.removeAttribute('hidden'));
     }
   }
 }

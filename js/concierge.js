@@ -55,7 +55,7 @@ const TOPICS = [
   {
     id: 'refund', title: 'Refunds and returns',
     keys: ['refund', 'return', 'money back', 'cancel order'],
-    answer: 'Contact the store first with your order number. If that does not solve it, send support the order number, what happened and photos. Refunds are recorded by JOVAN and sent back from the JOVAN account. See the <a href="refunds.html">refund policy</a>.',
+    answer: 'Contact the store first with your order number. If that does not solve it, send support the order number, what happened and photos. You paid the store directly, so the store sends the refund and JOVAN records it. See the <a href="refunds.html">refund policy</a>.',
     links: [['Refund policy', 'refunds.html'], ['Buyer protection', 'buyer-protection.html']]
   },
   {
@@ -163,13 +163,13 @@ const TOPICS = [
   {
     id: 'plans', title: 'Pro and Featured plans',
     keys: ['pro plan', 'featured', 'upgrade', 'subscription'],
-    answer: 'Pro and Featured are optional: Pro adds AI credits, advanced analytics and priority support; Featured highlights your store. They are currently assigned by JOVAN after payment - open <a href="pricing.html">Pricing</a> to see them and contact support to upgrade.',
+    answer: 'Pro and Featured are optional: Featured puts your products at the top of the marketplace and adds an offer bar, 10 AI drafts and a results report. Pro adds pinned products, sales reports, a follow-up list and downloads. Open <a href="bundle.html">Bundles</a> to choose one; JOVAN switches it on after your payment is matched.',
     links: [['Pricing', 'pricing.html']]
   },
   {
     id: 'ai-credits', title: 'AI credits',
     keys: ['ai credit', 'limit', 'usage', 'how many drafts'],
-    answer: 'AI Studio includes 5 drafts a month on the free plan and 20 on Pro. Your remaining credits are shown in the studio and in <a href="vendor-settings.html">Settings</a>. Credits reset each month.',
+    answer: 'AI Studio includes 5 drafts a month on the free plan, 10 on Featured and 20 on Pro. Your remaining credits are shown in the studio and in <a href="vendor-settings.html">Settings</a>. Credits reset each month.',
     links: [['AI Studio', 'ai-studio.html']]
   },
   {

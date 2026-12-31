@@ -34,14 +34,14 @@ export function toast(message, kind = '') {
 export function setBusy(button, busy, labelWhenBusy = 'Working…') {
   if (!button) return;
   if (busy) {
-    button.dataset.label = button.textContent;
+    if (!button.classList.contains('is-loading')) button.dataset.label = button.textContent;
     button.disabled = true;
     button.classList.add('is-loading');
     button.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${escapeHtml(labelWhenBusy)}</span>`;
   } else {
     button.disabled = false;
     button.classList.remove('is-loading');
-    button.innerHTML = button.dataset.label || 'Done';
+    button.textContent = button.dataset.label || 'Done';
   }
 }
 

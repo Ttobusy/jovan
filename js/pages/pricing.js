@@ -2,13 +2,9 @@ import { supabase } from '../supabase.js';
 import { $, escapeHtml } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
 import { commissionKobo } from '../commission.js';
+import { PLANS } from '../plans.js';
 
-const FALLBACK = {
-  plans: {
-    pro: { price_kobo: 1250000, includes: ['AI Studio', 'Advanced analytics', 'Priority support', '20 AI credits / month'] },
-    featured: { price_kobo: 500000, includes: ['Featured badge', 'Home page placement', 'Marketplace boost'] }
-  }
-};
+const FALLBACK = { plans: PLANS };
 
 let categories = [];
 let pricing = FALLBACK;

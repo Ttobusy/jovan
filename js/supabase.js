@@ -1,5 +1,5 @@
 // Supabase browser client. Only the publishable anon key belongs here.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from './vendor/supabase.js';
 
 const env = window.JOVAN_ENV || {};
 export const envReady = Boolean(

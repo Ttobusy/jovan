@@ -8,6 +8,15 @@ if (me) {
   $('#sp-email').value = me.user.email || '';
 }
 
+// Arriving from an order: carry the order number and proof code over.
+const from = new URLSearchParams(location.search);
+if (from.get('subject')) {
+  $('#sp-subject').value = from.get('subject').slice(0, 140);
+  $('#sp-message').value = (from.get('message') || '').slice(0, 1000);
+  $('#support-form').scrollIntoView({ block: 'start' });
+  $('#sp-message').focus({ preventScroll: true });
+}
+
 $('#support-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const status = $('#sp-status');

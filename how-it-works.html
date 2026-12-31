@@ -4,46 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How JOVAN works</title>
-  <meta name="description" content="How buying and selling works on JOVAN: storefronts, Paystack checkout, verified payments and commission.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <meta name="description" content="How buying and selling works on JOVAN: storefronts, bank transfer checkout, confirmed payments and commission.">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
+  <link rel="stylesheet" href="css/film.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/how-it-works.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JOVAN">
   <meta property="og:title" content="How JOVAN works">
-  <meta property="og:description" content="How buying and selling works on JOVAN: storefronts, Paystack checkout, verified payments and commission.">
+  <meta property="og:description" content="How buying and selling works on JOVAN: storefronts, bank transfer checkout, confirmed payments and commission.">
   <meta property="og:url" content="https://jovanon.vercel.app/how-it-works.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="How JOVAN works">
-  <meta name="twitter:description" content="How buying and selling works on JOVAN: storefronts, Paystack checkout, verified payments and commission.">
+  <meta name="twitter:description" content="How buying and selling works on JOVAN: storefronts, bank transfer checkout, confirmed payments and commission.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main">
-    <section class="hero story-hero">
-      <div class="container story-split" style="align-items:end">
+    <section class="film-hero">
+      <img src="assets/film/counter.webp?v=3" alt="" width="1600" height="800" fetchpriority="high">
+      <div class="container">
         <div>
           <span class="eyebrow" data-reveal>06 / Two lanes</span>
-          <h1 data-reveal data-reveal-delay="1">A storefront, a checkout, and a record of <em>what really happened.</em></h1>
-          <p class="lead" data-reveal data-reveal-delay="2">JOVAN connects independent Nigerian stores with customers. Payment runs through Paystack; JOVAN verifies it before anyone is told an order is paid.</p>
+          <h1 class="long" data-reveal data-reveal-delay="1">A storefront, a checkout, and a record of <em>what really happened.</em></h1>
+          <p class="lead" data-reveal data-reveal-delay="2">JOVAN connects independent Nigerian stores with customers. Customers pay the store by bank transfer, and an order is marked paid only after the money is confirmed.</p>
         </div>
-        <svg class="draw-on-view story-figure" viewBox="0 0 460 220" style="max-width:520px;justify-self:end" aria-hidden="true" focusable="false">
-          <path class="draw-path" pathLength="1" d="M30 170 C90 170 110 90 170 90 C230 90 250 150 320 150 C360 150 390 130 420 130" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
-          <path class="draw-path" pathLength="1" d="M30 70 C90 70 120 150 180 150 C240 150 260 90 330 90 C370 90 395 110 420 110" fill="none" stroke="var(--terracotta)" stroke-width="2" stroke-linecap="round" style="transition-delay:200ms"/>
-          <circle cx="30" cy="170" r="4" fill="var(--gold)"/><circle cx="30" cy="70" r="4" fill="var(--terracotta)"/>
-          <g class="draw-fill" font-family="DM Sans, sans-serif" font-size="10" fill="var(--ink-muted)">
-            <text x="24" y="58">Maker</text><text x="24" y="188">Buyer</text>
-            <text x="392" y="100">Door</text>
-          </g>
-          <g class="draw-fill" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round">
-            <path d="M410 130 v-30 h20 v30"/><circle cx="424" cy="116" r="2" fill="var(--gold)" stroke="none"/>
-          </g>
-        </svg>
       </div>
     </section>
 
@@ -54,7 +66,7 @@
           <h2>Shop small, pay safely.</h2>
           <ol class="steps-list" style="padding:0">
             <li><div><strong>Find a store or product</strong><p class="muted small">Browse the marketplace or open a store link a vendor shared with you.</p></div></li>
-            <li><div><strong>Add to cart and check out</strong><p class="muted small">Sign in, give your delivery details, and pay with card, bank transfer or USSD on Paystack.</p></div></li>
+            <li><div><strong>Add to cart and check out</strong><p class="muted small">Sign in, give your delivery details, then transfer to the account shown and upload your reference.</p></div></li>
             <li><div><strong>Keep your order number</strong><p class="muted small">Your order page shows payment and fulfilment status. Contact the store for delivery, or JOVAN support for a payment problem.</p></div></li>
           </ol>
           <a class="btn" href="marketplace.html">Browse the marketplace</a>
@@ -64,7 +76,7 @@
           <h2>Open a store, keep your audience.</h2>
           <ol class="steps-list" style="padding:0">
             <li><div><strong>Create your account and store</strong><p class="muted small">Free. Choose a name, link and category - you can edit everything later.</p></div></li>
-            <li><div><strong>Add products and connect your bank</strong><p class="muted small">Upload photos, set Naira prices and stock, and connect a payout account through Paystack.</p></div></li>
+            <li><div><strong>Add products and connect your bank</strong><p class="muted small">Upload photos, set Naira prices and stock, and add the bank account customers will pay into.</p></div></li>
             <li><div><strong>Share your link and fulfil orders</strong><p class="muted small">Use AI Studio for a storefront direction. Your workspace shows paid orders and what to deliver.</p></div></li>
           </ol>
           <a class="btn" href="auth.html?mode=signup&role=vendor">Open your store</a>
@@ -76,9 +88,9 @@
       <span class="eyebrow">Payment, plainly</span>
       <h2>Where the money goes.</h2>
       <div class="grid grid-3">
-        <div class="card"><h3>1 - Buyer pays</h3><p class="small muted">Paystack hosts checkout. JOVAN never sees or stores card details. The order total is locked when the order is created.</p></div>
-        <div class="card"><h3>2 - Payment is verified</h3><p class="small muted">JOVAN confirms the payment with Paystack - by webhook and server-side verification - before the order is marked paid. A screenshot is never accepted as proof.</p></div>
-        <div class="card"><h3>3 - The sale is split</h3><p class="small muted">In split mode, the vendor's share goes to their Paystack subaccount and JOVAN's category commission to the platform. JOVAN records a settlement after delivery.</p></div>
+        <div class="card"><h3>1 - Buyer pays</h3><p class="small muted">The order total is locked when the order is created. The buyer then transfers it to the store.</p></div>
+        <div class="card"><h3>2 - Payment is confirmed</h3><p class="small muted">The store or an admin checks the account and confirms the money arrived before the order is marked paid. A screenshot alone never does it.</p></div>
+        <div class="card"><h3>3 - Commission is paid</h3><p class="small muted">The store keeps the sale and pays JOVAN's category commission from its workspace.</p></div>
       </div>
       <div class="alert" style="margin-top:16px">JOVAN does not hold customer money as escrow. A Paystack balance held by JOVAN would not be a trust account. See the <a href="buyer-protection.html">buyer protection page</a> for what is and is not covered.</div>
       <p class="small muted" style="margin-top:12px">Vendors pay JOVAN's commission from their own workspace (Payouts commission due). The commission account is shown there, never at customer checkout.</p>

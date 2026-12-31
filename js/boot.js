@@ -5,10 +5,12 @@ import { initCopy } from './copy.js';
 import { initConciergeWidget } from './concierge.js';
 import { initDashboardShell } from './dashboard-shell.js';
 import { initMotion } from './motion.js';
+import { initStills } from './film.js';
 
 initTheme();
 initLayout();
 initMotion();
+initStills();
 initCopy();
 initConciergeWidget();
 await initDashboardShell().catch((err) => console.warn('Dashboard shell:', err));

@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin console - JOVAN</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
@@ -20,18 +21,58 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Admin console - JOVAN">
   <meta name="twitter:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/admin.js">
+  <link rel="modulepreload" href="js/money.js">
+  <link rel="modulepreload" href="js/dash.js">
+  <link rel="modulepreload" href="js/proof-code.js">
+  <!-- /modules -->
 </head>
 <body data-shell="workspace" data-role="admin">
   <div id="app-header"></div>
   <div class="app-shell">
     <main class="app-main" id="main">
       <div class="page-head">
-        <div><span class="eyebrow">JOVAN operations</span><h1>Admin console</h1></div>
-        <button class="btn btn-secondary btn-sm" id="refresh" type="button">Refresh</button>
+        <div><span class="eyebrow">JOVAN operations</span><h1 id="admin-title">Admin console</h1></div>
+        <div class="cluster"><span data-range></span><button class="btn btn-secondary btn-sm" id="refresh" type="button">Refresh</button></div>
       </div>
 
+      <form class="card code-desk" id="code-form">
+        <label for="code-input"><strong>Check a payment</strong> <span class="small muted">Proof code, order number, or bank reference. You can paste the whole narration.</span></label>
+        <div class="inline-field"><input id="code-input" autocomplete="off" placeholder="JP-, JB- or JC-" aria-describedby="code-result"><button class="btn" type="submit" id="code-submit">Check</button></div>
+        <div class="code-result" id="code-result" role="status"></div>
+      </form>
+
       <section data-admin-section="overview">
-        <div class="stat-grid" id="admin-stats"></div>
+        <div class="kpi-grid" id="admin-kpis"></div>
+        <div class="biz">
+          <section class="card span-8" id="admin-chart"></section>
+          <div class="span-4 biz-side"><section class="card" id="admin-queue"></section><section class="card" id="admin-activity"></section></div>
+          <section class="card span-4" id="admin-stores"></section>
+          <section class="card span-4" id="admin-traffic"></section>
+          <section class="card span-4" id="admin-money"></section>
+          <section class="card span-12" id="admin-orders"></section>
+        </div>
+        <div class="stat-grid" id="admin-stats" style="margin-top:16px"></div>
         <div class="card"><h3 class="mt-0">Platform notes</h3>
           <p class="small muted mb-0">Commission is charged per order line at the category rate (or a vendor override). Paystack split payments settle vendor shares at checkout. Settlement records are created after delivery + the release window.</p>
         </div>
@@ -65,11 +106,6 @@
       <section data-admin-section="bundles" hidden>
         <h2>Bundles</h2>
         <p class="small muted">Bundle requests from accounts. Match the payer's code to the record, then activate only after you have received the payment - activation switches on the benefits and sets the expiry date.</p>
-        <form class="searchbar" id="bundle-code-form" style="max-width:440px;margin-bottom:12px">
-          <input id="bundle-code-input" placeholder="Check a payment code (JB-...)" aria-label="Bundle payment code" autocomplete="off">
-          <button class="btn btn-sm" type="submit">Check code</button>
-        </form>
-
         <div class="card" style="margin-bottom:16px">
           <h3 class="mt-0">Grant a bundle</h3>
           <p class="small muted">Give a customer bundle access directly - no payment request needed.</p>
@@ -110,7 +146,7 @@
         <h2>Discount codes</h2>
         <form class="card" id="admin-discount-form" style="margin-bottom:16px">
           <div class="grid grid-4">
-            <div class="field"><label for="ad-code">Code</label><input id="ad-code" required pattern="[A-Za-z0-9_-]{3,20}" placeholder="JOVAN10" style="text-transform:uppercase"></div>
+            <div class="field"><label for="ad-code">Code</label><input id="ad-code" required pattern="[A-Za-z0-9_\-]{3,20}" placeholder="JOVAN10" style="text-transform:uppercase"></div>
             <div class="field"><label for="ad-kind">Type</label><select id="ad-kind"><option value="percent">Percent</option><option value="fixed">Fixed (N)</option></select></div>
             <div class="field"><label for="ad-value">Value</label><input id="ad-value" required inputmode="decimal" placeholder="10"></div>
             <div class="field"><label for="ad-max">Max uses</label><input id="ad-max" type="number" min="1" placeholder="100"></div>

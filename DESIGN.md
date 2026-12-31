@@ -306,3 +306,47 @@ placeholder (initial in Fraunces on the surface tint), never a grey box.
   claims escrow or delayed release.
 - The custom cursor ring is decorative (the real pointer stays), appears only
   on fine-pointer devices, and is off for reduced motion and touch.
+
+## The film (31 Dec 2026)
+
+This section replaces the "opening shot" and the line-art story for the home page and public page heroes.
+
+**Story.** The brass ring from the JOVAN mark floats among unanswered chat messages. A shopfront is built around it and
+the ring becomes the window. The camera goes through the window, stock lands on the shelves, an order slip prints and is
+stamped PAID. The camera lifts and the shops stand in a ring: the market circle again.
+
+**How it is made.** A 3D scene written in code (`tools/film/scene.js`, `props.js`), rendered offline to WebP frames in
+`assets/film/desktop` (1280 x 800) and `assets/film/mobile` (600 x 1100). `js/film.js` shows the frame that matches the
+scroll position. The site ships no 3D library. To change the film: edit the scene, run the dev server, then
+`node tools/film/render.mjs desktop`, `mobile` and `stills`, then `node tools/film/manifest.mjs`.
+
+**Rules**
+- Native scroll only. The stage is `position: sticky`; nothing captures the wheel.
+- Reduced motion, lite mode and no-JavaScript visitors get the same words over still pictures.
+- The film follows every palette, custom ones included. The sky in each frame is transparent, so the page colour shows through; coral parts
+  are marked with alpha 247 to 255 and `js/film-paint.js` repaints them in `--terracotta`. Without WebGL they stay coral.
+- The still version (reduced motion, lite mode, slow 2G) is repainted the same way by `initStills` in `js/film.js`.
+- The key phrase of each headline is Fraunces italic in coral. The real italic is loaded, not a slanted roman.
+- The striped awning is the one repeated ornament. Use it once per page at most.
+- Stock in the film is illustration. It never stands in for a vendor's product photo.
+- The slip repeats the example order (JV261219-A1B2C3). It is not a real sale.
+
+## Logo (31 Dec 2026)
+
+Original geometric lettering: bowl J, circle O, open V and A chevrons, arch N, one small sun as the A's bar. It lives in `js/logo.js`;
+files are `assets/favicon.svg`, `logo-mark.svg` and the icon PNGs. The sun takes the palette accent. Do not retype the name in a font.
+
+## Speed rules
+
+Fonts and the Supabase client are served from this site (`assets/fonts`, `js/vendor/supabase.js`). After changing any import, run
+`node tools/preload.mjs`. Rendering the film needs `sharp` installed. If a film picture changes, raise the `?v=` number.
+
+## Business dashboards (31 Dec 2026)
+
+`js/dash.js` holds the parts both dashboards share: number cards (`kpi`), the line chart, ranked bars and the waiting list (`todo`).
+Vendor home is `js/pages/vendor-dashboard.js`, admin overview is in `js/pages/admin.js`. Rules:
+
+- One accent colour per chart. The period before is a grey dashed line. Never two scales on one chart.
+- Every figure comes from the database. Money counts paid orders only. Days are Lagos days.
+- If something cannot be counted, show a dash and say so. Never show zero for "unknown".
+- Visitors are counted, never named.

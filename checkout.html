@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout - JOVAN</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
@@ -20,6 +21,29 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Checkout - JOVAN">
   <meta name="twitter:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/checkout.js">
+  <link rel="modulepreload" href="js/money.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
@@ -49,15 +73,14 @@
           </div>
           <div class="field"><label for="co-landmark">Landmark <span class="muted">optional</span></label><input id="co-landmark" maxlength="120"></div>
           <div class="field"><label for="co-notes">Note for the seller <span class="muted">optional</span></label><textarea id="co-notes" maxlength="500" style="min-height:80px"></textarea></div>
-          <div class="field"><label for="co-discount">Discount code <span class="muted">optional</span></label><input id="co-discount" maxlength="40" placeholder="Checked when you place the order"></div>
-          <fieldset style="margin-bottom:16px">
-            <legend>Payment method</legend>
-            <label class="check" id="vendor-direct-option" hidden style="margin:10px 0"><input type="radio" name="pay-method" value="vendor_direct"> Pay the store directly (bank transfer)</label>
-            <p class="small muted" id="no-method-note" hidden style="margin:0">This store has not set up a payment method yet.</p>
-          </fieldset>
-          <div id="pay-details" style="margin-bottom:16px"></div>
+          <label class="check" style="margin-bottom:16px"><input type="checkbox" id="co-remember"> Remember these details on this device</label>
+          <div class="field"><label for="co-discount">Discount code <span class="muted">optional</span></label>
+            <div class="inline-field"><input id="co-discount" maxlength="40" autocomplete="off" autocapitalize="characters" aria-describedby="co-discount-note"><button class="btn btn-secondary" type="button" id="co-discount-apply">Apply</button></div>
+            <span class="hint" id="co-discount-note" role="status"></span></div>
+          <h2 class="co-h">Payment</h2>
+          <div id="pay-method"><div class="skeleton" style="height:120px"></div></div>
           <div id="checkout-alert" class="alert alert-warn" hidden role="alert"></div>
-          <button class="btn btn-block" type="submit" id="place-order">Place order</button>
+          <button class="btn btn-block" type="submit" id="place-order" disabled>Place order</button>
           <p class="small muted center" style="margin-top:10px" id="place-order-note">You will see the account to transfer to, then confirm on the order page.</p>
         </form>
       </section>

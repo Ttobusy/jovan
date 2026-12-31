@@ -3,6 +3,7 @@ import { wrap, readJson, getAction, ok, fail, methodNotAllowed } from './_lib/ht
 import { adminClient, anonClient } from './_lib/supabase.js';
 import { requireUser } from './_lib/auth.js';
 import { rateLimit } from './_lib/rate.js';
+import { proofCode } from '../js/proof-code.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -56,6 +57,10 @@ async function requestBundle(req, res) {
     return fail(res, 409, existing[0].status === 'active' ? 'You already have an active bundle.' : 'Your bundle request is already waiting for JOVAN.', 'exists');
   }
 
+  // Every benefit belongs to a store, so do not take money from an account without one.
+  const { data: shop } = await db.from('vendors').select('id').eq('owner_id', me.user.id).limit(1);
+  if (!shop?.length) return fail(res, 409, 'Open your store first. Every bundle benefit works on a store.', 'store');
+
   const { data: setting } = await db.from('platform_settings').select('value').eq('key', 'pricing').maybeSingle();
   const planData = setting?.value?.plans?.[plan];
   const amount = Number(planData?.price_kobo || 0);
@@ -68,7 +73,7 @@ async function requestBundle(req, res) {
     current_period_end: new Date().toISOString()
   }).select('id, plan, amount_kobo').single();
   if (error) return fail(res, 400, error.message, 'bundle');
-  return ok(res, { subscription: sub });
+  return ok(res, { subscription: sub, payment_code: proofCode('bundle', sub.id) });
 }
 
 async function submitBundlePayment(req, res) {
@@ -85,17 +90,17 @@ async function submitBundlePayment(req, res) {
 
   const db = adminClient();
   const { data: sub } = await db.from('subscriptions')
-    .select('id, account_id, status, plan').eq('id', body.subscription_id).eq('account_id', me.user.id).maybeSingle();
+    .select('id, account_id, status, plan, payment_code').eq('id', body.subscription_id).eq('account_id', me.user.id).maybeSingle();
   if (!sub) return fail(res, 404, 'Bundle request not found', 'bundle');
   if (sub.status !== 'pending') return fail(res, 409, 'This bundle is not waiting for payment', 'status');
 
   const proofPath = String(body.proof_path || '').trim().slice(0, 500);
-  if (proofPath.length < 3) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
+  if (!proofPath.startsWith(`${me.user.id}/`)) return fail(res, 400, 'Upload the transfer screenshot', 'proof');
   const amountSent = Number.isInteger(body.amount_kobo) && body.amount_kobo > 0 ? body.amount_kobo : null;
   if (!amountSent) return fail(res, 400, 'Enter the amount you sent', 'amount');
 
-  // The code is derived from the subscription id: unique, stable and easy to read.
-  const code = 'JB-' + sub.id.replace(/-/g, '').slice(0, 8).toUpperCase();
+  // Worked out from the request's own ID; a code already given out is kept.
+  const code = sub.payment_code || proofCode('bundle', sub.id);
 
   const { error } = await db.from('subscriptions').update({
     submitted_at: new Date().toISOString(),

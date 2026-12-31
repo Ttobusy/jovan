@@ -4,108 +4,186 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JOVAN - Make your work easy to buy</title>
-  <meta name="description" content="A Nigerian marketplace and storefront builder for independent businesses. Open a store free, sell in Naira, get paid through verified Paystack checkout.">
+  <meta name="description" content="A Nigerian marketplace and storefront builder for independent businesses. Open a store free, sell in Naira, get paid through confirmed Naira payments.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="JOVAN - Make your work easy to buy">
   <meta property="og:description" content="Storefronts and a marketplace for independent Nigerian businesses. No monthly vendor fee - commission only when you sell.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
+  <link rel="stylesheet" href="css/film.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
+  <script src="js/film-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="JOVAN - Make your work easy to buy">
-  <meta name="twitter:description" content="A Nigerian marketplace and storefront builder for independent businesses. Open a store free, sell in Naira, get paid through verified Paystack checkout.">
+  <meta name="twitter:description" content="A Nigerian marketplace and storefront builder for independent businesses. Open a store free, sell in Naira, get paid through confirmed Naira payments.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/index.js">
+  <link rel="modulepreload" href="js/components.js">
+  <link rel="modulepreload" href="js/plans.js">
+  <link rel="modulepreload" href="js/money.js">
+  <link rel="modulepreload" href="js/saved.js">
+  <link rel="modulepreload" href="js/tour.js">
+  <link rel="modulepreload" href="js/bundle.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public" class="page-home">
   <a class="skip-link" href="#main">Skip to content</a>
   <div id="app-header"></div>
   <main id="main">
-    <div id="home-bundle" class="container"></div>
-    <div id="home-resume" class="container" hidden></div>
-    <section class="hero hero-landing" aria-labelledby="home-title">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <span class="eyebrow" data-reveal>01 / A storefront for independent business - Nigeria</span>
-          <h1 class="display" id="home-title" data-reveal data-reveal-delay="1">Make your work<br><em>easy to buy.</em></h1>
-          <p class="lead" data-reveal data-reveal-delay="2">Build a storefront, list your products with Naira prices, and share one link. Paystack checkout, verified payments, and a workspace that keeps the whole order in one place.</p>
-          <div class="hero-actions" data-reveal data-reveal-delay="3">
-            <a class="btn" href="auth.html?mode=signup&role=vendor">I want to sell</a>
-            <a class="btn btn-secondary" href="marketplace.html">I want to shop</a>
-          </div>
-          <div class="hero-meta" data-reveal data-reveal-delay="4">
-            <span>No monthly vendor fee</span>
-            <span>Naira-first checkout</span>
-            <span id="proof-stores" hidden></span>
-            <span id="proof-products" hidden></span>
-            <button class="btn btn-sm btn-ghost" type="button" data-site-tour>Take the site tour</button>
+    <section class="film" id="story" data-film aria-label="The JOVAN story">
+      <div class="film-stage">
+        <div class="film-picture" aria-hidden="true">
+          <picture class="film-poster">
+            <source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f000.webp?v=3">
+            <img src="assets/film/desktop/f000.webp?v=3" alt="" width="1280" height="800" fetchpriority="high">
+          </picture>
+          <canvas width="1280" height="800"></canvas>
+        </div>
+        <div class="film-shade" aria-hidden="true"></div>
+
+        <div class="film-scene film-open hero-landing" data-from="0" data-to="0.095">
+          <div class="film-copy">
+            <span class="eyebrow">01 / A storefront for independent business - Nigeria</span>
+            <h1 class="display" id="home-title"><span class="line"><span>Make your work</span></span> <span class="line"><em>easy to buy.</em></span></h1>
+            <p class="lead">Build a storefront, list your products with Naira prices, and share one link. Customers pay by bank transfer, you confirm the money arrived, and one workspace keeps the whole order in one place.</p>
+            <div class="hero-actions">
+              <a class="btn" href="auth.html?mode=signup&role=vendor">I want to sell</a>
+              <a class="btn btn-secondary" href="marketplace.html">I want to shop</a>
+            </div>
+            <div class="hero-meta">
+              <span>No monthly vendor fee</span>
+              <span>Naira-first checkout</span>
+              <span id="proof-stores" hidden></span>
+              <span id="proof-products" hidden></span>
+              <button class="btn btn-sm btn-ghost" type="button" data-site-tour>Take the site tour</button>
+            </div>
           </div>
         </div>
-        <div class="hero-chats" aria-hidden="true">
-          <svg class="hero-loop" viewBox="0 0 420 340" preserveAspectRatio="none" focusable="false">
-            <path class="loop-line" pathLength="1" d="M30 60 C140 10 210 120 300 90 C370 66 350 190 260 210 C180 228 150 150 220 140 C290 130 330 240 250 290 C190 328 90 300 70 260" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="30" cy="60" r="3.5" fill="var(--gold)"/>
-            <circle cx="70" cy="260" r="3.5" fill="var(--gold)"/>
-          </svg>
-          <div class="chat-bubble b1">How much is this?</div>
-          <div class="chat-bubble b2">Is it still available?</div>
-          <div class="chat-bubble b3">Resend the details.</div>
-          <div class="chat-bubble receipt">
-            <span class="chat-stamp">UNVERIFIED</span>
-            <div class="r-line"></div>
-            <div class="r-line short"></div>
-            <div class="r-line"></div>
-            I have sent it, check your account.
+
+        <div class="film-scene" data-from="0.115" data-to="0.228">
+          <picture><source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f005.webp?v=3"><img class="film-still" src="assets/film/messages.webp?v=3" alt="" loading="lazy" width="1600" height="800"></picture>
+          <div class="film-copy">
+            <span class="eyebrow">Why JOVAN</span>
+            <h2>DMs are for talking. <em>This is for selling.</em></h2>
+            <p>Orders that live in chat get lost: which size, which price, who paid. JOVAN gives every product a page, every order a number, and every payment a verified record - while you keep using your socials to reach people.</p>
+            <a class="btn btn-secondary" href="how-it-works.html">See how it works</a>
           </div>
         </div>
+
+        <div class="film-scene" data-from="0.242" data-to="0.325">
+          <picture><source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f024.webp?v=3"><img class="film-still" src="assets/film/draft.webp?v=3" alt="" loading="lazy" width="1600" height="800"></picture>
+          <div class="film-copy">
+            <span class="eyebrow">The JOVAN story</span>
+            <h2>From a ring to <em>a paid order.</em></h2>
+            <p>Every market starts as a ring of people around something worth buying. Keep scrolling and watch yours open.</p>
+          </div>
+        </div>
+
+        <div class="film-scene" data-from="0.342" data-to="0.462">
+          <picture><source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f038.webp?v=3"><img class="film-still" src="assets/film/shop.webp?v=3" alt="" loading="lazy" width="1600" height="1000"></picture>
+          <div class="film-copy">
+            <span class="eyebrow">From nothing to open</span>
+            <p class="film-over">Three steps to your first listing.</p>
+            <h2><span class="film-num">01</span> Open your store</h2>
+            <p>Pick a name, a link and a category. The shutters go up free, and no card is asked for.</p>
+            <p class="film-aside">Ten minutes if you already have your product photos and prices.</p>
+          </div>
+        </div>
+
+        <div class="film-scene" data-from="0.535" data-to="0.648">
+          <picture><source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f060.webp?v=3"><img class="film-still" src="assets/film/tote.webp?v=3" alt="" loading="lazy" width="1600" height="800"></picture>
+          <div class="film-copy">
+            <span class="eyebrow">From nothing to open</span>
+            <h2><span class="film-num">02</span> Add your products</h2>
+            <p>Put each piece on the shelf with its photo, its price in Naira and how many you have left.</p>
+          </div>
+        </div>
+
+        <div class="film-scene" data-from="0.68" data-to="0.838">
+          <picture><source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f085.webp?v=3"><img class="film-still" src="assets/film/counter.webp?v=3" alt="" loading="lazy" width="1600" height="800"></picture>
+          <div class="film-copy">
+            <span class="eyebrow">From nothing to open</span>
+            <h2><span class="film-num">03</span> Share and fulfil</h2>
+            <p>Drop one link in your bio, your status, your group chat. When someone buys, the slip is waiting for you.</p>
+            <p class="film-aside film-late" data-at="0.782">The store checks its account before the order is marked paid. A screenshot alone never does it.</p>
+          </div>
+        </div>
+
+        <div class="film-scene film-end" data-from="0.925" data-to="1">
+          <picture><source media="(max-aspect-ratio: 85/100)" srcset="assets/film/mobile/f105.webp?v=3"><img class="film-still" src="assets/film/market.webp?v=3" alt="" loading="lazy" width="1600" height="800"></picture>
+          <div class="film-copy">
+            <span class="eyebrow">Marketplace</span>
+            <h2>A place <em>to be found.</em></h2>
+            <p>Your shop stands in the market with everyone else's, so people who have never met you can walk in.</p>
+            <a class="btn" href="marketplace.html">Browse the marketplace</a>
+          </div>
+        </div>
+
+        <ol class="film-rail" aria-label="From a ring to a paid order">
+          <li data-rail="0"><strong>The mark</strong><span>One ring - the market circle - with the J inside it.</span></li>
+          <li data-rail="0.25"><strong>The shop</strong><span>An awning, a counter, and products landing on the shelves.</span></li>
+          <li data-rail="0.66"><strong>The order</strong><span>An order number, a filled slip, and the PAID stamp.</span></li>
+        </ol>
       </div>
     </section>
-
-    <svg class="loop-divider" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path class="loop-path" pathLength="1" d="M0 22 C240 4 420 40 600 22 C780 4 960 40 1200 22" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
-      <circle class="loop-dot" cx="600" cy="22" r="4" fill="var(--gold)"/>
-    </svg>
 
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
-        <span><b></b> Storefronts <b>-</b> Paystack checkout <b>-</b> AI Studio <b>-</b> Commission on sales <b>-</b> Made for Nigeria <b>-</b></span>
-        <span><b></b> Storefronts <b>-</b> Paystack checkout <b>-</b> AI Studio <b>-</b> Commission on sales <b>-</b> Made for Nigeria <b>-</b></span>
+        <span><b></b> Storefronts <b>·</b> Bank transfer checkout <b>·</b> AI Studio <b>·</b> Commission on sales <b>·</b> Made for Nigeria <b>·</b></span>
+        <span><b></b> Storefronts <b>·</b> Bank transfer checkout <b>·</b> AI Studio <b>·</b> Commission on sales <b>·</b> Made for Nigeria <b>·</b></span>
       </div>
     </div>
 
-    <section class="section container" data-reveal>
-      <div class="grid grid-4">
-        <div><strong>Free to open</strong><p class="small muted mb-0">A storefront and listings with no monthly fee.</p></div>
-        <div><strong>Verified Naira payments</strong><p class="small muted mb-0">Paystack confirms each payment; no screenshots.</p></div>
-        <div><strong>No buyer surcharge</strong><p class="small muted mb-0">The listed price is the price. Commission comes from the vendor.</p></div>
-        <div><strong>Yours to edit</strong><p class="small muted mb-0">Change your store, products and design whenever you like.</p></div>
-      </div>
+    <div id="home-bundle" class="container"></div>
+    <div id="home-resume" class="container" hidden></div>
+
+    <section class="section container promises" aria-label="What you can count on">
+      <div data-scrub=".5"><strong>Free to open</strong><p>A storefront and listings with no monthly fee.</p></div>
+      <div data-scrub=".5"><strong>Verified Naira payments</strong><p>An order is marked paid only after the money is confirmed.</p></div>
+      <div data-scrub=".5"><strong>No buyer surcharge</strong><p>The listed price is the price. Commission comes from the vendor.</p></div>
+      <div data-scrub=".5"><strong>Yours to edit</strong><p>Change your store, products and design whenever you like.</p></div>
     </section>
 
-    <section class="container" style="padding-block:0 8px" data-reveal>
-      <aside class="theme-quote" aria-label="Shop in style">
-        <p class="theme-quote-line">Shop in style.</p>
-        <p>You can go to your <a href="settings.html">settings</a> and use different themes - or create your own.</p>
-        <a class="btn btn-sm" href="settings.html#appearance" style="margin-top:8px;justify-self:start">Customise your colours</a>
-      </aside>
-    </section>
-
-    <section class="section container" data-reveal aria-labelledby="teaser-title">
-      <div class="between">
+    <section class="section container bench" aria-labelledby="teaser-title">
+      <div class="bench-head" data-reveal>
         <div>
           <span class="eyebrow">A peek inside</span>
-          <h2 id="teaser-title" style="margin-bottom:4px">One workspace for the whole shop.</h2>
-          <p class="lead" style="margin:0">Orders, products, payments and your storefront - with the numbers that matter.</p>
+          <h2 id="teaser-title">One workspace for <em>the whole shop.</em></h2>
         </div>
-        <div class="cluster">
-          <a class="btn" href="auth.html?mode=signup&role=vendor">Try the vendor dashboard</a>
-          <a class="btn btn-secondary" href="auth.html">Customer account</a>
+        <div>
+          <p class="lead">Orders, products, payments and your storefront - with the numbers that matter.</p>
+          <div class="cluster">
+            <a class="btn" href="auth.html?mode=signup&role=vendor">Try the vendor dashboard</a>
+            <a class="btn btn-secondary" href="auth.html">Customer account</a>
+          </div>
         </div>
       </div>
-
+      <div class="bench-stage" data-scrub=".18">
       <div class="dash-teaser" role="img" aria-label="Illustrative preview of the JOVAN vendor dashboard">
         <div class="teaser-top" aria-hidden="true">
           <span class="teaser-dot"></span><span class="teaser-dot"></span><span class="teaser-dot"></span>
@@ -130,279 +208,95 @@
           </div>
         </div>
       </div>
-      <p class="tiny muted" style="margin-top:8px">An illustrative preview - your real dashboard opens after you sign in.</p>
-    </section>
-
-    <section class="section container" data-reveal>
-      <div class="grid grid-2" style="align-items:start;gap:48px">
-        <div>
-          <span class="eyebrow">Why JOVAN</span>
-          <h2 style="font-size:clamp(1.8rem,3.4vw,2.6rem)">DMs are for talking. <em>This is for selling.</em></h2>
-          <p class="muted">Orders that live in chat get lost: which size, which price, who paid. JOVAN gives every product a page, every order a number, and every payment a verified record - while you keep using your socials to reach people.</p>
-          <a class="btn btn-secondary" href="how-it-works.html">See how it works</a>
-        </div>
-        <div class="card stack">
-          <div class="between"><strong>Order JV261219-A1B2C3</strong><span class="badge badge-paid">Paid</span></div>
-          <div class="order-line"><span>Ankara tote x 1</span><span class="money">N8,900</span></div>
-          <div class="order-line"><span>Delivery - Lagos</span><span class="money">N1,500</span></div>
-          <div class="order-line"><span>Total</span><strong class="money">N10,400</strong></div>
-          <p class="small muted mb-0">Payment verified with Paystack. The seller sees a paid order, not a screenshot.</p>
-        </div>
       </div>
+      <p class="tiny muted">An illustrative preview - your real dashboard opens after you sign in.</p>
     </section>
 
-    <section class="section" style="background:var(--surface);border-block:1px solid var(--line)">
-      <div class="container">
-        <div class="center" style="max-width:640px;margin-inline:auto" data-reveal>
-          <span class="eyebrow">From nothing to open</span>
-          <h2>Three steps to your first listing.</h2>
-          <p class="lead" style="margin-inline:auto">Ten minutes if you already have your product photos and prices.</p>
-        </div>
-        <div class="grid grid-3" style="margin-top:32px">
-          <article class="feature-card" data-reveal><span class="num">01</span><h3>Open your store</h3><p class="small muted">Create an account, choose your link and category. Free, no card.</p></article>
-          <article class="feature-card" data-reveal data-reveal-delay="1"><span class="num">02</span><h3>Add your products</h3><p class="small muted">Photos, descriptions, Naira prices and stock. Connect a payout account when ready.</p></article>
-          <article class="feature-card" data-reveal data-reveal-delay="2"><span class="num">03</span><h3>Share and fulfil</h3><p class="small muted">Put the link where your customers are. Paid orders appear in your workspace.</p></article>
-        </div>
+    <section class="section container stack-section">
+      <div class="between" data-reveal>
+        <div><span class="eyebrow">The toolkit</span><h2 class="mb-0">Built for the work, <em>not the demo.</em></h2></div>
+        <a class="btn btn-secondary btn-sm" href="how-it-works.html">All the details</a>
       </div>
-    </section>
-
-    <section class="section story-section" id="story" aria-labelledby="story-title">
-      <div class="container">
-        <div data-reveal>
-          <span class="eyebrow">The JOVAN story</span>
-          <h2 id="story-title">From a ring to a paid order.</h2>
-          <p class="lead">Scroll: the market ring becomes a shopfront, products land on its shelves, and an order slip is stamped paid.</p>
-        </div>
-        <div class="story-layout">
-          <div class="story-steps" id="story-steps">
-            <article class="story-step is-active" data-scene="1">
-              <span class="story-num">01</span>
-              <h3>The mark</h3>
-              <p class="small muted">One ring - the market circle - with the J inside it.</p>
-            </article>
-            <article class="story-step" data-scene="2">
-              <span class="story-num">02</span>
-              <h3>The shop</h3>
-              <p class="small muted">An awning, a counter, and products landing on the shelves.</p>
-            </article>
-            <article class="story-step" data-scene="3">
-              <span class="story-num">03</span>
-              <h3>The order</h3>
-              <p class="small muted">An order number, a filled slip, and the PAID stamp.</p>
-            </article>
+      <div class="stack-panels">
+        <article class="stack-panel">
+          <img src="assets/film/draft.webp?v=3" alt="" loading="lazy" width="1600" height="800">
+          <div>
+            <span class="eyebrow">AI Studio</span>
+            <h3>Start with your words.</h3>
+            <p>Describe your business, choose a mood, get an editable storefront draft. Publish it or start again - every version is kept.</p>
+            <a class="btn btn-secondary" href="ai-studio.html">Open AI Studio</a>
           </div>
-          <div class="story-visual" id="story-visual" data-active-scene="1" aria-hidden="true">
-            <svg viewBox="0 0 320 320" class="story-svg" role="presentation">
-              <g class="scene scene-1">
-                <circle class="mark-orbit" cx="160" cy="160" r="96" fill="none" stroke="var(--terracotta)" stroke-width="1.5" stroke-dasharray="2 6"/>
-                <circle class="mark-ticks" cx="160" cy="160" r="86" fill="none" stroke="var(--ink-muted)" stroke-width="4" stroke-dasharray="1 21.5"/>
-                <circle class="mark-ticks-long" cx="160" cy="160" r="86" fill="none" stroke="var(--terracotta)" stroke-width="8" stroke-dasharray="1 44.03"/>
-                <circle class="mark-ring" cx="160" cy="160" r="64" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
-                <path class="mark-j" d="M178 116v56c0 17-12 28-29 28-15 0-26-10-26-24" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"/>
-                <circle class="mark-seal" cx="196" cy="196" r="10" fill="var(--gold)"/>
-                <circle class="mark-seal-dot" cx="196" cy="196" r="3.5" fill="var(--paper)"/>
-              </g>
-              <g class="scene scene-2">
-                <defs>
-                  <radialGradient id="shop-glow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0" style="stop-color:var(--gold);stop-opacity:.26"/>
-                    <stop offset="1" style="stop-color:var(--gold);stop-opacity:0"/>
-                  </radialGradient>
-                  <linearGradient id="shop-warmth" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" style="stop-color:var(--gold);stop-opacity:.08"/>
-                    <stop offset="1" style="stop-color:var(--gold);stop-opacity:.26"/>
-                  </linearGradient>
-                  <pattern id="awning-stripes" width="32" height="8" patternUnits="userSpaceOnUse">
-                    <rect width="16" height="8" fill="var(--terracotta)" opacity=".16"/>
-                  </pattern>
-                </defs>
-
-                <ellipse class="shop-glow" cx="160" cy="188" rx="132" ry="96" fill="url(#shop-glow)"/>
-                <ellipse class="shop-shadow" cx="160" cy="260" rx="104" ry="7" fill="var(--ink)"/>
-
-                <rect class="shop-body rise" x="56" y="104" width="208" height="154" fill="var(--surface)"/>
-                <path class="shop-frame draw" d="M56 104v154h208V104" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="2"/>
-
-                <g class="shop-sign">
-                  <path d="M140 64v-12M180 64v-12" stroke="var(--ink-muted)" stroke-width="1.5"/>
-                  <path d="M136 52h48" stroke="var(--ink-muted)" stroke-width="1.5" stroke-linecap="round"/>
-                  <rect x="118" y="64" width="84" height="32" rx="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
-                  <text x="160" y="85" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="600" font-size="10" letter-spacing="2.5" fill="var(--ink)">JOVAN</text>
-                  <circle cx="128" cy="80" r="1.5" fill="var(--gold)"/>
-                  <circle cx="192" cy="80" r="1.5" fill="var(--gold)"/>
-                </g>
-
-                <path class="awning-rail draw" d="M44 104H276" pathLength="1" stroke="var(--terracotta)" stroke-width="4" stroke-linecap="round"/>
-                <path class="awning-edge draw" d="M44 104H276L256 130a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0a16 16 0 0 1-32 0L44 104Z" pathLength="1" fill="url(#awning-stripes)" stroke="var(--terracotta)" stroke-width="2.5" stroke-linejoin="round"/>
-                <circle class="awning-finial" cx="44" cy="104" r="3.5" fill="var(--gold)"/>
-                <circle class="awning-finial" cx="276" cy="104" r="3.5" fill="var(--gold)"/>
-
-                <g class="shop-window rise">
-                  <rect x="68" y="156" width="104" height="72" fill="var(--surface-2)"/>
-                  <rect x="70" y="158" width="100" height="68" fill="url(#shop-warmth)"/>
-                  <path d="M164 160l-10 16" stroke="var(--surface)" stroke-width="1" opacity=".4"/>
-                  <path class="shop-window-frame draw" d="M70 158v68h100V158" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
-                  <path class="shop-shelf draw" d="M70 210h100" pathLength="1" stroke="var(--ink-muted)" stroke-width="1.2"/>
-                  <g class="shop-item" style="--i:0">
-                    <rect x="78" y="184" width="14" height="26" rx="3" fill="var(--terracotta)"/>
-                    <rect x="82" y="174" width="6" height="10" rx="1.5" fill="var(--terracotta)"/>
-                    <rect x="81" y="169" width="8" height="5" rx="1.5" fill="var(--gold)"/>
-                  </g>
-                  <g class="shop-item" style="--i:1">
-                    <rect x="98" y="192" width="16" height="18" rx="2" fill="var(--gold)"/>
-                    <rect x="97" y="187" width="18" height="5" rx="2" fill="var(--ochre)"/>
-                  </g>
-                  <g class="shop-item" style="--i:2">
-                    <path d="M118 210h12l-2-10h-8Z" fill="var(--terracotta)"/>
-                    <path d="M124 200c-2-8-8-10-8-10c-4 6 1 10 8 10Z" fill="var(--forest)"/>
-                    <path d="M124 200c2-9 8-11 8-11c4 6-1 11-8 11Z" fill="var(--forest)"/>
-                  </g>
-                  <g class="shop-item" style="--i:3">
-                    <rect x="136" y="202" width="18" height="8" rx="1" fill="var(--info)"/>
-                    <rect x="138" y="196" width="14" height="6" rx="1" fill="var(--ochre)"/>
-                  </g>
-                  <g class="shop-item" style="--i:4">
-                    <rect x="158" y="198" width="12" height="12" rx="1.5" fill="var(--forest)"/>
-                    <path d="M164 198v12" stroke="var(--surface)" stroke-width="1.2" opacity=".7"/>
-                  </g>
-                </g>
-                <rect class="shop-sill rise" x="62" y="228" width="116" height="6" rx="1" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
-
-                <g class="shop-door rise">
-                  <rect x="178" y="150" width="62" height="108" fill="var(--surface-2)"/>
-                  <rect x="182" y="154" width="54" height="104" rx="1" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
-                  <rect x="189" y="162" width="38" height="46" rx="1" fill="var(--brass-tint)" stroke="var(--ink-muted)" stroke-width="1"/>
-                  <path d="M193 204l24-34" stroke="var(--surface)" stroke-width="1.5" opacity=".5"/>
-                  <rect class="shop-open" x="198" y="174" width="20" height="11" rx="1.5" fill="var(--surface)" stroke="var(--gold)" stroke-width="1"/>
-                  <circle cx="208" cy="174" r="1.2" fill="var(--gold)"/>
-                  <rect x="189" y="218" width="38" height="16" rx="1" fill="none" stroke="var(--ink-muted)" stroke-width="1"/>
-                  <rect x="189" y="240" width="38" height="12" rx="1" fill="none" stroke="var(--ink-muted)" stroke-width="1"/>
-                  <rect class="shop-handle" x="226" y="206" width="2.5" height="10" rx="1.25" fill="var(--gold)"/>
-                  <path d="M182 250h54" stroke="var(--ink-muted)" stroke-width="1" opacity=".5"/>
-                </g>
-                <rect class="shop-step rise" x="176" y="258" width="64" height="5" fill="var(--surface-2)" stroke="var(--ink-muted)" stroke-width="1"/>
-
-                <g class="shop-plant rise">
-                  <path d="M257 260h-12l2-16h8Z" fill="var(--terracotta)"/>
-                  <path d="M251 244c-2-10-10-13-10-13c-4 8 2 13 10 13Z" fill="var(--forest)"/>
-                  <path d="M251 244c2-12 10-15 10-15c4 8-2 15-10 15Z" fill="var(--forest)"/>
-                </g>
-
-                <path class="shop-ground rise" d="M36 260h248" stroke="var(--ink-muted)" stroke-width="1.5" stroke-linecap="round"/>
-                <ellipse class="shop-doorlight" cx="209" cy="259" rx="28" ry="7" fill="var(--gold)"/>
-
-                <path class="shop-brass draw" d="M64 270h160" pathLength="1" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
-                <circle class="shop-brass-dot" cx="232" cy="270" r="3" fill="var(--gold)"/>
-              </g>
-              <g class="scene scene-3">
-                <g transform="translate(160 160) scale(1.22) translate(-160 -160)">
-                  <rect class="slip-shadow" x="98" y="72" width="136" height="186" rx="4" fill="var(--ink)"/>
-                  <path class="slip-body" d="M92 66h136v184l-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6-8.5 6-8.5-6Z" fill="var(--surface)" stroke="var(--ink-muted)" stroke-width="1.5"/>
-                  <text x="160" y="88" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" fill="var(--ink-muted)" letter-spacing="2">JOVAN ORDER</text>
-                  <path class="slip-rule" d="M104 98h112" pathLength="1" stroke="var(--ink-muted)" stroke-width="1"/>
-                  <g class="slip-row" style="--i:0">
-                    <path d="M104 112h62" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M184 112h24" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                  </g>
-                  <g class="slip-row" style="--i:1">
-                    <path d="M104 128h48" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M188 128h20" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                  </g>
-                  <g class="slip-row" style="--i:2">
-                    <path d="M104 144h56" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M184 144h24" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"/>
-                  </g>
-                  <path d="M104 156h112" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
-                  <path class="slip-total-line" d="M104 170h34" pathLength="1" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
-                  <path class="slip-total-line" d="M182 170h34" pathLength="1" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
-                  <text class="slip-number" x="160" y="192" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" fill="var(--ink)" letter-spacing="1">JV261221-A1B2C3</text>
-                  <g class="slip-code">
-                    <path d="M104 204v12M107 204v12M110 202v14M113 204v12M116 202v14M119 204v12M122 202v14M125 204v12M128 204v12M131 202v14M134 204v12M137 202v14M140 204v12M143 204v12M146 202v14M149 204v12M152 202v14M155 204v12M158 204v12M161 202v14M164 204v12M167 202v14M170 204v12M173 204v12M176 202v14M179 204v12M182 202v14M184 204v12" stroke="var(--ink-muted)" stroke-width="1.5"/>
-                  </g>
-                  <g class="stamp">
-                    <circle cx="216" cy="232" r="27" fill="none" stroke="var(--forest)" stroke-width="3"/>
-                    <circle cx="216" cy="232" r="22" fill="none" stroke="var(--forest)" stroke-width="1"/>
-                    <text x="216" y="237" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="13" fill="var(--forest)" letter-spacing="2">PAID</text>
-                  </g>
-                </g>
-              </g>
-            </svg>
-            <span class="story-tag">JV261221-A1B2C3</span>
+        </article>
+        <article class="stack-panel">
+          <img src="assets/film/counter.webp?v=3" alt="" loading="lazy" width="1600" height="800">
+          <div>
+            <span class="eyebrow">Checkout</span>
+            <h3>Payments that can be proved.</h3>
+            <p>The buyer adds a transfer reference and proof. The store confirms the money arrived, then the order is marked paid.</p>
+            <a class="btn btn-secondary" href="how-it-works.html#payment">How payment works</a>
           </div>
-        </div>
+        </article>
+        <aside class="stack-panel theme-quote" aria-label="Shop in style">
+          <img src="assets/film/shop.webp?v=3" alt="" loading="lazy" width="1600" height="1000">
+          <div>
+            <h3>Shop in style.</h3>
+            <p>You can go to your <a href="settings.html">settings</a> and use different themes - or create your own.</p>
+            <a class="btn btn-secondary" href="settings.html#appearance">Customise your colours</a>
+          </div>
+        </aside>
       </div>
     </section>
 
     <section class="section container">
       <div class="between" data-reveal>
-        <div><span class="eyebrow">The toolkit</span><h2 class="mb-0">Built for the work, not the demo.</h2></div>
-        <a class="btn btn-secondary btn-sm" href="how-it-works.html">All the details</a>
-      </div>
-      <div class="grid grid-3" style="margin-top:24px">
-        <article class="card" data-reveal>
-          <span class="badge badge-info">AI Studio</span>
-          <h3 style="margin-top:12px">Start with your words.</h3>
-          <p class="small muted">Describe your business, choose a mood, get an editable storefront draft. Publish it or start again - every version is kept.</p>
-          <a class="small" href="ai-studio.html">Open AI Studio</a>
-        </article>
-        <article class="card" data-reveal data-reveal-delay="1">
-          <span class="badge badge-paid">Checkout</span>
-          <h3 style="margin-top:12px">Payments that can be proved.</h3>
-          <p class="small muted">Paystack handles cards, transfers and USSD. JOVAN verifies the payment server-side before an order is marked paid.</p>
-          <a class="small" href="how-it-works.html#payment">How payment works</a>
-        </article>
-        <article class="card" data-reveal data-reveal-delay="2">
-          <span class="badge badge-featured">Marketplace</span>
-          <h3 style="margin-top:12px">A place to be found.</h3>
-          <p class="small muted">Published stores and active products appear in the marketplace - not just a link you have to paste.</p>
-          <a class="small" href="marketplace.html">Browse the marketplace</a>
-        </article>
-      </div>
-    </section>
-
-    <section class="section container" style="padding-top:0">
-      <div class="between" data-reveal>
-        <div><span class="eyebrow">Real storefronts</span><h2 class="mb-0">Find your next favourite.</h2></div>
+        <div><span class="eyebrow">Real storefronts</span><h2 class="mb-0">Find your next <em>favourite.</em></h2></div>
         <a class="btn btn-secondary btn-sm" href="marketplace.html">See all stores</a>
       </div>
-      <div class="store-grid" id="home-stores" style="margin-top:20px" aria-live="polite"></div>
+      <div class="store-grid" id="home-stores" style="margin-top:28px" aria-live="polite"></div>
 
-      <div class="between" style="margin-top:40px" data-reveal>
+      <div class="between" style="margin-top:64px" data-reveal>
         <div><span class="eyebrow">Fresh listings</span><h2 class="mb-0">New in the marketplace.</h2></div>
       </div>
-      <div class="product-grid" id="home-products" style="margin-top:20px" aria-live="polite"></div>
+      <div class="product-grid" id="home-products" style="margin-top:28px" aria-live="polite"></div>
     </section>
 
-    <section class="section band-pricing" style="background:var(--surface-2);border-block:1px solid var(--line)">
-      <div class="container grid grid-2" style="align-items:center" data-reveal>
+    <section class="rate-band" data-scrub=".3">
+      <div class="awning" aria-hidden="true"></div>
+      <div class="container rate-grid">
         <div>
           <span class="eyebrow">Vendor pricing</span>
-          <h2>No monthly fee. Pay when you sell.</h2>
+          <h2>No monthly fee. <em>Pay when you sell.</em></h2>
           <p class="muted">Category-based commission applies from your first successful sale. Optional Pro and Featured plans add AI credits and placement - never required.</p>
           <div class="cluster"><a class="btn" href="auth.html?mode=signup&role=vendor">Open your store</a><a class="btn btn-secondary" href="pricing.html">See rates</a></div>
         </div>
-        <div class="card center">
+        <div class="rate-figure">
           <span class="small muted">Commission range</span>
-          <p class="display" style="font-size:clamp(2rem,5vw,3.4rem);margin:6px 0" id="commission-range">7-22%</p>
+          <p id="commission-range">7–22%</p>
           <span class="small muted">per successful sale - buyers pay no JOVAN surcharge</span>
         </div>
       </div>
     </section>
 
-    <section class="section container faq" data-reveal>
-      <span class="eyebrow">Before you start</span>
-      <h2>Good questions, straight answers.</h2>
+    <section class="section container faq faq-split">
+      <div class="faq-head" data-reveal>
+        <span class="eyebrow">Before you start</span>
+        <h2>Good questions, <em>straight answers.</em></h2>
+      </div>
+      <div>
       <details open><summary>Is it really free to open a store?</summary><p>Yes. There is no monthly vendor fee and no charge to list products. JOVAN takes commission only when a sale succeeds and is verified.</p></details>
-      <details><summary>How do I get paid?</summary><p>Connect your bank in the vendor workspace. With Paystack split payments, your share goes to your Paystack subaccount at checkout, and JOVAN records the settlement after delivery. Paystack pays out to your bank.</p></details>
-      <details><summary>Do I need a Paystack account of my own?</summary><p>No. JOVAN's Paystack integration creates a subaccount for your store from the bank details you provide.</p></details>
+      <details><summary>How do I get paid?</summary><p>Add your bank details in the vendor workspace. Customers transfer straight to your account and you confirm each payment.</p></details>
+      <details><summary>Do I need a Paystack account of my own?</summary><p>No. You only need a bank account that can receive transfers.</p></details>
       <details><summary>Can I sell anywhere in Nigeria?</summary><p>You can set delivery anywhere you can actually deliver. Customers in any state can order; delivery promises are yours to keep.</p></details>
       <details><summary>What can't I sell?</summary><p>Anything illegal or against our <a href="acceptable-use.html">Acceptable Use Policy</a> - weapons, stolen or counterfeit goods, unapproved medicine, adult content, and the rest listed there.</p></details>
       <details><summary>Who owns my storefront design?</summary><p>You own your content. JOVAN keeps a licence to display it. AI Studio drafts are yours to edit, publish or ignore.</p></details>
+      </div>
     </section>
 
-    <section class="section container" style="padding-top:0">
-      <div class="cta-band" data-reveal>
-        <div><h2 style="margin-bottom:6px">Your next customer needs a place to find you.</h2><p>Open a store free. Pay commission only when you sell.</p></div>
+    <section class="closing" data-scrub=".2">
+      <img src="assets/film/market.webp?v=3" alt="" loading="lazy" width="1600" height="800">
+      <div class="container cta-band">
+        <h2>Your next customer needs a place to <em>find you.</em></h2>
+        <p>Open a store free. Pay commission only when you sell.</p>
         <a class="btn" href="auth.html?mode=signup&role=vendor">Create my store</a>
       </div>
     </section>

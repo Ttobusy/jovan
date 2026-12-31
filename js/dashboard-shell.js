@@ -1,7 +1,9 @@
 // Shared dashboard shell: 56px dark top bar, fixed 240px sidebar, content
 // panel with its own scroll. Shopify-style structure, drawn in JOVAN's style.
 import { supabase } from './supabase.js';
+import { mark, wordmark } from './logo.js';
 import { currentUser } from './auth.js';
+import { storeLink } from './links.js';
 import { escapeHtml, debounce, toast } from './ui.js';
 
 const icon = (paths) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -38,17 +40,22 @@ const VENDOR_NAV = [
 
 const ADMIN_NAV = [
   { label: 'Overview', href: 'admin.html', icon: 'home' },
+  { group: 'Selling' },
   { label: 'Vendors', href: 'admin.html#vendors', icon: 'store' },
   { label: 'Orders', href: 'admin.html#orders', icon: 'orders', badge: 'adminOrders' },
   { label: 'Customers', href: 'admin.html#customers', icon: 'customers' },
+  { group: 'Money' },
+  { label: 'Finance', href: 'admin.html#finance', icon: 'analytics' },
   { label: 'Payouts', href: 'admin.html#payouts', icon: 'payments' },
   { label: 'Bundles', href: 'admin.html#bundles', icon: 'discounts' },
-  { label: 'Reviews', href: 'admin.html#reviews', icon: 'reviews' },
-  { label: 'Support', href: 'admin.html#support', icon: 'support' },
   { label: 'Discounts', href: 'admin.html#discounts', icon: 'discounts' },
+  { group: 'People' },
+  { label: 'Support', href: 'admin.html#support', icon: 'support' },
+  { label: 'Reviews', href: 'admin.html#reviews', icon: 'reviews' },
+  { label: 'Ratings', href: 'admin.html#feedback', icon: 'reviews' },
+  { group: 'System' },
   { label: 'AI drafts', href: 'admin.html#ai', icon: 'marketing' },
-  { label: 'Audit log', href: 'admin.html#audit', icon: 'analytics' },
-  { label: 'Finance', href: 'admin.html#finance', icon: 'payments' }
+  { label: 'Audit log', href: 'admin.html#audit', icon: 'orders' }
 ];
 
 const file = () => location.pathname.split('/').pop() || 'index.html';
@@ -61,6 +68,7 @@ function isActive(href) {
 }
 
 function navItem(item, badges) {
+  if (item.group) return `<p class="nav-label">${escapeHtml(item.group)}</p>`;
   if (item.children) {
     const open = item.children.some(([, href]) => isActive(href));
     return `<details class="nav-group"${open ? ' open' : ''}>
@@ -106,9 +114,9 @@ export async function initDashboardShell() {
   header.innerHTML = `
     <header class="dash-topbar" role="banner">
       <button class="dash-menu-btn icon-btn" type="button" data-dash-menu aria-label="Open menu" aria-expanded="false">${ICONS.menu}</button>
-      <a class="dash-logo" href="${isAdmin ? 'admin.html' : 'vendor-dashboard.html'}">
-        <img src="assets/logo-mark.svg" alt="" width="22" height="22"><span>JOVAN</span>
-</a>
+      <a class="dash-logo" aria-label="JOVAN" href="${isAdmin ? 'admin.html' : 'vendor-dashboard.html'}">
+        ${mark(22)}${wordmark()}
+      </a>
       <button class="dash-search" type="button" data-search-open>
         ${ICONS.search}<span>Search</span><kbd>Ctrl K</kbd>
       </button>
@@ -164,6 +172,11 @@ export async function initDashboardShell() {
   scrim.addEventListener('click', () => setDrawer(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
   sidebar.addEventListener('click', (e) => { if (e.target.closest('a')) setDrawer(false); });
+
+  // Admin sections share one page, so the highlight follows the address.
+  addEventListener('hashchange', () => document.querySelectorAll('.dash-nav a, .mobile-tabbar a').forEach((a) => {
+    if (isActive(a.getAttribute('href'))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }));
 
   const tabs = isAdmin
     ? [['admin.html', 'Overview'], ['admin.html#vendors', 'Vendors'], ['admin.html#orders', 'Orders'], ['admin.html#settings', 'More']]
@@ -240,7 +253,7 @@ export async function initDashboardShell() {
   }
 
   header.querySelector('[data-copy-store]')?.addEventListener('click', async (e) => {
-    const url = `${location.origin}/store.html?slug=${encodeURIComponent(e.currentTarget.dataset.copyStore)}`;
+    const url = storeLink(e.currentTarget.dataset.copyStore);
     try { await navigator.clipboard.writeText(url); toast('Store link copied.', 'success'); }
     catch { toast(url); }
   });

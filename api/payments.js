@@ -10,6 +10,8 @@ import { requireUser } from './_lib/auth.js';
 import { initializeTransaction, verifyTransaction, verifySignature } from './_lib/paystack.js';
 import { rateLimit } from './_lib/rate.js';
 import { emailOrder } from './_lib/email.js';
+import { quoteTotals, discountProblem } from './_lib/quote.js';
+import { proofCode } from '../js/proof-code.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -286,6 +288,51 @@ async function submitTransfer(req, res) {
   return ok(res, { submitted: true });
 }
 
+// What the order will cost, before it exists. Reads only.
+async function quote(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireUser(req, res);
+  if (!me) return;
+  if (!(await rateLimit(req, 'payments:quote', 40, 60, me.user.id))) {
+    return fail(res, 429, 'Too many checks. Wait a moment.', 'rate');
+  }
+  const body = await readJson(req);
+  const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+  if (!items.length || items.some((i) => !i?.product_id || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 99)) {
+    return fail(res, 400, 'Invalid cart item', 'items');
+  }
+  const db = adminClient();
+  const { data: products, error } = await db.from('products').select('id, vendor_id, title, price_kobo, stock, status').in('id', items.map((i) => i.product_id));
+  if (error) return fail(res, 500, 'Could not read the prices');
+  const problems = [];
+  const lines = [];
+  for (const i of items) {
+    const p = (products || []).find((x) => x.id === i.product_id && x.status === 'active');
+    if (!p) { problems.push({ product_id: i.product_id, message: 'No longer available' }); continue; }
+    if (p.stock < i.quantity) problems.push({ product_id: p.id, message: p.stock > 0 ? `Only ${p.stock} left` : 'Sold out' });
+    lines.push({ product_id: p.id, vendor_id: p.vendor_id, title: p.title, price_kobo: Number(p.price_kobo), quantity: i.quantity });
+  }
+  const vendorIds = [...new Set(lines.map((l) => l.vendor_id))];
+  const { data: vendors } = await db.from('vendors').select('id, delivery_fee_kobo, free_delivery_threshold_kobo').in('id', vendorIds);
+
+  let discount = null;
+  let discountMessage = '';
+  const code = String(body.discount_code || '').trim().toUpperCase().slice(0, 40);
+  if (code) {
+    // Guessing codes is slower than checking a cart.
+    if (!(await rateLimit(req, 'payments:discount', 10, 300, me.user.id))) discountMessage = 'Too many codes tried. Wait a few minutes.';
+    else {
+      const { data: row } = await db.from('discount_codes').select('kind, value, vendor_id, active, starts_at, ends_at, max_uses, uses').eq('code', code).maybeSingle();
+      discountMessage = discountProblem(row, vendorIds);
+      if (!discountMessage) discount = row;
+    }
+  }
+  return ok(res, {
+    lines: lines.map(({ product_id, price_kobo, quantity }) => ({ product_id, price_kobo, quantity })), problems,
+    ...quoteTotals({ lines, vendors: vendors || [], discount }), discount_ok: Boolean(discount), discount_message: discountMessage
+  });
+}
+
 async function initiateVendorDirect(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
   const me = await requireUser(req, res);
@@ -350,10 +397,10 @@ async function initiateVendorDirect(req, res) {
     amount_kobo: order.total_kobo, status: 'pending'
   });
   await emailOrder(db, order.id, 'Order received - pay the store directly',
-    `Transfer the exact total to ${acct.bank_name} ${acct.account_number} (${acct.account_name}) within ${acct.hold_minutes} minutes, then upload your proof and reference on the order page.`);
+    `Transfer the exact total to ${acct.bank_name} ${acct.account_number} (${acct.account_name}) within ${acct.hold_minutes} minutes, with ${proofCode('order', order.id)} in the narration. Then upload your proof and reference on the order page.`);
   return ok(res, {
     order_id: order.id, order_number: order.order_number, total_kobo: order.total_kobo,
-    payment_due_at: dueAt, account: snapshot
+    proof_code: proofCode('order', order.id), payment_due_at: dueAt, account: snapshot
   });
 }
 
@@ -367,7 +414,25 @@ async function submitVendorTransfer(req, res) {
   const body = await readJson(req);
   if (!/^[0-9a-f-]{36}$/i.test(String(body.order_id || ''))) return fail(res, 400, 'Invalid order', 'order');
 
-  const { error } = await adminClient().rpc('submit_vendor_transfer', {
+  const db = adminClient();
+  const { data: order } = await db.from('orders')
+    .select('id, customer_id, status, payment_status, payment_method, payment_due_at').eq('id', body.order_id).maybeSingle();
+  if (!order || order.customer_id !== me.user.id) return fail(res, 404, 'Order not found', 'order');
+  if (order.status === 'cancelled') {
+    return fail(res, 409, 'This order was cancelled because no proof arrived in time. If you paid, contact JOVAN support with your proof code.', 'cancelled');
+  }
+  // The proof must be a file this buyer uploaded for this order.
+  if (!String(body.proof_path || '').startsWith(`${me.user.id}/${order.id}/`)) return fail(res, 400, 'Upload your payment proof', 'proof');
+  if (order.payment_method === 'vendor_direct' && order.payment_status === 'pending' && order.payment_due_at) {
+    // Someone who paid in time but was slow to upload can still send proof for a day.
+    const late = Date.now() - new Date(order.payment_due_at).getTime();
+    if (late > 86400000) return fail(res, 409, 'It is more than a day past the payment time. If you paid, contact JOVAN support with your proof code.', 'late');
+    if (late > -60000 && String(body.reference || '').trim().length > 2 && String(body.sender_name || '').trim().length > 1) {
+      await db.from('orders').update({ payment_due_at: new Date(Date.now() + 300000).toISOString() }).eq('id', order.id).eq('payment_status', 'pending');
+    }
+  }
+
+  const { error } = await db.rpc('submit_vendor_transfer', {
     p_order_id: body.order_id,
     p_customer_id: me.user.id,
     p_sender_name: String(body.sender_name || ''),
@@ -400,6 +465,7 @@ export default wrap(async (req, res) => {
   switch (getAction(req)) {
     case 'initiate': return initiate(req, res);
     case 'initiate-manual': return initiateManual(req, res);
+    case 'quote': return quote(req, res);
     case 'initiate-vendor-direct': return initiateVendorDirect(req, res);
     case 'submit-transfer': return submitTransfer(req, res);
     case 'submit-vendor-transfer': return submitVendorTransfer(req, res);

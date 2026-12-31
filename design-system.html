@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JOVAN design system preview</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
@@ -156,7 +156,7 @@
           <div class="summary-line"><span>Delivery</span><span class="money">N2,000</span></div>
           <div class="summary-line"><span>Discount</span><span class="money">-N1,000</span></div>
           <div class="summary-line summary-total"><span>Total</span><span class="money">N22,400</span></div>
-          <button class="btn btn-block" style="margin-top:16px" type="button">Pay with Paystack</button>
+          <button class="btn btn-block" style="margin-top:16px" type="button">Pay by bank transfer</button>
         </div>
         <div class="card"><span class="eyebrow">06 - Empty state</span>
           <div class="empty"><strong>No orders yet.</strong>Your first order will appear here.</div>

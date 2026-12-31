@@ -50,8 +50,8 @@ export async function mountStoreSetup(container, me) {
         </div>
         <div class="field">
           <label for="store-slug">Store link</label>
-          <input id="store-slug" required pattern="[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])" placeholder="ada-ceramics">
-          <span class="hint">3-40 lowercase letters, numbers or dashes - no dash at the start or end. Your storefront lives at <code>store.html?slug=<span id="slug-preview">your-store</span></code></span>
+          <input id="store-slug" required pattern="[a-z0-9](?:[a-z0-9\\-]{1,38}[a-z0-9])" placeholder="ada-ceramics">
+          <span class="hint">3-40 lowercase letters, numbers or dashes - no dash at the start or end. Your storefront lives at <code>${location.host}/s/<span id="slug-preview">your-store</span></code></span>
         </div>
         <div class="field">
           <label for="store-cat">Main category</label>

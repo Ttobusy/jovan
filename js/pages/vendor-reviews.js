@@ -3,7 +3,6 @@ import { $, escapeHtml, formatDate, statusClass, toast, emptyState } from '../ui
 import { vendorContext } from './vendor-common.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
@@ -36,3 +35,6 @@ async function init() {
           <p class="tiny muted" style="margin:8px 0 0">Verified buyer · ${formatDate(r.created_at)}</p>
         </article>`).join('')}</div>`;
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');

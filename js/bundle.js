@@ -27,7 +27,7 @@ export function bundleBannerHtml(bundle) {
           <h2 style="margin:2px 0">Welcome back, ${escapeHtml(name)} member.</h2>
           <p class="small muted" style="margin:0">Active until <strong>${formatDate(bundle.current_period_end)}</strong> · ${days} day${days === 1 ? '' : 's'} left</p>
         </div>
-        <a class="btn btn-sm" href="bundle.html">Manage bundle</a>
+        <div class="cluster"><a class="btn btn-sm" href="vendor-marketing.html#member-tools">Use your bundle</a><a class="btn btn-sm btn-secondary" href="bundle.html">See results</a></div>
       </div>
       ${benefits.length ? `<ul class="bundle-benefits">${benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
       ${days <= 14 ? `<p class="small" style="margin:8px 0 0;color:var(--ochre)">Reminder: your bundle ends on ${formatDate(bundle.current_period_end)}. Renew to keep these benefits.</p>` : ''}

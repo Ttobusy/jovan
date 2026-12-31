@@ -2,10 +2,10 @@ import { supabase } from '../supabase.js';
 import { $, escapeHtml, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
+import { mountReports } from '../member-tools.js';
 import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
   let items;
@@ -80,3 +80,6 @@ async function init() {
   $('#status-breakdown').innerHTML = Object.entries(counts).map(([s, n]) =>
     `<span class="badge ${statusClass(s)}">${statusLabel(s)}: ${n}</span>`).join(' ');
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) { init(); mountReports($('#member-tools'), ctx.vendor).catch((err) => { console.warn(err); toast('Reports could not be loaded.', 'error'); }); } else if (ctx) location.replace('vendor-dashboard.html');

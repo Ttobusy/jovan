@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Storefront - JOVAN vendor workspace</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
@@ -20,6 +21,31 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Storefront - JOVAN vendor workspace">
   <meta name="twitter:description" content="JOVAN - the marketplace and storefront builder for independent Nigerian businesses.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/vendor-storefront.js">
+  <link rel="modulepreload" href="js/money.js">
+  <link rel="modulepreload" href="js/pages/vendor-common.js">
+  <link rel="modulepreload" href="js/theme.js">
+  <!-- /modules -->
 </head>
 <body data-shell="workspace" data-role="vendor">
   <div id="app-header"></div>
@@ -37,7 +63,7 @@
           <form class="card" id="storefront-form">
             <h2>Store details</h2>
             <div class="field"><label for="sf-name">Store name</label><input id="sf-name" required maxlength="60"></div>
-            <div class="field"><label for="sf-slug">Store link</label><input id="sf-slug" required pattern="[a-z0-9-]{3,40}"><span class="hint">Changing this breaks old links. Use lowercase letters, numbers and dashes.</span></div>
+            <div class="field"><label for="sf-slug">Store link</label><input id="sf-slug" required pattern="[a-z0-9\-]{3,40}"><span class="hint">Changing this breaks old links. Use lowercase letters, numbers and dashes.</span></div>
             <div class="field"><label for="sf-tagline">Tagline</label><input id="sf-tagline" maxlength="100"></div>
             <div class="field"><label for="sf-about">About</label><textarea id="sf-about" maxlength="1200"></textarea></div>
             <div class="field"><label for="sf-category">Main category</label><select id="sf-category"></select></div>

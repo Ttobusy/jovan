@@ -3,43 +3,19 @@ import { api } from '../api.js';
 import { $, escapeHtml, formatDate, setBusy, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
-import { DEMO_EARNINGS, DEMO_PAYOUTS } from '../demo-data.js';
-import { fetchPaymentDetails, paymentDetailsHtml } from '../payment-details.js';
+import { fetchPaymentDetails } from '../payment-details.js';
+import { paySlip, proofField, bindProofField, uploadProof } from '../pay-ui.js';
+import { proofCode } from '../proof-code.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 async function init() {
-  if (ctx.demo) {
-    $('#payout-stats').innerHTML = `
-      <div class="stat"><span>Unsettled</span><strong>${formatNaira(DEMO_EARNINGS.unsettled_kobo)}</strong></div>
-      <div class="stat"><span>Lifetime sales</span><strong>${formatNaira(DEMO_EARNINGS.lifetime_kobo)}</strong></div>
-      <div class="stat"><span>Open items</span><strong>${DEMO_EARNINGS.unsettled_items}</strong></div>
-      <div class="stat"><span>Settlements</span><strong>${DEMO_PAYOUTS.length}</strong></div>`;
-    $('#payout-account').innerHTML = `
-      <span class="eyebrow">Payout account</span><h3>Connected</h3>
-      <p class="small">GTBank ····4821 · Ada Okafor</p>
-      <p><span class="badge badge-paid">Ready for split payments</span></p>
-      <p class="small muted">Demo data. In a real workspace, bank details are held by Paystack, never stored in full by JOVAN.</p>`;
-    $('#payouts-list').innerHTML = `<div class="table-wrap"><table class="data">
-        <thead><tr><th>Date</th><th>Status</th><th class="num">Amount</th><th>Transfer code</th></tr></thead>
-        <tbody>${DEMO_PAYOUTS.map((p) => `<tr><td>${formatDate(p.created_at)}</td>
-          <td><span class="badge ${statusClass(p.status)}">${statusLabel(p.status)}</span></td>
-          <td class="num">${formatNaira(p.amount_kobo)}</td>
-          <td class="small muted">${escapeHtml(p.paystack_transfer_code || '—')}</td></tr>`).join('')}</tbody>
-      </table></div>`;
-    $('#accept-methods').innerHTML = '<span class="eyebrow">Payment methods</span><p class="small muted mb-0">Not editable in demo mode.</p>';
-    $('#customer-payment-account').innerHTML = '<span class="eyebrow">Customer payment account</span><p class="small muted mb-0">Not editable in demo mode.</p>';
-    $('#commission-due').innerHTML = '<span class="eyebrow">Commission due</span><p class="small muted mb-0">Direct vendor payments create commission charges. None in the demo.</p>';
-    return;
-  }
-
   const [{ data: earnings }, { data: payouts }, { data: account }, { data: vpa }, { data: charges }] = await Promise.all([
     supabase.from('vendor_earnings').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle(),
     supabase.from('payouts').select('*').eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(50),
     supabase.from('vendor_payout_accounts').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle(),
     supabase.from('vendor_payment_accounts').select('*').eq('vendor_id', ctx.vendor.id).maybeSingle(),
-    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, orders(order_number)')
+    supabase.from('commission_charges').select('id, amount_kobo, status, created_at, paid_at, submitted_at, submitted_reference, orders(order_number)')
       .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(100)
   ]);
 
@@ -165,16 +141,20 @@ function renderCustomerAccount(vpa) {
 }
 
 async function renderCharges(charges) {
-  const due = charges.filter((c) => c.status === 'due');
-  const total = due.reduce((n, c) => n + Number(c.amount_kobo), 0);
-  const details = total > 0 ? await fetchPaymentDetails() : null;
+  // Charges already sent with proof wait for JOVAN; they must not be paid twice.
+  const due = charges.filter((c) => c.status === 'due' && !c.submitted_at);
+  const waiting = charges.filter((c) => c.status === 'due' && c.submitted_at);
+  const sum = (list) => list.reduce((n, c) => n + Number(c.amount_kobo), 0);
+  const details = due.length ? await fetchPaymentDetails() : null;
+  const code = proofCode('commission', ctx.vendor.id);
+  const slip = (kobo) => paySlip({ title: 'Pay JOVAN commission', amountKobo: kobo, bank: details.bank_name, number: details.account_number, name: details.account_name, code });
 
-  const table = charges.length ? `<div class="table-wrap" style="margin-top:12px"><table class="data">
+  const table = charges.length ? `<div class="table-wrap" style="margin-top:16px"><table class="data">
       <thead><tr><th>Order</th><th class="num">Commission</th><th>Status</th><th>Your reference</th><th>Date</th></tr></thead>
       <tbody>${charges.map((c) => `<tr>
         <td>${escapeHtml(c.orders?.order_number || '—')}</td>
         <td class="num">${formatNaira(c.amount_kobo)}</td>
-        <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' ? 'badge-info' : c.submitted_at ? 'badge-info' : 'badge-pending'}">${c.status === 'due' && c.submitted_at ? 'awaiting JOVAN' : escapeHtml(c.status)}</span></td>
+        <td><span class="badge ${c.status === 'paid' ? 'badge-paid' : c.status === 'waived' || c.submitted_at ? 'badge-info' : 'badge-pending'}">${c.status === 'due' && c.submitted_at ? 'awaiting JOVAN' : escapeHtml(c.status)}</span></td>
         <td class="small muted">${escapeHtml(c.submitted_reference || '—')}</td>
         <td>${formatDate(c.created_at)}</td></tr>`).join('')}</tbody>
     </table></div>` : '';
@@ -182,47 +162,50 @@ async function renderCharges(charges) {
   $('#commission-due').innerHTML = `
     <span class="eyebrow">Commission due to JOVAN</span>
     <p class="small muted">When a customer pays you directly, you hold the money, so JOVAN's commission becomes a charge. This account is for commission and bundle payments only - never send customer order money here. <a href="commission-terms.html">Commission payment terms</a>.</p>
-    ${total > 0 ? `
-      ${paymentDetailsHtml({ ...details, instructions: `Pay exactly ${formatNaira(total)}. Put your store name in the narration. JOVAN confirms it in the admin console.` }, { heading: 'JOVAN commission account', amountKobo: total, money: formatNaira })}
-      <form id="commission-form" style="margin-top:12px">
-        <fieldset>
-          <legend>Charges you are paying</legend>
-          ${due.map((c) => `<label class="check" style="margin:6px 0"><input type="checkbox" name="charge" value="${c.id}" checked> ${escapeHtml(c.orders?.order_number || 'Order')} · ${formatNaira(c.amount_kobo)}</label>`).join('')}
+    ${waiting.length ? `<div class="alert">${formatNaira(sum(waiting))} is waiting for JOVAN to confirm. Do not pay it again.</div>` : ''}
+    ${due.length ? `<div class="pay-now">
+      <div id="cm-slip">${slip(sum(due))}</div>
+      <form class="card" id="commission-form" novalidate>
+        <fieldset><legend>Charges you are paying</legend>
+          ${due.map((c) => `<label class="check" style="margin:8px 0"><input type="checkbox" name="charge" value="${c.id}" checked> ${escapeHtml(c.orders?.order_number || 'Order')} · ${formatNaira(c.amount_kobo)}</label>`).join('')}
         </fieldset>
-        <div class="field"><label for="cm-file">Transfer screenshot</label><input id="cm-file" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
-        <div class="field"><label for="cm-ref">Transfer reference</label><input id="cm-ref" required maxlength="100" placeholder="Session ID or narration"></div>
+        ${proofField('cm-file')}
+        <div class="field"><label for="cm-ref">Bank reference or session ID</label><input id="cm-ref" required minlength="3" maxlength="100" autocomplete="off"><span class="hint">It is on the receipt in your bank app.</span></div>
         <div class="field"><label for="cm-note">Note <span class="muted">optional</span></label><input id="cm-note" maxlength="300"></div>
-        <button class="btn" type="submit" id="cm-submit">I have paid commission</button>
-      </form>` : '<p class="small muted">Nothing due.</p>'}
+        <div class="alert alert-danger" id="cm-alert" role="alert" hidden></div>
+        <button class="btn btn-block" type="submit" id="cm-submit">Send proof of payment</button>
+      </form></div>` : waiting.length ? '' : '<p class="small muted">Nothing due.</p>'}
     ${table}`;
 
-  $('#commission-form')?.addEventListener('submit', async (e) => {
+  const form = $('#commission-form');
+  if (!form) return;
+  const proof = bindProofField('cm-file');
+  const picked = () => [...form.querySelectorAll('input[name="charge"]:checked')].map((x) => x.value);
+  form.querySelectorAll('input[name="charge"]').forEach((x) => x.addEventListener('change', () => {
+    $('#cm-slip').innerHTML = slip(sum(due.filter((c) => picked().includes(c.id)))); // the amount to send follows the ticks
+  }));
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ids = [...document.querySelectorAll('input[name="charge"]:checked')].map((x) => x.value);
-    if (!ids.length) return toast('Select at least one charge.', 'error');
-    const file = $('#cm-file').files[0];
-    if (!file) return toast('Upload the transfer screenshot.', 'error');
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('Use a JPEG, PNG or WebP image.', 'error');
-    if (file.size > 5 * 1024 * 1024) return toast('The screenshot must be under 5MB.', 'error');
-
+    const alertBox = $('#cm-alert');
+    alertBox.hidden = true;
     const btn = $('#cm-submit');
-    setBusy(btn, true, 'Uploading…');
+    const file = proof.get();
+    if (!file || !form.reportValidity()) return;
     try {
-      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-50);
-      const proofPath = `${ctx.me.user.id}/${crypto.randomUUID()}-commission-${safe}`;
-      const { error: upErr } = await supabase.storage.from('payment-proofs').upload(proofPath, file);
-      if (upErr) throw upErr;
-      setBusy(btn, true, 'Submitting…');
+      if (!picked().length) throw new Error('Tick at least one charge.');
+      setBusy(btn, true, 'Uploading…');
+      const proofPath = await uploadProof(ctx.me.user.id, file, 'commission');
+      setBusy(btn, true, 'Sending…');
       await api('/api/vendor?action=submit-commission', {
         method: 'POST',
-        body: { charge_ids: ids, reference: $('#cm-ref').value.trim(), note: $('#cm-note').value.trim(), proof_path: proofPath }
+        body: { charge_ids: picked(), reference: $('#cm-ref').value.trim(), note: $('#cm-note').value.trim(), proof_path: proofPath }
       });
-      toast('Commission payment submitted. JOVAN will confirm it.', 'success');
+      toast('Proof sent. JOVAN will confirm it.', 'success');
       setTimeout(() => location.reload(), 800);
     } catch (err) {
-      toast(err.message, 'error');
+      alertBox.textContent = err.message;
+      alertBox.hidden = false;
       setBusy(btn, false);
-      btn.textContent = 'I have paid commission';
     }
   });
 }
@@ -238,3 +221,6 @@ function renderSettlements(payouts) {
           <td class="small muted">${escapeHtml(p.paystack_transfer_code || '—')}</td></tr>`).join('')}</tbody>
       </table></div>`;
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');

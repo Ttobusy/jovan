@@ -6,6 +6,7 @@ import { audit } from './_lib/audit.js';
 import { refundTransaction } from './_lib/paystack.js';
 import { rateLimit } from './_lib/rate.js';
 import { emailOrder } from './_lib/email.js';
+import { canRecordRefund, refundMessage } from './_lib/refunds.js';
 
 export const config = { api: { bodyParser: false } };
 const SETTING_KEYS = ['public_site', 'pricing', 'commission_notice', 'legal_links', 'payment_details'];
@@ -48,7 +49,7 @@ export default wrap(async (req, res) => {
         if (!vendor) return fail(res, 404, 'Store not found');
         const now = new Date();
         const patch = { plan };
-        if (plan === 'featured') {
+        if (plan !== 'free') {
           const days = Math.min(Math.max(Number(body.days) || 30, 1), 365);
           patch.featured_until = new Date(now.getTime() + days * 86400000).toISOString();
           await db.from('featured_placements').insert({
@@ -58,11 +59,13 @@ export default wrap(async (req, res) => {
         } else {
           patch.featured_until = null;
         }
-        if (plan === 'pro') {
+        // One running plan per store. Without a subscription the daily check would undo it.
+        await db.from('subscriptions').update({ status: 'cancelled' }).eq('vendor_id', vendor.id).eq('status', 'active');
+        if (plan !== 'free') {
           await db.from('subscriptions').insert({
-            vendor_id: vendor.id, plan: 'pro', status: 'active', amount_kobo: 0,
+            vendor_id: vendor.id, plan, status: 'active', amount_kobo: 0,
             current_period_start: now.toISOString(),
-            current_period_end: new Date(now.getTime() + 30 * 86400000).toISOString()
+            current_period_end: patch.featured_until
           });
         }
         await db.from('vendors').update(patch).eq('id', vendor.id);
@@ -146,8 +149,11 @@ export default wrap(async (req, res) => {
           p_order_id: body.order_id, p_actor: me.user.id, p_reason: reason
         });
         if (error) return fail(res, 400, error.message, 'reject');
+        // Give the buyer a fresh day to send the right proof; the old deadline has usually passed.
+        await db.from('orders').update({ payment_due_at: new Date(Date.now() + 86400000).toISOString() })
+          .eq('id', body.order_id).eq('payment_method', 'vendor_direct').eq('payment_status', 'pending');
         await audit(req, me.user.id, 'admin.transfer.rejected', { entity: 'orders', entityId: body.order_id, after: { reason } });
-        await emailOrder(db, body.order_id, 'Transfer could not be confirmed', `We could not confirm your transfer: ${reason}. Reply to support with your receipt.`);
+        await emailOrder(db, body.order_id, 'Transfer could not be confirmed', `We could not confirm your transfer: ${reason}. You can send new proof from your order page for the next 24 hours, or contact support with your receipt.`);
         return ok(res, { rejected: true });
       });
 
@@ -156,7 +162,7 @@ export default wrap(async (req, res) => {
         const { data: order } = await db.from('orders')
           .select('id, order_number, total_kobo, payment_status, payment_method').eq('id', body.order_id).maybeSingle();
         if (!order) return fail(res, 404, 'Order not found');
-        if (order.payment_method !== 'manual_transfer' || order.payment_status !== 'success') {
+        if (!canRecordRefund(order)) {
           return fail(res, 409, 'Only a paid bank-transfer order can be refunded here');
         }
         const amount = body.amount_kobo ? Math.min(Number(body.amount_kobo), Number(order.total_kobo)) : null;
@@ -166,7 +172,7 @@ export default wrap(async (req, res) => {
         });
         if (error) return fail(res, 400, error.message, 'refund');
         await audit(req, me.user.id, 'admin.transfer.refunded', { entity: 'orders', entityId: order.id, before: order, after: { amount: recorded } });
-        await emailOrder(db, order.id, 'Refund recorded', `A refund of ${(Number(recorded) / 100).toLocaleString('en-NG')} Naira was recorded. It is sent back from the JOVAN account.`);
+        await emailOrder(db, order.id, 'Refund recorded', refundMessage(order.payment_method, recorded));
         return ok(res, { refunded: true, amount_kobo: recorded });
       });
 

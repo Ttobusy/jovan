@@ -3,272 +3,259 @@ import { requireUser } from '../auth.js';
 import { api } from '../api.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, emptyState, setBusy, toast } from '../ui.js';
 import { formatNaira } from '../money.js';
-import { fetchPaymentDetails, paymentDetailsHtml } from '../payment-details.js';
+import { fetchPaymentDetails } from '../payment-details.js';
+import { paySlip, proofField, bindProofField, uploadProof, runCountdown } from '../pay-ui.js';
+import { proofCode } from '../proof-code.js';
+import { addToCart } from '../cart.js';
 
 const me = await requireUser();
 const id = new URLSearchParams(location.search).get('id');
-const justPaid = new URLSearchParams(location.search).get('paid') === '1';
+const root = $('#order-root');
+let shown = '';
+let timer = 0;
 
-if (me && id) load();
+if (me && id) { bindReview(); load(); }
+else if (me) location.replace('account.html');
+
+const stamp = (o) => [o.status, o.payment_status, o.manual_payment_submitted_at, o.payment_due_at, ...o.order_items.map((i) => i.fulfillment_status)].join('|');
+
+async function fetchOrder() {
+  return supabase.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle();
+}
 
 async function load() {
-  const { data: order, error } = await supabase.from('orders')
-    .select('*, order_items(*)').eq('id', id).maybeSingle();
-  if (error || !order) {
-    $('#order-root').innerHTML = emptyState('Order not found.', 'Check that you are signed in to the account that placed it.', '<a class="btn btn-sm" href="account.html">My account</a>');
+  const { data: order, error } = await fetchOrder();
+  if (error) {
+    root.innerHTML = emptyState('This order did not load.', 'Check your connection and try again.', '<button class="btn btn-sm" type="button" id="order-retry">Try again</button>');
+    $('#order-retry').addEventListener('click', load);
+    return;
+  }
+  if (!order) {
+    root.innerHTML = emptyState('Order not found.', 'Check that you are signed in to the account that placed it.', '<a class="btn btn-sm" href="account.html">My account</a>');
+    return;
+  }
+  shown = stamp(order);
+  await render(order);
+  watch(order);
+}
+
+/** While something can still change, look for it every 12 seconds. */
+function watch(order) {
+  clearInterval(timer);
+  if (['cancelled', 'refunded', 'completed', 'delivered'].includes(order.status)) return;
+  timer = setInterval(async () => {
+    if (document.hidden) return;
+    const { data } = await fetchOrder();
+    if (!data || stamp(data) === shown) return;
+    const paidNow = data.payment_status === 'success' && !shown.includes('success');
+    // Never redraw over a half-filled form.
+    if (!paidNow && $('#proof-form') && [...document.querySelectorAll('#proof-form input')].some((i) => i.value)) return;
+    if (paidNow) toast('Payment confirmed.', 'success');
+    load();
+  }, 12000);
+}
+
+const FLOW = [['pending_payment', 'Payment'], ['paid', 'Confirmed'], ['processing', 'Being prepared'], ['shipped', 'On the way'], ['delivered', 'Delivered']];
+
+function heading(o) {
+  if (o.status === 'refunded' || o.payment_status === 'refunded') return 'This order was refunded.';
+  if (o.status === 'cancelled') return 'This order was cancelled.';
+  if (o.payment_status === 'success') return 'Thank you for your order.';
+  return o.manual_payment_submitted_at ? 'Your proof is being checked.' : 'Waiting for payment.';
+}
+
+function supportLink(o, about) {
+  const q = new URLSearchParams({ subject: `${about} - order ${o.order_number}`, message: `Order ${o.order_number}\nProof code ${proofCode('order', o.id)}\n\n` });
+  return `support.html?${q}`;
+}
+
+async function render(o) {
+  const at = o.status === 'completed' ? FLOW.length - 1 : FLOW.findIndex(([s]) => s === o.status);
+  const address = o.delivery_address || {};
+  const paid = o.payment_status === 'success';
+  const over = ['cancelled', 'refunded'].includes(o.status);
+  const code = proofCode('order', o.id);
+  let reviewed = new Set();
+  if (paid && o.order_items.length) {
+    const { data } = await supabase.from('reviews').select('order_item_id').eq('customer_id', me.user.id).in('order_item_id', o.order_items.map((i) => i.id));
+    reviewed = new Set((data || []).map((r) => r.order_item_id));
+  }
+
+  root.innerHTML = `
+    <header class="order-head">
+      <div><span class="eyebrow">Order ${escapeHtml(o.order_number)}</span>
+        <h1>${heading(o)}</h1>
+        <p class="muted small">Placed ${formatDate(o.created_at, true)}</p></div>
+      ${paid ? '<span class="paid-stamp" role="img" aria-label="Paid">PAID</span>' : ''}
+    </header>
+    ${over ? '' : `<ol class="track" aria-label="Order progress">${FLOW.map(([, label], i) => `<li class="${i < at ? 'is-done' : i === at ? 'is-now' : ''}"${i === at ? ' aria-current="step"' : ''}>${label}</li>`).join('')}</ol>`}
+    <div id="payment-panel"></div>
+    <div class="grid grid-2 order-grid">
+      <section class="card">
+        <h2>Items</h2>
+        ${o.order_items.map((i) => `
+          <div class="order-line">
+            <span>${escapeHtml(i.title_snapshot)} <span class="muted">× ${i.quantity}</span>
+              ${paid ? `<span class="small muted" style="display:block">${statusLabel(i.fulfillment_status)}</span>` : ''}
+              ${paid && i.product_id && i.vendor_id ? (reviewed.has(i.id) ? '<span class="tiny muted">Reviewed</span>'
+                : `<button class="btn btn-sm btn-ghost no-print" type="button" data-review="${i.id}" data-product="${i.product_id}" data-vendor="${i.vendor_id}">Review</button>`) : ''}</span>
+            <strong class="money">${formatNaira(i.line_total_kobo)}</strong>
+          </div>`).join('')}
+        <div class="summary-line"><span>Subtotal</span><span class="money">${formatNaira(o.subtotal_kobo)}</span></div>
+        <div class="summary-line"><span>Delivery</span><span class="money">${formatNaira(o.delivery_kobo)}</span></div>
+        ${o.discount_kobo ? `<div class="summary-line"><span>Discount</span><span class="money">−${formatNaira(o.discount_kobo)}</span></div>` : ''}
+        <div class="summary-line summary-total"><span>Total</span><span class="money">${formatNaira(o.total_kobo)}</span></div>
+        <div class="cluster no-print" style="margin-top:14px">
+          <button class="btn btn-sm btn-secondary" type="button" id="buy-again">Buy again</button>
+          ${paid ? '<button class="btn btn-sm btn-ghost" type="button" id="print-receipt">Print or save receipt</button>' : ''}
+        </div>
+      </section>
+      <section class="card">
+        <h2>Delivery</h2>
+        <p class="small">${escapeHtml(o.customer_name || '')}<br>${escapeHtml(o.customer_phone || '')}<br>
+          ${escapeHtml([address.street, address.city, address.state, address.landmark].filter(Boolean).join(', ') || 'No address on file')}</p>
+        ${o.notes && !over ? `<p class="small muted">Your note: ${escapeHtml(o.notes)}</p>` : ''}
+        <hr class="hr">
+        <dl class="facts">
+          <div><dt>Order number</dt><dd>${escapeHtml(o.order_number)} <button class="slip-copy no-print" type="button" data-copy="${escapeHtml(o.order_number)}" aria-label="Copy order number">Copy</button></dd></div>
+          <div><dt>Proof code</dt><dd>${code} <button class="slip-copy no-print" type="button" data-copy="${code}" aria-label="Copy proof code">Copy</button></dd></div>
+          ${paid && o.manual_payment_ref ? `<div><dt>Bank reference</dt><dd>${escapeHtml(o.manual_payment_ref)}</dd></div>` : ''}
+          ${paid && o.payment_confirmed_at ? `<div><dt>Payment confirmed</dt><dd>${formatDate(o.payment_confirmed_at, true)}</dd></div>` : ''}
+        </dl>
+        <a class="btn btn-sm btn-secondary no-print" href="${escapeHtml(supportLink(o, 'Problem'))}">Report a problem</a>
+      </section>
+    </div>`;
+
+  document.querySelectorAll('[data-review]').forEach((b) => b.addEventListener('click', () => {
+    $('#rv-item').value = b.dataset.review; $('#rv-product').value = b.dataset.product; $('#rv-vendor').value = b.dataset.vendor;
+    $('#review-dialog').showModal();
+  }));
+  $('#print-receipt')?.addEventListener('click', () => window.print());
+  $('#buy-again').addEventListener('click', (e) => buyAgain(o, e.currentTarget));
+  await panel(o, code);
+}
+
+/** Uses today's price and stock, not the ones on the old order. */
+async function buyAgain(o, btn) {
+  setBusy(btn, true, 'Adding…');
+  const ids = o.order_items.map((i) => i.product_id).filter(Boolean);
+  const { data } = ids.length ? await supabase.from('public_products').select('*').in('id', ids) : { data: [] };
+  const live = (data || []).filter((p) => p.stock > 0);
+  live.forEach((p) => addToCart({ productId: p.id, title: p.title, priceKobo: Number(p.price_kobo), image: p.images?.[0] || '', vendorId: p.vendor_id, vendorName: p.vendor_name, vendorSlug: p.vendor_slug },
+    Math.min(p.stock, o.order_items.find((i) => i.product_id === p.id).quantity)));
+  setBusy(btn, false);
+  if (!live.length) return toast('These items are no longer on sale.', 'error');
+  const missed = o.order_items.length - live.length;
+  toast(missed ? `Added ${live.length}. ${missed} no longer on sale.` : 'Added to your cart.', 'success');
+  setTimeout(() => { location.href = 'cart.html'; }, 700);
+}
+
+async function panel(o, code) {
+  const el = $('#payment-panel');
+  if (o.status === 'cancelled') {
+    el.innerHTML = o.payment_method === 'vendor_direct' ? `<div class="alert alert-warn">No proof of payment arrived in time, so the items went back on sale. If you did pay, tell us and quote <strong>${code}</strong>. <a href="${escapeHtml(supportLink(o, 'I paid for a cancelled order'))}">I paid for this order</a></div>` : '';
+    return;
+  }
+  if (o.payment_status !== 'pending') return;
+  const direct = o.payment_method === 'vendor_direct';
+  if (!direct && o.payment_method !== 'manual_transfer') {
+    el.innerHTML = '<div class="alert alert-warn">Payment is still pending for this order. If you were charged, wait a minute and refresh this page.</div>';
     return;
   }
 
-  const flow = ['pending_payment', 'paid', 'processing', 'shipped', 'delivered', 'completed'];
-  const idx = flow.indexOf(order.status);
-  const address = order.delivery_address || {};
-
-  let reviewed = new Set();
-  if (order.payment_status === 'success' && order.order_items.length) {
-    const { data: revs } = await supabase.from('reviews').select('order_item_id')
-      .eq('customer_id', me.user.id).in('order_item_id', order.order_items.map((i) => i.id));
-    reviewed = new Set((revs || []).map((r) => r.order_item_id));
+  const snap = direct ? o.vendor_payment_snapshot || {} : await fetchPaymentDetails();
+  if (o.manual_payment_submitted_at) {
+    let url = '';
+    if (o.payment_proof_path) url = (await supabase.storage.from('payment-proofs').createSignedUrl(o.payment_proof_path, 3600)).data?.signedUrl || '';
+    const waited = Date.now() - new Date(o.manual_payment_submitted_at).getTime();
+    el.innerHTML = `
+      <section class="card proof-sent">
+        ${url ? `<a class="proof-thumb" href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="Your payment screenshot"></a>` : ''}
+        <div>
+          <h2>Proof sent ${formatDate(o.manual_payment_submitted_at, true)}</h2>
+          <p>${direct ? 'The store is checking its account.' : 'JOVAN is checking its account.'} This page updates by itself when the money is confirmed.</p>
+          <dl class="facts">
+            <div><dt>Amount</dt><dd>${formatNaira(o.total_kobo)}</dd></div>
+            <div><dt>Sender</dt><dd>${escapeHtml(o.manual_payment_sender || '')}</dd></div>
+            <div><dt>Bank reference</dt><dd>${escapeHtml(o.manual_payment_ref || '')}</dd></div>
+            <div><dt>Proof code</dt><dd>${code}</dd></div>
+          </dl>
+          ${waited > 864e5 ? `<p><a class="btn btn-sm btn-secondary" href="${escapeHtml(supportLink(o, 'Payment not confirmed'))}">Ask JOVAN to look into it</a></p>` : ''}
+        </div>
+      </section>`;
+    return;
   }
 
-  $('#order-root').innerHTML = `
-    ${justPaid || order.payment_status === 'success' ? '<div class="alert alert-success">Payment confirmed. Thank you!</div>' : ''}
-    <div class="between">
-      <div>
-        <span class="eyebrow">Order ${escapeHtml(order.order_number)}</span>
-        <h1 style="margin:4px 0">${order.payment_status === 'success' ? 'Thank you for your order.' : 'Waiting for payment.'}</h1>
-        <p class="muted small">Placed ${formatDate(order.created_at, true)}</p>
-      </div>
-      <div class="cluster">
-        <span class="badge ${statusClass(order.status)}">${statusLabel(order.status)}</span>
-        <span class="badge ${statusClass(order.payment_status)}">Payment: ${statusLabel(order.payment_status)}</span>
-      </div>
-    </div>
-
-    ${order.status !== 'cancelled' && order.status !== 'refunded' ? `
-      <ol class="steps" style="margin-top:24px;list-style:none;padding:0">
-        ${flow.map((s, i) => `<li class="step ${i <= idx ? 'active' : ''}"><b>${i + 1}</b> ${statusLabel(s)}</li>`).join('')}
-      </ol>` : ''}
-
-    <div class="grid grid-2" style="margin-top:16px;align-items:start">
-      <div class="card">
-        <h2 style="font-size:1.2rem">Items</h2>
-        ${order.order_items.map((i) => `
-          <div class="order-line">
-            <span>${escapeHtml(i.title_snapshot)} <span class="muted">× ${i.quantity}</span>
-              <div class="small muted">${statusLabel(i.fulfillment_status)}</div>
-              ${order.payment_status === 'success' && i.product_id && i.vendor_id
-                ? (reviewed.has(i.id)
-                    ? '<span class="tiny muted">Reviewed</span>'
-                    : `<button class="btn btn-sm btn-ghost" type="button" data-review="${i.id}" data-product="${i.product_id}" data-vendor="${i.vendor_id}">Review</button>`)
-                : ''}</span>
-            <strong class="money">${formatNaira(i.line_total_kobo)}</strong>
-          </div>`).join('')}
-        <div class="summary-line"><span>Subtotal</span><span class="money">${formatNaira(order.subtotal_kobo)}</span></div>
-        <div class="summary-line"><span>Delivery</span><span class="money">${formatNaira(order.delivery_kobo)}</span></div>
-        ${order.discount_kobo ? `<div class="summary-line"><span>Discount</span><span class="money">−${formatNaira(order.discount_kobo)}</span></div>` : ''}
-        <div class="summary-line summary-total"><span>Total</span><span class="money">${formatNaira(order.total_kobo)}</span></div>
-      </div>
-      <div id="payment-panel" style="grid-column:1/-1"></div>
-      <div class="card">
-        <h2 style="font-size:1.2rem">Delivery</h2>
-        <p class="small">${escapeHtml(order.customer_name || '')}<br>
-          ${escapeHtml(order.customer_phone || '')}<br>
-          ${escapeHtml([address.street, address.city, address.state, address.landmark].filter(Boolean).join(', ') || 'No address on file')}</p>
-        <hr class="hr">
-        <p class="small muted">Keep your order number. Contact the store for delivery updates, or <a href="support.html">JOVAN support</a> for a problem with payment.</p>
-      </div>
+  el.innerHTML = `
+    <div class="pay-now">
+      ${paySlip({
+        title: direct ? 'Pay the store' : 'Transfer to JOVAN', amountKobo: o.total_kobo, bank: snap.bank_name, number: snap.account_number, name: snap.account_name, code,
+        note: direct ? snap.instructions || '' : '', link: direct ? snap.payment_link : '', linkLabel: "Pay on the store's payment page"
+      })}
+      <section class="card">
+        ${direct && o.payment_due_at ? '<div class="pay-clock" id="pay-clock" role="timer"><span>Time left to pay</span><strong data-left></strong><i aria-hidden="true"></i></div>' : ''}
+        <h2>Sent it? Show the store</h2>
+        <form id="proof-form" novalidate>
+          ${direct ? proofField('pf-file') : ''}
+          <div class="field"><label for="pf-sender">Name on the sending account</label><input id="pf-sender" required minlength="2" maxlength="100" autocomplete="name"></div>
+          <div class="field"><label for="pf-ref">Bank reference or session ID</label><input id="pf-ref" required minlength="3" maxlength="80" autocomplete="off" aria-describedby="pf-ref-hint">
+            <span class="hint" id="pf-ref-hint">It is on the receipt in your bank app. This is the bank's number, not your proof code.</span></div>
+          <div class="field"><label for="pf-note">Note <span class="muted">optional</span></label><input id="pf-note" maxlength="500"></div>
+          <div class="alert alert-danger" id="pf-alert" role="alert" hidden></div>
+          <button class="btn btn-block" type="submit" id="pf-submit">Send proof of payment</button>
+        </form>
+      </section>
     </div>`;
 
-  if (order.payment_status !== 'success') await renderPaymentPanel(order);
+  const clock = $('#pay-clock');
+  if (clock) runCountdown(clock, new Date(o.created_at).getTime(), new Date(o.payment_due_at).getTime(), () => {
+    clock.outerHTML = `<div class="alert alert-warn">The time to pay has passed. <strong>Do not send money now.</strong> If you already paid, send your proof below.</div>`;
+  });
 
+  const proof = direct ? bindProofField('pf-file') : null;
+  $('#proof-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = $('#pf-alert');
+    alertBox.hidden = true;
+    const file = proof?.get();
+    if (proof && !file) return;
+    if (!e.target.reportValidity()) return;
+    const btn = $('#pf-submit');
+    try {
+      const body = { order_id: o.id, sender_name: $('#pf-sender').value.trim(), note: $('#pf-note').value.trim() };
+      if (direct) {
+        setBusy(btn, true, 'Uploading…');
+        body.proof_path = await uploadProof(`${me.user.id}/${o.id}`, file);
+        body.reference = $('#pf-ref').value.trim();
+      } else body.transfer_reference = $('#pf-ref').value.trim();
+      setBusy(btn, true, 'Sending…');
+      await api(`/api/payments?action=${direct ? 'submit-vendor-transfer' : 'submit-transfer'}`, { method: 'POST', body });
+      toast('Proof sent.', 'success');
+      await load();
+    } catch (err) {
+      alertBox.textContent = err.message;
+      alertBox.hidden = false;
+      setBusy(btn, false);
+    }
+  });
+}
+
+function bindReview() {
   const dialog = $('#review-dialog');
-  document.querySelectorAll('[data-review]').forEach((b) => b.addEventListener('click', () => {
-    $('#rv-item').value = b.dataset.review;
-    $('#rv-product').value = b.dataset.product;
-    $('#rv-vendor').value = b.dataset.vendor;
-    dialog.showModal();
-  }));
   $('#rv-cancel').addEventListener('click', () => dialog.close());
   $('#review-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('#rv-submit');
     setBusy(btn, true, 'Sending…');
-    const { error: rvErr } = await supabase.from('reviews').insert({
-      order_item_id: $('#rv-item').value,
-      product_id: $('#rv-product').value,
-      vendor_id: $('#rv-vendor').value,
-      customer_id: me.user.id,
-      rating: Number($('#rv-rating').value),
-      title: $('#rv-title').value.trim() || null,
-      body: $('#rv-body').value.trim()
+    const { error } = await supabase.from('reviews').insert({
+      order_item_id: $('#rv-item').value, product_id: $('#rv-product').value, vendor_id: $('#rv-vendor').value, customer_id: me.user.id,
+      rating: Number($('#rv-rating').value), title: $('#rv-title').value.trim() || null, body: $('#rv-body').value.trim()
     });
     setBusy(btn, false);
-    btn.textContent = 'Submit review';
-    if (rvErr) return toast(rvErr.message, 'error');
+    if (error) return toast(error.message, 'error');
     dialog.close();
+    e.target.reset();
     toast('Thank you - your review was sent for moderation.', 'success');
-    setTimeout(() => location.reload(), 800);
-  });
-}
-
-async function renderPaymentPanel(order) {
-  const panel = $('#payment-panel');
-  if (!panel) return;
-  const details = await fetchPaymentDetails();
-
-  if (order.payment_method === 'vendor_direct') return renderVendorDirect(order, panel);
-
-  if (order.payment_method !== 'manual_transfer') {
-    panel.innerHTML = '<div class="alert alert-warn">Payment is still pending for this order. If you were charged, wait a minute and refresh - Paystack confirms automatically.</div>';
-    return;
-  }
-
-  panel.innerHTML = `
-    <div class="grid grid-2" style="margin-top:16px">
-      <div>${paymentDetailsHtml(details, { heading: 'Transfer to JOVAN', amountKobo: order.total_kobo, money: formatNaira })}</div>
-      <div class="card">
-        ${order.manual_payment_submitted_at
-          ? `<h2 style="font-size:1.2rem" class="mt-0">Transfer submitted</h2>
-             <p class="small">Sender: <strong>${escapeHtml(order.manual_payment_sender || '')}</strong><br>
-               Reference: <strong>${escapeHtml(order.manual_payment_ref || '')}</strong><br>
-               Submitted ${formatDate(order.manual_payment_submitted_at, true)}</p>
-             <div class="alert">We are checking the account. Your order is marked paid once JOVAN confirms it.</div>`
-          : `<h2 style="font-size:1.2rem" class="mt-0">Already sent the transfer?</h2>
-             <form id="transfer-form">
-               <div class="field"><label for="tr-sender">Name on the transfer</label><input id="tr-sender" required maxlength="100" autocomplete="name"></div>
-               <div class="field"><label for="tr-ref">Transfer reference / session ID</label><input id="tr-ref" required maxlength="80"><span class="hint">Use <strong>${escapeHtml(order.order_number)}</strong> in your narration so the payment can be matched to this order.</span></div>
-               <div class="field"><label for="tr-note">Note <span class="muted">optional</span></label><textarea id="tr-note" maxlength="500" style="min-height:70px"></textarea></div>
-               <button class="btn btn-block" type="submit" id="tr-submit">I have paid - submit details</button>
-             </form>`}
-      </div>
-    </div>`;
-
-  bindManualForm(order);
-}
-
-async function renderVendorDirect(order, panel) {
-  const snap = order.vendor_payment_snapshot || {};
-  const deadline = order.payment_due_at ? new Date(order.payment_due_at) : null;
-  const submitted = Boolean(order.manual_payment_submitted_at);
-  let proofUrl = '';
-  if (order.payment_proof_path) {
-    const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(order.payment_proof_path, 3600);
-    proofUrl = data?.signedUrl || '';
-  }
-
-  panel.innerHTML = `
-    <div class="grid grid-2" style="margin-top:16px">
-      <div>${paymentDetailsHtml({
-        bank_name: snap.bank_name || '',
-        account_number: snap.account_number || '',
-        account_name: snap.account_name || '',
-        instructions: snap.instructions || 'Use your order number as the transfer description, then upload your proof here.'
-      }, { heading: 'Pay the store directly', amountKobo: order.total_kobo, money: formatNaira })}
-      ${snap.payment_link ? `<p style="margin-top:8px"><a class="btn btn-secondary btn-sm" href="${escapeHtml(snap.payment_link)}" target="_blank" rel="noopener">Pay on the store's payment page ↗</a></p>` : ''}</div>
-      <div class="card">
-        ${deadline ? `<div class="alert" id="pay-deadline" role="status">Time left to pay: <strong id="pay-countdown">…</strong></div>` : ''}
-        ${submitted ? `
-          <h2 style="font-size:1.2rem" class="mt-0">Proof submitted</h2>
-          <p class="small">Sender: <strong>${escapeHtml(order.manual_payment_sender || '')}</strong><br>
-            Reference: <strong>${escapeHtml(order.manual_payment_ref || '')}</strong><br>
-            Submitted ${formatDate(order.manual_payment_submitted_at, true)}</p>
-          ${proofUrl ? `<a class="btn btn-sm btn-secondary" href="${escapeHtml(proofUrl)}" target="_blank" rel="noopener">View your proof</a>` : ''}
-          <div class="alert" style="margin-top:10px">Waiting for the store to confirm. Your order is marked paid once they do.</div>`
-        : `<h2 style="font-size:1.2rem" class="mt-0">Already paid?</h2>
-           <form id="vendor-transfer-form">
-             <div class="field"><label for="vt-file">Payment screenshot</label>
-               <input id="vt-file" type="file" accept="image/jpeg,image/png,image/webp" required>
-               <span class="hint">JPEG, PNG or WebP, max 5MB.</span></div>
-             <div class="field"><label for="vt-sender">Name on the transfer</label><input id="vt-sender" required maxlength="100"></div>
-             <div class="field"><label for="vt-ref">Transfer reference / session ID</label><input id="vt-ref" required maxlength="80"><span class="hint">Use <strong>${escapeHtml(order.order_number)}</strong> in your narration so the payment can be matched to this order.</span></div>
-             <div class="field"><label for="vt-note">Note <span class="muted">optional</span></label><textarea id="vt-note" maxlength="500" style="min-height:60px"></textarea></div>
-             <button class="btn btn-block" type="submit" id="vt-submit">I have paid - submit proof</button>
-           </form>`}
-      </div>
-    </div>`;
-
-  if ($('#vt-ref') && !$('#vt-ref').value) $('#vt-ref').value = order.order_number;
-
-  if (deadline) {
-    const el = $('#pay-countdown');
-    const tick = () => {
-      const ms = deadline.getTime() - Date.now();
-      if (!el) return;
-      if (ms <= 0) {
-        el.textContent = 'closed';
-        $('#pay-deadline')?.classList.add('alert-danger');
-        $('#vt-submit')?.setAttribute('disabled', '');
-        return;
-      }
-      const m = Math.floor(ms / 60000);
-      const sec = Math.floor((ms % 60000) / 1000);
-      el.textContent = `${m}m ${String(sec).padStart(2, '0')}s`;
-    };
-    tick();
-    setInterval(tick, 1000);
-  }
-
-  $('#vendor-transfer-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const file = $('#vt-file').files[0];
-    if (!file) return toast('Choose your payment screenshot.', 'error');
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('Use a JPEG, PNG or WebP image.', 'error');
-    if (file.size > 5 * 1024 * 1024) return toast('The screenshot must be under 5MB.', 'error');
-
-    const btn = $('#vt-submit');
-    setBusy(btn, true, 'Submitting…');
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-50);
-    const proofPath = `${me.user.id}/${order.id}/${crypto.randomUUID()}-${safe}`;
-    const { error: upErr } = await supabase.storage.from('payment-proofs').upload(proofPath, file, { upsert: false });
-    if (upErr) {
-      toast(upErr.message, 'error');
-      setBusy(btn, false);
-      btn.textContent = 'I have paid - submit proof';
-      return;
-    }
-    try {
-      await api('/api/payments?action=submit-vendor-transfer', {
-        method: 'POST',
-        body: {
-          order_id: order.id,
-          sender_name: $('#vt-sender').value.trim(),
-          reference: $('#vt-ref').value.trim(),
-          proof_path: proofPath,
-          note: $('#vt-note').value.trim()
-        }
-      });
-      toast('Proof submitted. The store will confirm it.', 'success');
-      setTimeout(() => location.reload(), 800);
-    } catch (err) {
-      toast(err.message, 'error');
-      setBusy(btn, false);
-      btn.textContent = 'I have paid - submit proof';
-    }
-  });
-}
-
-async function bindManualForm(order) {
-  if ($('#tr-ref') && !$('#tr-ref').value) $('#tr-ref').value = order.order_number;
-  $('#transfer-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = $('#tr-submit');
-    setBusy(btn, true, 'Submitting…');
-    try {
-      await api('/api/payments?action=submit-transfer', {
-        method: 'POST',
-        body: {
-          order_id: order.id,
-          sender_name: $('#tr-sender').value.trim(),
-          transfer_reference: $('#tr-ref').value.trim(),
-          note: $('#tr-note').value.trim()
-        }
-      });
-      toast('Transfer details submitted. We will confirm it.', 'success');
-      setTimeout(() => location.reload(), 800);
-    } catch (err) {
-      toast(err.message, 'error');
-      setBusy(btn, false);
-      btn.textContent = 'I have paid - submit details';
-    }
+    load();
   });
 }

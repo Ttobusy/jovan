@@ -19,6 +19,7 @@ http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
   catch { res.writeHead(400).end('Bad request'); return; }
+  if (pathname.startsWith('/s/')) { res.writeHead(302, { location: `/store.html?slug=${encodeURIComponent(pathname.slice(3))}&via=link` }).end(); return; }
   if (pathname.endsWith('/')) pathname += 'index.html';
   const file = path.normalize(path.join(root, pathname));
   if (!file.startsWith(root)) { res.writeHead(403).end('Forbidden'); return; }

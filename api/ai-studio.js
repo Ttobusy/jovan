@@ -7,6 +7,7 @@ import { requireVendor } from './_lib/auth.js';
 import { audit } from './_lib/audit.js';
 import { rateLimit } from './_lib/rate.js';
 import { TEMPLATES, buildTemplateDraft } from './_lib/draft.js';
+import { DRAFTS } from '../js/plans.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -114,11 +115,11 @@ async function generate(req, res) {
   const { data: bundle } = await db.from('subscriptions').select('plan')
     .eq('account_id', me.user.id).eq('status', 'active')
     .gt('current_period_end', new Date().toISOString()).maybeSingle();
-  const limit = bundle?.plan === 'pro' || me.vendor.plan === 'pro' ? 20 : 5;
+  const limit = Math.max(DRAFTS[bundle?.plan] || 5, DRAFTS[me.vendor.plan] || 5);
   await db.from('ai_usage').upsert({ vendor_id: me.vendor.id, period, limit_count: limit }, { onConflict: 'vendor_id,period' });
   const { data: allowed, error: creditErr } = await db.rpc('consume_ai_credit', { p_vendor_id: me.vendor.id });
   if (creditErr) return fail(res, 500, 'Could not check your AI credits');
-  if (!allowed) return fail(res, 402, 'Monthly AI Studio limit reached. Upgrade to Pro for 20 drafts a month.', 'limit');
+  if (!allowed) return fail(res, 402, 'You have used all your AI Studio drafts for this month. Featured has 10 a month and Pro has 20.', 'limit');
 
   const ai = await anthropicDraft(me.vendor, brief, template);
   const draft = cleanDraft(ai || buildTemplateDraft({ template, vendor: me.vendor, brief }), template, me.vendor, brief, ai ? 'ai' : 'template');
@@ -143,7 +144,7 @@ async function publish(req, res) {
   if (!session) return fail(res, 404, 'Draft not found');
   if (!session.draft || typeof session.draft !== 'object') return fail(res, 409, 'This draft is empty');
 
-  await db.from('vendors').update({ theme: session.draft }).eq('id', me.vendor.id);
+  await db.from('vendors').update({ theme: { ...session.draft, offer: me.vendor.theme?.offer, pins: me.vendor.theme?.pins } }).eq('id', me.vendor.id);
   await db.from('storefront_versions').insert({ vendor_id: me.vendor.id, created_by: me.user.id, source: 'ai', snapshot: session.draft });
   await db.from('ai_sessions').update({ status: 'published' }).eq('id', session.id);
   await audit(req, me.user.id, 'vendor.storefront.published', { entity: 'vendors', entityId: me.vendor.id, after: { session_id: session.id } });

@@ -1,4 +1,5 @@
 import { supabase } from '../supabase.js';
+import { DRAFTS } from '../plans.js';
 import { api } from '../api.js';
 import { $, escapeHtml, formatDate, setBusy, toast } from '../ui.js';
 import { vendorContext } from './vendor-common.js';
@@ -48,7 +49,7 @@ async function init({ me, vendor }) {
   renderTemplates();
   const period = new Date().toISOString().slice(0, 8) + '01';
   const { data: usage } = await supabase.from('ai_usage').select('used, limit_count').eq('vendor_id', vendor.id).eq('period', period).maybeSingle();
-  $('#credit-note').textContent = `${usage?.used ?? 0} of ${usage?.limit_count ?? (vendor.plan === 'pro' ? 20 : 5)} drafts used this month.`;
+  $('#credit-note').textContent = `${usage?.used ?? 0} of ${usage?.limit_count ?? (DRAFTS[vendor.plan] || 5)} drafts used this month.`;
 
   document.querySelectorAll('[data-example]').forEach((b) => b.addEventListener('click', () => {
     $('#brief').value = b.dataset.example;

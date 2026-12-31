@@ -1,0 +1,5 @@
+# Working notes, database files and tests stay in GitHub, not on the website.
+/*.md
+/supabase
+/tests
+/tools

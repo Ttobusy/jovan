@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vendor pricing - JOVAN</title>
   <meta name="description" content="No monthly vendor fee. Category-based commission on successful sales, plus optional Pro and Featured plans.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
+  <link rel="stylesheet" href="css/film.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/pricing.html">
@@ -21,36 +23,64 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Vendor pricing - JOVAN">
   <meta name="twitter:description" content="No monthly vendor fee. Category-based commission on successful sales, plus optional Pro and Featured plans.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/pricing.js">
+  <link rel="modulepreload" href="js/money.js">
+  <link rel="modulepreload" href="js/commission.js">
+  <link rel="modulepreload" href="js/plans.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main">
-    <section class="hero story-hero">
-      <div class="container story-split" style="align-items:center">
+    <section class="film-hero">
+      <img src="assets/film/tote.webp?v=3" alt="" width="1600" height="800" fetchpriority="high">
+      <div class="container">
         <div>
           <span class="eyebrow" data-reveal>03 / The price of a sale</span>
-          <h1 class="display" style="font-size:clamp(44px,7.5vw,104px)" data-reveal data-reveal-delay="1">No monthly fee. <em>Pay when you sell.</em></h1>
-          <p class="lead" data-reveal data-reveal-delay="2">Opening a store and listing products is free. JOVAN takes a category-based commission from each successful, verified sale. Paystack processing fees are separate.</p>
+          <h1 class="display" data-reveal data-reveal-delay="1">No monthly fee. <em>Pay when you sell.</em></h1>
+          <p class="lead" data-reveal data-reveal-delay="2">Opening a store and listing products is free. JOVAN takes a category-based commission from each successful, verified sale.</p>
           <div class="hero-actions" data-reveal data-reveal-delay="3">
             <a class="btn" href="auth.html?mode=signup&role=vendor">Open your store</a>
             <a class="btn btn-secondary" href="#rates">See commission rates</a>
           </div>
         </div>
+      </div>
+    </section>
+    <div class="container price-lift">
         <div class="price-story card" data-reveal data-reveal-delay="2" aria-label="How a sale is split">
           <p class="story-kicker" style="margin-bottom:14px">One sale, in Naira</p>
-          <div class="price-story-amount"><span class="muted small">A customer pays</span> <strong id="story-amount" class="money">N25,000</strong></div>
+          <div class="price-story-amount"><span class="muted small">A customer pays</span> <strong id="story-amount" class="money">₦25,000</strong></div>
           <div class="price-story-bar" id="price-story-bar" style="--fee-pct:15%">
-            <div class="price-story-net"><span>You keep</span><strong id="story-net">N21,250</strong></div>
-            <div class="price-story-fee"><span>JOVAN <b id="story-rate">15%</b></span><strong id="story-fee">N3,750</strong></div>
+            <div class="price-story-net"><span>You keep</span><strong id="story-net">₦21,250</strong></div>
+            <div class="price-story-fee"><span>JOVAN <b id="story-rate">15%</b></span><strong id="story-fee">₦3,750</strong></div>
           </div>
           <p class="small muted" style="margin:12px 0 0">Move the calculator below to see your own numbers. The rate comes from the category you pick.</p>
         </div>
-      </div>
-    </section>
+    </div>
 
     <section class="section container">
       <div class="grid grid-3" id="plans">
-        <div class="card"><span class="eyebrow">Free</span><h2>Free store</h2><p class="muted small">Everything you need to start selling.</p><p class="money" style="font-size:1.6rem">N0<span class="small muted"> / month</span></p><ul class="small"><li>Storefront + marketplace listing</li><li>Product management</li><li>Order management</li><li>5 AI Studio drafts a month</li></ul><a class="btn btn-block" href="auth.html?mode=signup&role=vendor">Start free</a></div>
+        <div class="card"><span class="eyebrow">Free</span><h2>Free store</h2><p class="muted small">Everything you need to start selling.</p><p class="money" style="font-size:1.6rem">₦0<span class="small muted"> / month</span></p><ul class="small"><li>Storefront + marketplace listing</li><li>Product management</li><li>Order management</li><li>5 AI Studio drafts a month</li></ul><a class="btn btn-block" href="auth.html?mode=signup&role=vendor">Start free</a></div>
         <div class="card" id="plan-pro"></div>
         <div class="card" id="plan-featured"></div>
       </div>
@@ -69,12 +99,12 @@
           </div>
           <div class="card">
             <h3 class="mt-0">Fee calculator</h3>
-            <div class="field"><label for="calc-amount">Sale amount (N)</label><input id="calc-amount" inputmode="decimal" value="25000"></div>
+            <div class="field"><label for="calc-amount">Sale amount (₦)</label><input id="calc-amount" inputmode="decimal" value="25000"></div>
             <div class="field"><label for="calc-cat">Category</label><select id="calc-cat"></select></div>
-            <div class="summary-line"><span>Customer pays</span><span class="money" id="calc-total">N25,000</span></div>
-            <div class="summary-line"><span>JOVAN commission</span><span class="money" id="calc-fee">N0</span></div>
-            <div class="summary-line summary-total"><span>You keep</span><span class="money" id="calc-net">N25,000</span></div>
-            <p class="tiny muted" style="margin-top:10px">Estimate only. Paystack's processing fee is separate and is not shown here.</p>
+            <div class="summary-line"><span>Customer pays</span><span class="money" id="calc-total">₦25,000</span></div>
+            <div class="summary-line"><span>JOVAN commission</span><span class="money" id="calc-fee">₦0</span></div>
+            <div class="summary-line summary-total"><span>You keep</span><span class="money" id="calc-net">₦25,000</span></div>
+            <p class="tiny muted" style="margin-top:10px">Estimate only.</p>
           </div>
         </div>
       </div>
@@ -83,10 +113,10 @@
     <section class="section container faq" style="padding-top:0">
       <span class="eyebrow">Questions</span>
       <h2>Straight answers</h2>
-      <details open><summary>When is commission charged?</summary><p>On each successful, verified Paystack sale, starting from your first sale. There is no commission-free period.</p></details>
+      <details open><summary>When is commission charged?</summary><p>On each successful, confirmed sale, starting from your first sale. There is no commission-free period.</p></details>
       <details><summary>Do customers pay extra?</summary><p>No. JOVAN adds no surcharge to the buyer's total. The listed price is what the buyer pays, plus delivery set by the store.</p></details>
       <details><summary>What do Pro and Featured add?</summary><p>Pro adds more AI Studio drafts, advanced analytics and priority support. Featured places your store in highlighted marketplace spots for 30 days. Both are optional - commission applies on every sale either way.</p></details>
-      <details><summary>How do I get paid?</summary><p>Connect your bank through your vendor workspace. In split mode, Paystack sends your share to your subaccount at checkout. JOVAN records the settlement after delivery and the release window.</p></details>
+      <details><summary>How do I get paid?</summary><p>Customers pay your bank account directly. You pay commission from your workspace.</p></details>
     </section>
   </main>
   <div id="app-footer"></div>

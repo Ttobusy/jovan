@@ -6,7 +6,6 @@ import { vendorContext, getCategories } from './vendor-common.js';
 import { PRESETS, themePalette } from '../theme.js';
 
 const ctx = await vendorContext();
-if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');
 
 let vendor;
 let me;
@@ -180,10 +179,13 @@ async function loadVersions() {
   document.querySelectorAll('[data-restore]').forEach((b) => b.addEventListener('click', async () => {
     const { data: version } = await supabase.from('storefront_versions').select('snapshot').eq('id', b.dataset.restore).maybeSingle();
     if (!version?.snapshot) return;
-    const { error } = await supabase.from('vendors').update({ theme: version.snapshot }).eq('id', vendor.id);
+    const { error } = await supabase.from('vendors').update({ theme: { ...version.snapshot, offer: vendor.theme?.offer, pins: vendor.theme?.pins } }).eq('id', vendor.id);
     if (error) return toast(error.message, 'error');
     await supabase.from('storefront_versions').insert({ vendor_id: vendor.id, created_by: me.user.id, source: 'restore', snapshot: version.snapshot });
     toast('Version restored.', 'success');
     setTimeout(() => location.reload(), 600);
   }));
 }
+
+// Last, so everything above exists before the page starts.
+if (ctx?.vendor) init(); else if (ctx) location.replace('vendor-dashboard.html');

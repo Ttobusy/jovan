@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in or create your account - JOVAN</title>
   <meta name="description" content="Sign in to JOVAN or create a customer or vendor account.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/jovan.css">
+  <link rel="stylesheet" href="css/film.css">
   <script src="js/theme-init.js"></script>
   <script src="js/lite-init.js"></script>
   <link rel="canonical" href="https://jovanon.vercel.app/auth.html">
@@ -21,31 +23,40 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Sign in or create your account - JOVAN">
   <meta name="twitter:description" content="Sign in to JOVAN or create a customer or vendor account.">
+  <!-- modules -->
+  <link rel="modulepreload" href="js/boot.js">
+  <link rel="modulepreload" href="js/layout.js">
+  <link rel="modulepreload" href="js/demo-data.js">
+  <link rel="modulepreload" href="js/logo.js">
+  <link rel="modulepreload" href="js/header.js">
+  <link rel="modulepreload" href="js/cart.js">
+  <link rel="modulepreload" href="js/auth.js">
+  <link rel="modulepreload" href="js/supabase.js">
+  <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/copy.js">
+  <link rel="modulepreload" href="js/concierge.js">
+  <link rel="modulepreload" href="js/dashboard-shell.js">
+  <link rel="modulepreload" href="js/links.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/motion.js">
+  <link rel="modulepreload" href="js/film.js">
+  <link rel="modulepreload" href="js/film-frames.js">
+  <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/pages/auth.js">
+  <!-- /modules -->
 </head>
 <body data-shell="public">
   <div id="app-header"></div>
   <main id="main" class="auth-wrap auth-story-wrap">
     <div class="auth-shell">
-      <aside class="auth-story" id="auth-story" data-mode="login" data-role="customer" aria-hidden="true">
+      <aside class="auth-story door-scene" id="auth-story" data-mode="login" data-role="customer" aria-hidden="true">
+        <img src="assets/film/door.webp?v=3" alt="" width="1100" height="1300">
+        <div class="door-copy">
         <span class="eyebrow">04 / The door</span>
         <p class="auth-story-line" id="auth-story-note">Welcome back.</p>
-        <svg class="story-figure draw-on-view in-view" viewBox="0 0 360 420" focusable="false">
-          <path class="draw-path" pathLength="1" d="M40 360 L320 360" fill="none" stroke="var(--line)" stroke-width="2"/>
-          <path class="draw-path" pathLength="1" d="M120 360 L120 120 L240 120 L240 360" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
-          <path class="draw-path" pathLength="1" d="M120 120 L180 72 L240 120" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <g class="draw-fill">
-            <rect class="auth-door" x="148" y="190" width="64" height="170" rx="2" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.8"/>
-            <circle class="auth-knob" cx="198" cy="280" r="3.5" fill="var(--gold)"/>
-            <rect x="154" y="198" width="52" height="60" rx="1" fill="none" stroke="var(--ink-muted)" stroke-width="1" opacity=".7"/>
-            <path class="auth-sign-vendor" d="M132 150 h96 v28 h-96 z" fill="var(--surface)" stroke="var(--terracotta)" stroke-width="1.5"/>
-            <text class="auth-sign-vendor" x="180" y="169" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" letter-spacing="2" fill="var(--terracotta)">MY STORE</text>
-            <path class="auth-sign-customer" d="M138 150 h84 v28 h-84 z" fill="var(--surface)" stroke="var(--gold)" stroke-width="1.5"/>
-            <text class="auth-sign-customer" x="180" y="169" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="10" letter-spacing="2" fill="var(--ink)">WELCOME</text>
-          </g>
-          <path class="draw-path" pathLength="1" d="M70 330 C95 300 95 260 120 250" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" style="transition-delay:450ms"/>
-          <circle cx="70" cy="330" r="4" fill="var(--gold)"/>
-        </svg>
-        <p class="small muted" style="margin-top:14px;max-width:28ch">One account for shopping and selling. Naira first.</p>
+        <p class="small muted" style="max-width:28ch;margin:0">One account for shopping and selling. Naira first.</p>
+        </div>
       </aside>
 
       <section class="auth-card" aria-labelledby="auth-title">
