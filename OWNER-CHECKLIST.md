@@ -44,7 +44,7 @@ Things only you (the account owner) can do. Tick them off before launch.
 
 ## Product decisions still open
 
-- [ ] Confirm or change the commission rates (currently 7–22% by category).
+- [ ] Confirm or change the commission rates (currently 7–20% by category).
 - [ ] Confirm or change plan prices: Pro ₦12,500/month, Featured ₦5,000/30 days,
       AI Studio ₦9,500/month.
 - [ ] Founding Vendor offer: currently dropped. Re-add it only if you want it.

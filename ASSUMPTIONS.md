@@ -58,7 +58,7 @@ Everything else - structure, visuals, copy, payment flow, dashboards, AI Studio
 
 | Setting | Assumed value | Where to change |
 |---|---|---|
-| Commission range | 7%–22% by category | Admin → Settings → Commission rates |
+| Commission range | 7%–20% by category | Admin → Settings → Commission rates |
 | Fashion / Beauty / Home / Others | 12% / 15% / 12% / 15% | same |
 | Electronics / Food / Crafts / Digital / Services | 7% / 10% / 10% / 20% / 15% | same |
 | Pro plan | ₦12,500 / month | Admin → Settings → `pricing` JSON |
@@ -69,7 +69,7 @@ Everything else - structure, visuals, copy, payment flow, dashboards, AI Studio
 | Unpaid order expiry | 30 minutes | `expire_pending_orders` |
 
 These are starting assumptions, not facts from the brief. They are benchmarked
-to the public 7–22% range that the existing JOVAN site displays.
+to the public 7–20% range that the existing JOVAN site displays.
 
 ## Technical assumptions
 

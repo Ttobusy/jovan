@@ -29,7 +29,7 @@ this rebuild is new.
 - Address the reader as *you*; JOVAN is *we* only when speaking as the platform.
 - No exclamation marks in product UI. No emoji in product UI.
 - Numbers: `₦12,500` (symbol, thousands separators, no decimals unless kobo are
-  material), dates `19 Dec 2026`, percentages `7%`–`22%`.
+  material), dates `19 Dec 2026`, percentages `7%`–`20%`.
 
 ---
 
