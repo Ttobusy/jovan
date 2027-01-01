@@ -38,7 +38,7 @@ const VENDOR_NAV = [
   { label: 'Discounts', href: 'vendor-marketing.html', icon: 'discounts' },
   { label: 'Analytics', href: 'vendor-analytics.html', icon: 'analytics' },
   { label: 'Online store', href: 'vendor-storefront.html', icon: 'store' },
-  { label: 'BizLedger', href: 'https://jdashboardy.vercel.app/', icon: 'ledger', external: true }
+  { label: 'BizLedger', href: `https://jdashboardy.vercel.app/${demoOn ? 'demo' : 'dashboard'}`, icon: 'ledger', external: true }
 ];
 
 const ADMIN_NAV = [

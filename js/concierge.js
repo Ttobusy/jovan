@@ -8,7 +8,7 @@ export const TOPICS = [
     id: 'bizledger', title: 'What BizLedger is',
     keys: ['bizledger', 'biz ledger', 'bookkeeping', 'accounting', 'my books', 'track profit', 'bizledger free', 'bizledger cost', 'bizledger price', 'pay for bizledger'],
     answer: 'BizLedger keeps your business records: sales, stock, expenses, profit and who owes you. Once you connect it, your products appear there as you list them on JOVAN, with photo, price and stock, and each paid order is recorded as a sale, with JOVAN\'s commission as a cost. It has its own account, separate from JOVAN, and is free while your JOVAN store is connected. It is optional.',
-    links: [['Connect it in Settings', 'vendor-settings.html#bizledger'], ['Open BizLedger', 'https://jdashboardy.vercel.app/']]
+    links: [['Connect it in Settings', 'vendor-settings.html#bizledger'], ['Open BizLedger', 'https://jdashboardy.vercel.app/dashboard']]
   },
   {
     id: 'bizledger-connect', title: 'Connecting BizLedger',
