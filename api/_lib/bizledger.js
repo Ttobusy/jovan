@@ -119,6 +119,12 @@ export async function shareStore(key, vendor) {
   } catch { return null; }
 }
 
+/** True when this sealed key is the one BizLedger is asking about. */
+export function holdsKey(sealed, keyHash) {
+  if (!/^[0-9a-f]{64}$/.test(String(keyHash))) return false;
+  return crypto.timingSafeEqual(Buffer.from(sha(openKey(sealed))), Buffer.from(keyHash));
+}
+
 /** A pass looks like store.expiry.nonce.signature. Returns its parts, or null. */
 export function readPass(pass) {
   const m = /^([0-9a-f-]{36})\.(\d{10})\.([0-9a-f]{32})\.([0-9a-f]{64})$/.exec(String(pass));

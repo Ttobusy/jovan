@@ -6,7 +6,7 @@ import { audit } from './_lib/audit.js';
 import { createSubaccount, createTransferRecipient, initiateTransfer, listBanks } from './_lib/paystack.js';
 import { rateLimit } from './_lib/rate.js';
 import { emailOrder } from './_lib/email.js';
-import { openKey, passIsGood, readPass, shareStore, checkKey, flushBizLedger, isKey, releaseListings, sealKey } from './_lib/bizledger.js';
+import { holdsKey, openKey, passIsGood, readPass, shareStore, checkKey, flushBizLedger, isKey, releaseListings, sealKey } from './_lib/bizledger.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -184,9 +184,12 @@ async function bizledger(req, res, action) {
     if (checked.error) return fail(res, 400, checked.error, 'key');
     const { error } = await db.from('bizledger_links').upsert({
       vendor_id: vendorId, key_cipher: sealKey(key), business_name: checked.business, status: 'on', connected_at: new Date().toISOString(),
-      store_secret: await shareStore(key, me.vendor)
+      store_secret: null
     });
     if (error) return fail(res, 500, 'Could not save the connection');
+    // Saved first: BizLedger asks back whether this store really holds the key.
+    const shared = await shareStore(key, me.vendor);
+    if (shared) await db.from('bizledger_links').update({ store_secret: shared }).eq('vendor_id', vendorId);
     await audit(req, me.user.id, 'vendor.bizledger.connected', { entity: 'vendors', entityId: vendorId });
   }
   if (action === 'manage') {
@@ -213,6 +216,17 @@ async function bizledger(req, res, action) {
     await flushBizLedger(db, { vendorId, budgetMs: 8000 });
   }
   return ok(res, await bizledgerState(db, vendorId));
+}
+
+/** BizLedger asks whether a store is real and holds a key before treating it as connected. */
+async function bizledgerHolds(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const { store_id, key_hash } = await readJson(req);
+  if (!/^[0-9a-f-]{36}$/.test(String(store_id))) return ok(res, { holds: false });
+  const { data: link, error } = await adminClient().from('bizledger_links').select('key_cipher').eq('vendor_id', store_id).maybeSingle();
+  // "No" ends a seller's free plan, so trouble on our side must never sound like one.
+  if (error) return fail(res, 503, 'Could not check right now', 'busy');
+  return ok(res, { holds: Boolean(link) && holdsKey(link.key_cipher, key_hash) });
 }
 
 /** Opens the seller's workspace inside BizLedger. The pass proves who is asking. */
@@ -280,6 +294,7 @@ export default wrap(async (req, res) => {
     case 'bizledger-disconnect': return bizledger(req, res, 'disconnect');
     case 'bizledger-sync': return bizledgerSync(req, res);
     case 'bizledger-manage': return bizledger(req, res, 'manage');
+    case 'bizledger-holds': return bizledgerHolds(req, res);
     case 'bizledger-enter': return enterFromBizLedger(req, res);
     case 'bizledger-retry': return bizledger(req, res, 'retry');
     case 'delete-store': return deleteStore(req, res);

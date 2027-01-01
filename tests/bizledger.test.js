@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { isKey, listingFor, openKey, passIsGood, readPass, requestsFor, sealKey } from '../api/_lib/bizledger.js';
+import { holdsKey, isKey, listingFor, openKey, passIsGood, readPass, requestsFor, sealKey } from '../api/_lib/bizledger.js';
 
 const line = { product_id: 'p1', title_snapshot: 'Ankara bag', quantity: 2, unit_price_kobo: 750000, line_total_kobo: 1500000, commission_kobo: 150000 };
 const order = { order_number: 'JV-1', payment_method: 'vendor_direct', total_kobo: 1600000, delivery_kobo: 150000, discount_kobo: 50000, refunded_kobo: null };
@@ -94,4 +94,12 @@ test('the key is unreadable without the server secret', () => {
   assert.equal(openKey(sealed), key);
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'two';
   assert.throws(() => openKey(sealed));
+});
+
+test('a store vouches only for the key it holds', () => {
+  const hash = (k) => crypto.createHash('sha256').update(k).digest('hex');
+  const key = 'bl_' + 'k'.repeat(32);
+  assert.ok(holdsKey(sealKey(key), hash(key)));
+  assert.ok(!holdsKey(sealKey(key), hash('bl_' + 'x'.repeat(32))));
+  for (const odd of [undefined, '', 'abc', key]) assert.ok(!holdsKey(sealKey(key), odd));
 });
