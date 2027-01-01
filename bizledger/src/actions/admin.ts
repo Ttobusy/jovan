@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { friendlyError } from "@/lib/action-utils";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { readProofCode } from "@/lib/proof-code";
 
 export interface AdminState {
   error?: string;
@@ -121,7 +124,7 @@ export async function getAdminStats(): Promise<AdminStats> {
 
   const [businesses, subscriptions, sales] = await Promise.all([
     admin.from("businesses").select("id, status", { count: "exact", head: true }),
-    admin.from("subscriptions").select("plan_code, status, amount"),
+    admin.from("subscriptions").select("plan_code, status, amount").or(`status.neq.active,current_period_end.gt.${new Date().toISOString()}`),
     admin.from("sales").select("id, created_at"),
   ]);
 
@@ -242,4 +245,91 @@ export async function listBillingEvents(limit = 30): Promise<
     .order("processed_at", { ascending: false })
     .limit(limit);
   return data ?? [];
+}
+
+export interface TransferRow {
+  reference: string;
+  plan_code: string;
+  amount_kobo: number;
+  status: "pending" | "sent" | "failed" | "paid" | "review";
+  bank_ref: string | null;
+  sent_kobo: number | null;
+  decided_at: string | null;
+  /** Another payment that gave the same bank reference. */
+  twin: string | null;
+  sender_name: string | null;
+  sent_at: string | null;
+  note: string | null;
+  created_at: string;
+  business: string;
+}
+
+const TRANSFER = "reference, plan_code, amount_kobo, status, bank_ref, bank_ref_flat, sent_kobo, sender_name, sent_at, decided_at, note, created_at, businesses(name)";
+
+async function withTwins(data: unknown): Promise<TransferRow[]> {
+  const rows = (data ?? []) as (TransferRow & { bank_ref_flat: string | null; businesses: { name: string } | null })[];
+  const refs = rows.flatMap((r) => r.bank_ref_flat ?? []);
+  const { data: same } = refs.length
+    ? await createAdminClient().from("plan_payments").select("reference, bank_ref_flat, status, businesses(name)").in("bank_ref_flat", refs)
+    : { data: [] };
+  return rows.map(({ businesses, bank_ref_flat, ...row }) => {
+    const twin = (same ?? []).find((t) => t.bank_ref_flat === bank_ref_flat && t.reference !== row.reference);
+    const who = (twin?.businesses as unknown as { name: string } | null)?.name ?? "a deleted business";
+    return { ...row, business: businesses?.name ?? "a deleted business", twin: twin ? `${who} (${twin.status === "paid" ? "already confirmed" : "not confirmed"})` : null };
+  });
+}
+
+/** Finds a transfer from a proof code, a pasted bank narration or a bank reference, however old it is. */
+export async function findTransfer(typed: string): Promise<{ rows: TransferRow[]; message?: string }> {
+  await requireSuperAdmin();
+  const flat = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (flat.length < 4) return { rows: [], message: "Enter the whole code or bank reference." };
+  const read = readProofCode(typed);
+  if (read && "error" in read) return { rows: [], message: read.error };
+  const query = createAdminClient().from("plan_payments").select(TRANSFER).eq("method", "transfer");
+  const { data } = await (read ? query.like("reference", `${read.starts}%`) : query.eq("bank_ref_flat", flat)).limit(10);
+  const rows = await withTwins(data);
+  return rows.length ? { rows } : { rows, message: read ? `${read.code} is typed correctly, but no payment has that code.` : "No payment matches that code or reference." };
+}
+
+/** Bank transfers that are not confirmed, oldest claim first. */
+export async function listTransfers(): Promise<TransferRow[]> {
+  await requireSuperAdmin();
+  const { data } = await createAdminClient()
+    .from("plan_payments")
+    .select(TRANSFER)
+    .eq("method", "transfer")
+    .in("status", ["pending", "sent", "failed"])
+    .or(`status.eq.sent,created_at.gt.${new Date(Date.now() - 30 * 86_400_000).toISOString()}`)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  return withTwins(data);
+}
+
+/** The database checks that the caller is a platform admin, and records who decided. */
+export async function decideTransfer(_: AdminState, form: FormData): Promise<AdminState> {
+  await requireSuperAdmin();
+  const arrived = form.get("arrived") === "yes";
+  if (arrived && form.get("seen") !== "on") return { error: "Open your bank app first, then tick the box." };
+  const { data, error } = await (await createClient()).rpc("decide_plan_transfer", {
+    p_reference: String(form.get("reference") ?? ""),
+    p_arrived: arrived,
+    p_note: String(form.get("note") ?? ""),
+  });
+  if (error) return { error: friendlyError(error.message) };
+  if (arrived && data !== "paid") return { error: "The plan could not be started, because the business no longer exists. Send the money back." };
+  revalidatePath("/admin");
+  return { message: "Done." };
+}
+
+export async function savePlanBank(_: AdminState, form: FormData): Promise<AdminState> {
+  await requireSuperAdmin();
+  const { error } = await (await createClient()).rpc("set_plan_bank", {
+    p_bank_name: String(form.get("bank_name") ?? ""),
+    p_account_number: String(form.get("account_number") ?? ""),
+    p_account_name: String(form.get("account_name") ?? ""),
+  });
+  if (error) return { error: friendlyError(error.message) };
+  revalidatePath("/admin");
+  return { message: "Saved. Customers can now pay into this account." };
 }

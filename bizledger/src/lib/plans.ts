@@ -22,7 +22,7 @@ export const PLANS: Plan[] = [
     monthlyNaira: 5000,
     naira: 5000,
     interval: "monthly",
-    blurb: "Pay as you go. Cancel any time.",
+    blurb: "Pay a month at a time.",
   },
   {
     code: "yearly",

@@ -13,7 +13,9 @@ import { Suspense } from "react";
 import {
   getAdminStats,
   listBillingEvents,
+  findTransfer,
   listBusinesses,
+  listTransfers,
   type BusinessRow,
 } from "@/actions/admin";
 import { formatShortDate } from "@/lib/format";
@@ -22,13 +24,15 @@ import { Card, CardHeader, CardPad } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/states";
 import { Table, TD, TH, THead, TRow } from "@/components/ui/table";
 import { AdminActions } from "@/components/admin/admin-actions";
+import { PlanTransfers } from "@/components/admin/plan-transfers";
+import { readPlanBank } from "@/lib/billing";
 
 export const metadata = { title: "Platform admin" };
 
 export default function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; pay?: string }>;
 }) {
   return (
     <Suspense fallback={<PageSkeleton />}>
@@ -37,14 +41,17 @@ export default function AdminPage({
   );
 }
 
-async function AdminContent({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+async function AdminContent({ searchParams }: { searchParams: Promise<{ q?: string; pay?: string }> }) {
   const params = await searchParams;
   const query = (params.q ?? "").trim().toLowerCase();
 
-  const [stats, businesses, events] = await Promise.all([
+  const [stats, businesses, events, transfers, bank, found] = await Promise.all([
     getAdminStats(),
     listBusinesses(),
     listBillingEvents(15),
+    listTransfers(),
+    readPlanBank(),
+    params.pay ? findTransfer(params.pay.slice(0, 300)) : null,
   ]);
 
   const filtered = query
@@ -67,6 +74,8 @@ async function AdminContent({ searchParams }: { searchParams: Promise<{ q?: stri
           platform · {stats.salesLast30d} sales in the last 30 days
         </p>
       </div>
+
+      <PlanTransfers rows={transfers} bank={bank} typed={params.pay ?? ""} found={found} />
 
       {/* Headline numbers */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

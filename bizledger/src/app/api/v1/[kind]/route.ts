@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { storeHoldsKey } from "@/lib/jovan-check";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * POST /api/v1/sales and POST /api/v1/expenses
@@ -68,9 +70,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
   };
 
   if (path === "store") {
-    const db = database();
-    if (!db) return reply(503, { error: "BizLedger is not configured yet." });
-    const { data, error } = await db.rpc("api_store", { p_key_hash: hashOf(key), p_store: { id: body.id, name: body.name, secret: body.secret } });
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return reply(503, { error: "BizLedger is not configured yet." });
+    let real: boolean;
+    try {
+      real = await storeHoldsKey(String(body.id ?? ""), hashOf(key));
+    } catch {
+      return reply(503, { error: "JOVAN could not be asked about this store. Try again." });
+    }
+    if (!real) return reply(403, { error: "JOVAN has no store connected with this key." });
+    const { data, error } = await createAdminClient().rpc("api_store", { p_key_hash: hashOf(key), p_store: { id: body.id, name: body.name, secret: body.secret } });
     return error ? fail(error) : reply(200, data);
   }
 

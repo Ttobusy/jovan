@@ -5,10 +5,8 @@ import { requireBusiness } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { pageMeta } from "@/lib/seo";
-import { JovanLink } from "@/components/marketing/jovan-link";
-import { linkedStore } from "@/lib/store";
-import { PLANS, TRIAL_DAYS, planByCode } from "@/lib/plans";
 import { formatDate } from "@/lib/format";
+import { BillingTab } from "@/components/settings/billing-tab";
 import { BusinessForm, type BusinessSettingsData } from "@/components/settings/business-form";
 import { CatalogueEditor, type CategoryItem, type MethodItem, type UnitItem } from "@/components/settings/catalogue-editor";
 import { DashboardCardsForm, ModulesForm } from "@/components/settings/modules-form";
@@ -40,7 +38,7 @@ const TABS: { key: Tab; label: string; ownerOnly?: boolean }[] = [
 export default function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; payment?: string }>;
 }) {
   return (
     <Suspense fallback={<PageSkeleton />}>
@@ -49,8 +47,8 @@ export default function SettingsPage({
   );
 }
 
-async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab: tabParam } = await searchParams;
+async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?: string; payment?: string }> }) {
+  const { tab: tabParam, payment } = await searchParams;
   const { business, profile, role, memberships, user } = await requireBusiness();
 
   const requested = (tabParam ?? "") as Tab;
@@ -80,7 +78,6 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?:
   let units: UnitItem[] = [];
   let methods: MethodItem[] = [];
   let teamMembers: Array<{ user_id: string; role: string; full_name: string | null; email: string | null }> = [];
-  let sub: { plan: string | null; status: string | null; trial_ends_at: string | null; current_period_end: string | null } | null = null;
 
   if (tab === "catalogue") {
     const [catRes, unitRes, methodRes] = await Promise.all([
@@ -113,24 +110,6 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?:
         email: p?.email ?? null,
       };
     });
-  }
-
-  let store: string | null = null;
-  if (tab === "billing") {
-    store = await linkedStore(business.id);
-    const { data } = await supabase
-      .from("subscriptions")
-      .select("plan:plan_code, status, trial_ends_at, current_period_end")
-      .eq("business_id", business.id)
-      .maybeSingle();
-    sub = data
-      ? {
-          plan: data.plan ?? null,
-          status: data.status ?? null,
-          trial_ends_at: data.trial_ends_at ?? null,
-          current_period_end: data.current_period_end ?? null,
-        }
-      : null;
   }
 
   const businessData: BusinessSettingsData = {
@@ -226,77 +205,7 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?:
         </Card>
       ) : <AccessDenied />)}
 
-      {tab === "billing" && (canBilling ? (
-        <div className="mx-auto max-w-3xl space-y-5">
-          <Card>
-            <CardPad className="space-y-4">
-              <CardHeader title="Plan & billing" description="Your plan and trial status." />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-border bg-surface-2 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-faint">Current status</p>
-                  <p className="mt-1 text-base font-semibold capitalize">{sub?.status ?? business.status ?? "trial"}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    Plan: {planByCode(sub?.plan)?.name ?? (sub?.plan ? sub.plan : "Not selected")}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-border bg-surface-2 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-faint">Trial / period</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {store
-                      ? `Free while ${store} is connected`
-                      : sub?.trial_ends_at
-                      ? `Trial ends ${formatDate(sub.trial_ends_at)}`
-                      : business.trial_ends_at
-                        ? `Trial ends ${formatDate(business.trial_ends_at)}`
-                        : `${TRIAL_DAYS}-day free trial`}
-                  </p>
-                  {sub?.current_period_end && (
-                    <p className="mt-1 text-sm text-muted">Current period ends {formatDate(sub.current_period_end)}</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-slip-mint p-4 text-sm leading-relaxed text-slip-ink">
-                <p className="font-semibold">Free with a JOVAN store</p>
-                <p className="mt-1">
-                  While your JOVAN store is connected to this business you do not pay, even after your trial date.{" "}
-                  <Link href="/connect" className="font-semibold underline underline-offset-4">Connect it</Link>, or{" "}
-                  <JovanLink className="font-semibold underline underline-offset-4">open your store on JOVAN</JovanLink>.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
-                <p className="font-semibold text-ink">Online payments are not set up yet.</p>
-                <p className="mt-1">
-                  You can use BizLedger during your trial. When online billing is ready, you&apos;ll be able to pay from here.
-                  For now, contact support if you need help with your plan.
-                </p>
-                <div className="mt-3">
-                  <Button href={`mailto:${COMPANY.email}`} variant="secondary" size="sm">
-                    Contact support
-                  </Button>
-                </div>
-              </div>
-            </CardPad>
-          </Card>
-
-          <Card>
-            <CardPad className="space-y-3">
-              <CardHeader title="Plans" description="Same features on both plans. The only difference is billing period." />
-              <div className="grid gap-3 sm:grid-cols-2">
-                {PLANS.map((p) => (
-                  <div key={p.code} className="rounded-xl border border-border p-4">
-                    <p className="font-semibold">{p.name}</p>
-                    <p className="mt-1 text-2xl font-bold">₦{p.naira.toLocaleString("en-NG")}</p>
-                    <p className="text-sm text-muted">/{p.interval === "monthly" ? "month" : "year"}</p>
-                    <p className="mt-2 text-sm text-muted">{p.blurb}</p>
-                  </div>
-                ))}
-              </div>
-            </CardPad>
-          </Card>
-        </div>
-      ) : <AccessDenied />)}
+      {tab === "billing" && (canBilling ? <BillingTab business={business} payment={payment} /> : <AccessDenied />)}
 
       {tab === "profile" && (
         <ProfileForm

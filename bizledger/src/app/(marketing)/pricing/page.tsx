@@ -15,7 +15,8 @@ const STEPS = [
 
 const QUESTIONS = [
   ["Is it really free with JOVAN?", "Yes. You do not pay for BizLedger for the business you connect, as long as your JOVAN store stays connected. You get everything in it. JOVAN takes a commission on each sale you make there, from 7% to 20% depending on what you sell, and nothing when you have not sold."],
-  ["What happens after the free days?", "Online payment is not switched on yet. Write to us before your free days end and we will agree monthly or yearly with you directly. Your records stay where they are."],
+  ["What happens after the free days?", "Choose monthly or yearly in Settings, under Billing, and pay there. Paying before your free days end does not use them up: the time you pay for is added after them. If you don’t pay, you can keep recording for 7 more days. Then new records stop until you choose a plan or connect a JOVAN store. You can still read, print and download everything you recorded."],
+  ["Will you charge me again without asking?", "No. Each payment covers one month or one year and then stops. We remind you in the app before it ends."],
   ["Do I pay for each member of staff?", "No. Add as many people as you need."],
   ["Is there a limit on the task bot?", `The bot answers up to ${AI_REPLIES_PER_DAY} free-form messages a day for each business using AI. After that it switches to its built-in commands, such as “spent 5,000 on fuel” and “prepare payroll”, which have no limit.`],
   ["Can I run more than one business?", "Yes, up to 3 on one account. Each has its own books and its own subscription."],

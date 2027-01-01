@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -165,11 +165,47 @@ async function rest(route, req, body, claims, url) {
   });
 }
 
+/* ---- a pretend Paystack: no money, no network ---- */
+const PAY_KEY = "sk_test_local";
+const APP = `http://localhost:${process.env.PORT ?? 3000}`;
+const sales = new Map();
+async function paystack(req, url, raw) {
+  const [, , a, b, ref] = url.pathname.split("/");
+  const json = (code, data, message) => [code, { "content-type": "application/json" }, JSON.stringify({ status: code === 200, message, data })];
+  if (a === "pay") {
+    const t = sales.get(b);
+    if (!t) return [404, {}, "No such payment"];
+    const pick = url.searchParams.get("do");
+    if (!pick) return [200, { "content-type": "text/html; charset=utf-8" }, `<!doctype html><meta name=viewport content="width=device-width"><title>Pretend payment</title><style>body{font:18px/1.5 system-ui;max-width:26rem;margin:12vh auto;padding:0 20px}a{display:block;margin:10px 0;padding:14px 18px;border:2px solid #10231c;border-radius:10px;color:#10231c;text-decoration:none;font-weight:600}a:first-of-type{background:#10231c;color:#fff}</style><h1>Pretend payment page</h1><p>No money moves here. On the live site, Paystack's own page opens instead.</p><p><b>NGN ${(t.amount / 100).toLocaleString("en-NG")}</b></p><a href="?do=paid">Pay it</a><a href="?do=transfer">Pay by transfer that lands 15 seconds later</a><a href="?do=short">Pay the wrong amount</a><a href="?do=declined">Have the card declined</a><a href="?do=left">Leave without paying</a>`];
+    t.status = { paid: "success", short: "success", declined: "failed", left: "abandoned", transfer: "pending" }[pick] ?? "abandoned";
+    if (pick === "short") t.amount = 10000;
+    if (pick === "transfer") { t.channel = "bank_transfer"; setTimeout(() => { t.status = "success"; t.paid_at = new Date().toISOString(); }, 15000); }
+    if (t.status === "success") {
+      t.paid_at = new Date().toISOString();
+      const body = JSON.stringify({ event: "charge.success", data: { ...t } });
+      fetch(`${APP}/api/billing/webhook`, { method: "POST", body, headers: { "x-paystack-signature": createHmac("sha512", PAY_KEY).update(body).digest("hex") } }).catch(() => {});
+    }
+    return [302, { location: `${t.callback}?trxref=${b}&reference=${b}` }, ""];
+  }
+  if (req.headers.authorization !== `Bearer ${PAY_KEY}`) return json(401, null, "Invalid key");
+  if (b === "initialize") {
+    const p = JSON.parse(raw);
+    if (sales.has(p.reference)) return json(400, null, "Duplicate Transaction Reference");
+    sales.set(p.reference, { domain: "test", status: "abandoned", reference: p.reference, amount: p.amount, currency: p.currency, channel: "card", paid_at: null, callback: p.callback_url });
+    return json(200, { authorization_url: `http://127.0.0.1:${PORT}/paystack/pay/${p.reference}`, reference: p.reference });
+  }
+  const t = sales.get(ref);
+  return t ? json(200, t, "Verification successful") : json(400, null, "Transaction reference not found");
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const cors = { "access-control-allow-origin": req.headers.origin ?? "*", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*", "access-control-allow-methods": "*", "access-control-expose-headers": "content-range" };
   if (req.method === "OPTIONS") return res.writeHead(204, cors).end();
   let raw = ""; for await (const c of req) raw += c;
+  if (url.pathname.startsWith("/paystack/")) { const [code, head, text] = await paystack(req, url, raw); return res.writeHead(code, head).end(text); }
+  // Moves dates and the like while testing. This database is pretend and only answers this computer.
+  if (url.pathname === "/__test/sql" && req.method === "POST") return db.exec(raw).then((r) => res.writeHead(200).end(JSON.stringify(r.at(-1)?.rows ?? [])), (e) => res.writeHead(400).end(e.message));
   let out;
   try {
     const body = raw ? JSON.parse(raw) : undefined;
@@ -187,6 +223,9 @@ http.createServer(async (req, res) => {
 /* ---- a sample business ---- */
 const owner = await addUser("owner@local.test", "local-owner-123", { full_name: "Local Owner" });
 const staff = await addUser("staff@local.test", "local-staff-123", { full_name: "Local Staff" });
+// Confirms bank transfers at /admin.
+const admin = await addUser("admin@local.test", "local-admin-123", { full_name: "Local Admin" });
+await db.query(`update profiles set is_super_admin=true where id=${lit(admin)}`);
 await as({ role: "authenticated", sub: owner }, async (tx) => {
   const biz = (await tx.query(`select create_business('Sample Stores','retail') r`)).rows[0].r.id;
   await tx.query(`select seed_sample_data(${lit(biz)})`);
@@ -201,6 +240,8 @@ const env = {
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORT}`,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: sign({ role: "anon" }),
   SUPABASE_SERVICE_ROLE_KEY: sign({ role: "service_role" }),
+  PAYSTACK_SECRET_KEY: PAY_KEY,
+  PAYSTACK_API_URL: `http://127.0.0.1:${PORT}/paystack`,
   NEXT_PUBLIC_JOVAN_URL: "http://localhost:3100",
   NEXT_PUBLIC_APP_URL: `http://localhost:${process.env.PORT ?? 3000}`,
 };

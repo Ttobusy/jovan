@@ -88,7 +88,7 @@ it("archives a deleted product, and its late orders still find it", async () => 
 
 it("signs a pass only for the owner, and never shows the secret", async () => {
   const secret = "s".repeat(43), store = { id: "3f0f0a52-6f0e-4c39-9a53-0c5f0f3c8c11", name: "Ada Bags", secret };
-  const link = (key: string, s: unknown) => anon("select api_store($1,$2::jsonb) as r", [key, JSON.stringify(s)]);
+  const link = (key: string, s: unknown) => db.query("select api_store($1,$2::jsonb) as r", [key, JSON.stringify(s)]);
   const pass = (who: string, b = biz) => asUser(db, who, async () => (await db.query<{ t: string | null }>("select shop_ticket($1) t", [b])).rows[0].t);
   expect(await pass(owner)).toBeNull();
   expect(await expectError(() => link("nope", store))).toMatch(/invalid api key/);
