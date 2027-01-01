@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { confirmEmailLink, requestPasswordReset, setNewPassword, signIn, signUp, type AuthState } from "@/actions/auth";
+import { JovanLink } from "@/components/marketing/jovan-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardPad } from "@/components/ui/card";
 import { Field, FormMessage, Input } from "@/components/ui/form";
@@ -79,6 +80,14 @@ export function SignUpForm() {
           <h1 className="font-display text-3xl font-semibold tracking-tight">Start your 14-day free trial</h1>
           <p className="mt-1 text-sm text-muted">
             Create your account in under a minute. No card needed.
+          </p>
+        </div>
+
+        <div className="rounded-xl bg-slip-mint px-4 py-3 text-slip-ink">
+          <p className="font-semibold">Free with a JOVAN store</p>
+          <p className="mt-0.5 text-sm leading-relaxed">
+            Sell on JOVAN and connect your store, and you do not pay for BizLedger.{" "}
+            <JovanLink className="font-semibold underline underline-offset-4">Open your store on JOVAN</JovanLink>, then carry on here.
           </p>
         </div>
 

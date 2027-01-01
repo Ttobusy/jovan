@@ -22,6 +22,7 @@ export function PriceSlip() {
       <p className="mt-1 font-sans text-base">{yearly ? "a year, for the whole business" : "a month, for the whole business"}</p>
       <div className="mt-6 space-y-2" aria-live="polite">
         <p className="leader">First {TRIAL_DAYS} days<i aria-hidden />₦0</p>
+        <p className="leader">With a JOVAN store<i aria-hidden />₦0</p>
         <p className="leader">Everyone on your team<i aria-hidden />₦0</p>
         {yearly ? <p className="leader">You save<i aria-hidden />{naira(month.naira * 12 - year.naira)}</p> : <p className="leader">Cancel<i aria-hidden />any month</p>}
       </div>

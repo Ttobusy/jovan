@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { JovanLink } from "@/components/marketing/jovan-link";
 import { MarketingMenu } from "@/components/marketing/menu";
 import { Wordmark } from "@/components/shell/logo";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
@@ -17,6 +18,10 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-canvas">
       <a href="#main" className="sr-only z-[70] rounded-xl bg-paper px-4 py-3 font-semibold text-slip-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+      <p className="bg-slip-mint px-5 pt-2.5 text-center sm:pt-0 text-[15px] leading-snug text-slip-ink sm:px-8">
+        BizLedger is free with a JOVAN store.{" "}
+        <JovanLink className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Open your store on JOVAN</JovanLink>
+      </p>
       <header className="sticky top-0 z-40 bg-field text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-5 sm:px-8">
           <Link href="/" aria-label="BizLedger home" className="mr-auto"><Wordmark size={34} /></Link>

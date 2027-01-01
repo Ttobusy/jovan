@@ -6,6 +6,7 @@ import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { Importer } from "@/components/connect/importer";
 import { Keys, type KeyRow } from "@/components/connect/keys";
+import { JovanLink } from "@/components/marketing/jovan-link";
 import { AccessDenied } from "@/components/ui/access";
 import { Button } from "@/components/ui/button";
 import { Card, CardPad } from "@/components/ui/card";
@@ -30,7 +31,7 @@ export default async function ConnectPage() {
         <Section title="Spreadsheets and bank statements" slip="bg-slip-blue"><Importer kinds={kinds} /></Section>
         {owner && (
           <Section title="Your website, till or other software" slip="bg-slip-pink">
-            <p className="mb-3 max-w-prose"><strong className="font-semibold">Selling on JOVAN?</strong> Make a key named JOVAN below, then paste it in JOVAN under Settings, BizLedger. You don&apos;t need a developer.</p>
+            <p className="mb-3 max-w-prose"><strong className="font-semibold">BizLedger is free with a JOVAN store.</strong> Make a key named JOVAN below, then paste it in <JovanLink to="settings" className="font-semibold text-accent-ink underline underline-offset-4">JOVAN under Settings, BizLedger</JovanLink>. You don&apos;t need a developer. No store yet? <JovanLink className="font-semibold text-accent-ink underline underline-offset-4">Open your store on JOVAN</JovanLink>.</p>
             <p className="mb-5 max-w-prose text-muted">For anything else, each order is recorded here as it happens, and the stock goes down. That needs a developer, or whoever looks after your website, for about an hour.</p>
             <Keys keys={(keys ?? []) as KeyRow[]} origin={(process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")} />
           </Section>

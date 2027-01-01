@@ -5,6 +5,7 @@ import { requireBusiness } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { pageMeta } from "@/lib/seo";
+import { JovanLink } from "@/components/marketing/jovan-link";
 import { PLANS, TRIAL_DAYS, planByCode } from "@/lib/plans";
 import { formatDate } from "@/lib/format";
 import { BusinessForm, type BusinessSettingsData } from "@/components/settings/business-form";
@@ -248,6 +249,15 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?:
                     <p className="mt-1 text-sm text-muted">Current period ends {formatDate(sub.current_period_end)}</p>
                   )}
                 </div>
+              </div>
+
+              <div className="rounded-xl bg-slip-mint p-4 text-sm leading-relaxed text-slip-ink">
+                <p className="font-semibold">Free with a JOVAN store</p>
+                <p className="mt-1">
+                  While your JOVAN store is connected to this business you do not pay, even after your trial date.{" "}
+                  <Link href="/connect" className="font-semibold underline underline-offset-4">Connect it</Link>, or{" "}
+                  <JovanLink className="font-semibold underline underline-offset-4">open your store on JOVAN</JovanLink>.
+                </p>
               </div>
 
               <div className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">

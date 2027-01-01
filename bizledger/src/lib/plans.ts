@@ -37,6 +37,12 @@ export const PLANS: Plan[] = [
 
 export const TRIAL_DAYS = 14;
 
+/** Stores on JOVAN use BizLedger free while they are connected. */
+export const JOVAN = {
+  openStore: "https://jovanon.vercel.app/auth.html?mode=signup&role=vendor",
+  settings: "https://jovanon.vercel.app/vendor-settings.html#bizledger",
+};
+
 /** AI answers each business gets a day before the bot uses its built-in commands. */
 export const AI_REPLIES_PER_DAY = 15;
 

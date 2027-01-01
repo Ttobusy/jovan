@@ -1,11 +1,20 @@
+import Link from "next/link";
+import { JovanLink } from "@/components/marketing/jovan-link";
 import { PriceSlip } from "@/components/marketing/price-slip";
 import { COMPANY } from "@/content/company";
 import { AI_REPLIES_PER_DAY, PLAN_FEATURES, TRIAL_DAYS } from "@/lib/plans";
 import { pageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta("Pricing", `₦5,000 a month or ₦50,000 a year for the whole business. ${TRIAL_DAYS} days free, no card needed.`, "/pricing");
+export const metadata = pageMeta("Pricing", `₦5,000 a month or ₦50,000 a year for the whole business. ${TRIAL_DAYS} days free, no card needed. Free with a connected JOVAN store.`, "/pricing");
+
+const STEPS = [
+  ["Open your store on JOVAN", "JOVAN is a Nigerian marketplace where you build your own online store. Opening one is free."],
+  ["Make a key in BizLedger", "Create your BizLedger account, open Connect and make a key named JOVAN."],
+  ["Paste it in JOVAN", "In your JOVAN store, open Settings and paste the key in the BizLedger card. Paid orders then arrive here by themselves."],
+];
 
 const QUESTIONS = [
+  ["Is it really free with JOVAN?", "Yes. You do not pay for BizLedger for the business you connect, as long as your JOVAN store stays connected. You get everything in it. JOVAN takes a commission on each sale you make there, and nothing when you have not sold."],
   ["What happens after the free days?", "Online payment is not switched on yet. Write to us before your free days end and we will agree monthly or yearly with you directly. Your records stay where they are."],
   ["Do I pay for each member of staff?", "No. Add as many people as you need."],
   ["Is there a limit on the task bot?", `The bot answers up to ${AI_REPLIES_PER_DAY} free-form messages a day for each business using AI. After that it switches to its built-in commands, such as “spent 5,000 on fuel” and “prepare payroll”, which have no limit.`],
@@ -23,6 +32,18 @@ export default function PricingPage() {
             <p className="mt-6 max-w-md text-xl leading-relaxed text-white/90">Try all of it for {TRIAL_DAYS} days. Paying by the year costs the same as ten months.</p>
           </div>
           <div className="flex justify-center"><PriceSlip /></div>
+        </div>
+      </section>
+      <section id="jovan" className="scroll-mt-16 bg-slip-mint py-16 text-slip-ink sm:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Free with a JOVAN store</h2>
+          <ol className="mt-8 grid gap-x-12 gap-y-6 md:grid-cols-3">
+            {STEPS.map(([title, text], i) => <li key={title} className="border-t-2 border-slip-ink pt-4"><h3 className="text-xl font-semibold"><span className="tnum">{i + 1}.</span> {title}</h3><p className="mt-2 text-lg leading-relaxed">{text}</p></li>)}
+          </ol>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <JovanLink className="inline-flex min-h-[52px] items-center rounded-xl bg-slip-ink px-6 font-semibold text-white">Open your store on JOVAN</JovanLink>
+            <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-[6px]">I have a store, create my BizLedger account</Link>
+          </div>
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8">

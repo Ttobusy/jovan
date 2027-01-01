@@ -6,8 +6,8 @@ import { escapeHtml } from './ui.js';
 export const TOPICS = [
   {
     id: 'bizledger', title: 'What BizLedger is',
-    keys: ['bizledger', 'biz ledger', 'bookkeeping', 'accounting', 'my books', 'track profit'],
-    answer: 'BizLedger keeps your business records: sales, stock, expenses, profit and who owes you. Once you connect it, each paid JOVAN order is recorded there by itself, with JOVAN\'s commission as a cost. It has its own account, separate from JOVAN, and is free for the first 14 days. It is optional.',
+    keys: ['bizledger', 'biz ledger', 'bookkeeping', 'accounting', 'my books', 'track profit', 'bizledger free', 'bizledger cost', 'bizledger price', 'pay for bizledger'],
+    answer: 'BizLedger keeps your business records: sales, stock, expenses, profit and who owes you. Once you connect it, each paid JOVAN order is recorded there by itself, with JOVAN\'s commission as a cost. It has its own account, separate from JOVAN, and is free while your JOVAN store is connected. It is optional.',
     links: [['Connect it in Settings', 'vendor-settings.html#bizledger'], ['Open BizLedger', 'https://jdashboardy.vercel.app/']]
   },
   {
