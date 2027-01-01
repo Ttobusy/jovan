@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
  */
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("overflow-x-auto scrollbar-thin", className)}>
+    <div className={cn("relative overflow-x-auto scrollbar-thin", className)}>
       <table className="w-full border-collapse text-sm">{children}</table>
     </div>
   );
@@ -16,7 +16,7 @@ export function Table({ children, className }: { children: ReactNode; className?
 export function THead({ children }: { children: ReactNode }) {
   return (
     <thead className="hidden sm:table-header-group">
-      <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-faint">
+      <tr className="border-b border-border text-left text-xs font-semibold text-faint">
         {children}
       </tr>
     </thead>

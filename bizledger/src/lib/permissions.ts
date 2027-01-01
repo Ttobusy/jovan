@@ -44,6 +44,10 @@ export const CAPABILITIES = [
   "settings.view",
   "settings.edit",
   "settings.modules",
+  // payroll and connections
+  "payroll.manage",
+  "import.run",
+  "keys.manage",
   // team
   "team.view",
   "team.manage",
@@ -90,6 +94,10 @@ const MINIMUM_ROLE: Record<Capability, Role> = {
   "settings.view": "manager",
   "settings.edit": "owner",
   "settings.modules": "owner",
+
+  "payroll.manage": "owner",
+  "import.run": "manager",
+  "keys.manage": "owner",
 
   "team.view": "sales",
   "team.manage": "owner",

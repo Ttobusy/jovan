@@ -2,7 +2,7 @@
 
 ## Stack
 
-- Next.js 16 (App Router, **Cache Components enabled**), React 19, TypeScript, Tailwind v4
+- Next.js 16 (App Router, **Cache Components off, see `next.config.ts`**), React 19, TypeScript, Tailwind v4
 - Supabase: Postgres + RLS, Auth, Storage
 - Vitest: unit tests (`tests/unit`) + database tests (`tests/db`, in-memory Postgres via PGlite)
 
@@ -27,9 +27,6 @@
 ## Next.js 16 specifics (this version is not like older Next)
 
 - `proxy.ts` at `src/` (not `middleware.ts`) refreshes the session and gates routes.
-- `cacheComponents: true`: reading `cookies()`/`searchParams` **outside** a `<Suspense>`
-  boundary is a build error. Every authenticated page is inside the shell's Suspense
-  boundary; add a local `<Suspense>` if a page awaits `searchParams` itself.
 - Server actions use `'use server'` in `src/actions/*` and **must** re-check auth.
 - Never put secrets in `NEXT_PUBLIC_*`.
 
@@ -39,13 +36,14 @@
 src/
   proxy.ts                     session refresh + redirects
   app/
-    page.tsx                   landing page
+    (marketing)/               homepage, about, pricing (static)
+    demo/                      live demo, kept in the visitor's browser
     (auth)/login|signup|forgot-password
     onboarding/                create first business
     (app)/                     authenticated shell (sidebar + top bar + bottom nav)
-      dashboard/ sales/ expenses/ inventory/ debts/ reports/ settings/ more/
+      dashboard/ sales/ expenses/ inventory/ debts/ payroll/ reports/ connect/ settings/ more/
     admin/                     super-admin panel
-    api/paystack/webhook/      billing webhook (service role)
+    api/v1/[kind]/             orders and expenses from a company's own software
   actions/                     server actions, one file per domain
   components/
     ui/                        primitives: Button, Card, Field, Badge, Table, Modal, states
@@ -63,11 +61,18 @@ tests/unit/                    accounting maths
 tests/db/                      RLS + accounting against real SQL
 ```
 
+## The task bot
+
+`src/lib/bot`. A message becomes a draft (`propose.ts`), stored in `bot_tasks` as `proposed`.
+`src/actions/bot.ts` runs it only when a signed-in person approves, as that person, once.
+`brain.ts` uses Claude to choose a tool. `commands.ts` does the same with plain rules, for the demo,
+for days over the AI limit and for installs with no key. Neither can write to the books directly.
+
 ## Conventions
 
 - **Money**: plain `number`, 2 dp, always through `round2()` from `@/lib/accounting/money`.
   Format for display with `formatMoney(value, { currency })`.
-- **Colour**: navy `#0b2545` + white + teal accent. Semantic `positive` / `negative` /
+- **Colour**: see `DESIGN.md`. Semantic `positive` / `negative` /
   `warning` tokens only for money states. Dark mode is `.dark` on `<html>`.
 - **Mobile first**: every tap target ≥ 44px (`.tap`), bottom nav on phones, tables collapse
   into stacked rows below `sm`.

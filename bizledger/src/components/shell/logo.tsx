@@ -1,27 +1,30 @@
 import { cn } from "@/lib/cn";
 
-export function Logo({ className, size = 32 }: { className?: string; size?: number }) {
+/** One sale, and the copies it makes. */
+export function LogoArt() {
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-xl bg-navy font-bold text-white",
-        className,
-      )}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
-      aria-hidden
-    >
-      B
-    </span>
+    <>
+      <path d="M26 10h26v34H26z" fill="#BFD9EE" />
+      <path d="M19 15h26v34H19z" fill="#F6C9CF" />
+      <path d="M12 20h26v36l-3.25-3-3.25 3-3.25-3-3.25 3-3.25-3-3.25 3-3.25-3L12 56z" fill="#FDFEFC" />
+      <path d="M17 28h16M17 35h16M17 42h9" stroke="#0E3B2E" strokeWidth="3" />
+    </>
   );
 }
 
-export function Wordmark() {
+export function Logo({ className, size = 32 }: { className?: string; size?: number }) {
   return (
-    <span className="flex items-center gap-2">
-      <Logo size={30} />
-      <span className="text-[15px] font-bold tracking-tight text-ink">
-        Biz<span className="text-accent-ink">Ledger</span>
-      </span>
+    <svg viewBox="0 0 64 64" width={size} height={size} className={cn("shrink-0 rounded-lg bg-field", className)} aria-hidden>
+      <LogoArt />
+    </svg>
+  );
+}
+
+export function Wordmark({ size = 30, className }: { size?: number; className?: string }) {
+  return (
+    <span className={cn("flex items-center gap-2.5", className)}>
+      <Logo size={size} />
+      <span className="font-display text-lg font-semibold tracking-tight">BizLedger</span>
     </span>
   );
 }

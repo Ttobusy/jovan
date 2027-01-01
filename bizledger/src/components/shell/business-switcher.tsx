@@ -50,7 +50,7 @@ export function BusinessSwitcher({
           isPending && "opacity-60",
         )}
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-navy text-[10px] font-bold text-white">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-field text-[10px] font-bold text-white">
           {initials(currentName)}
         </span>
         <span className="truncate">{compact ? currentName.split(" ")[0] : currentName}</span>
@@ -64,7 +64,7 @@ export function BusinessSwitcher({
             role="listbox"
             className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-72 overflow-hidden rounded-2xl border border-border bg-surface shadow-xl"
           >
-            <p className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-faint">
+            <p className="border-b border-border px-4 py-2.5 text-sm font-medium text-muted">
               Your businesses
             </p>
             <ul className="max-h-72 overflow-y-auto p-1.5">
@@ -76,7 +76,7 @@ export function BusinessSwitcher({
                       type="submit"
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy text-[11px] font-bold text-white">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-field text-[11px] font-bold text-white">
                         {initials(m.name)}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -91,7 +91,7 @@ export function BusinessSwitcher({
             </ul>
             <div className="border-t border-border p-1.5">
               <a
-                href="/onboarding"
+                href="/onboarding?new=1"
                 className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
                 onClick={() => setOpen(false)}
               >

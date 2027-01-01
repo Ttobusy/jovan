@@ -100,7 +100,7 @@ async function BusinessDetail({ params }: { params: Promise<Params> }) {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-navy text-lg font-bold text-white">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-field text-lg font-bold text-white">
             {biz.name.slice(0, 1).toUpperCase()}
           </span>
           <div>

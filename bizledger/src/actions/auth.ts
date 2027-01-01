@@ -58,6 +58,13 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   });
 
   if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("signups not allowed") || msg.includes("signup is disabled")) {
+      return {
+        error:
+          "New sign-ups are turned off in Supabase right now. In Supabase Dashboard > Authentication > Providers > Email, enable Email signups (and confirm settings), then try again.",
+      };
+    }
     return { error: error.message };
   }
 

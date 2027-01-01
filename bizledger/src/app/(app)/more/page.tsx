@@ -1,11 +1,13 @@
 import {
   BarChart3,
+  Cable,
   CreditCard,
   HandCoins,
   LogOut,
   Receipt,
   Settings,
   UserRound,
+  Users,
   Wallet,
   Package,
 } from "lucide-react";
@@ -27,9 +29,11 @@ export default async function MorePage() {
   const links = [
     { href: "/expenses", label: "Expenses", icon: Wallet, show: can(role, "expenses.view") },
     { href: "/debts", label: "Debts", icon: HandCoins, show: true },
+    { href: "/payroll", label: "Payroll", icon: Users, show: can(role, "payroll.manage") },
     { href: "/reports", label: "Reports", icon: BarChart3, show: can(role, "reports.view") },
     { href: "/inventory", label: "Inventory", icon: Package, show: true },
     { href: "/sales", label: "Sales history", icon: Receipt, show: true },
+    { href: "/connect", label: "Connect your business", icon: Cable, show: can(role, "import.run") },
     { href: "/settings", label: "Settings", icon: Settings, show: can(role, "settings.view") },
     { href: "/settings?tab=billing", label: "Billing & plan", icon: CreditCard, show: can(role, "billing.view") },
     { href: "/settings?tab=profile", label: "Your account", icon: UserRound, show: true },
@@ -38,7 +42,7 @@ export default async function MorePage() {
   return (
     <div className="space-y-5">
       <Card className="overflow-hidden">
-        <div className="flex items-center gap-3 border-b border-border bg-navy px-4 py-5 text-white">
+        <div className="flex items-center gap-3 border-b border-border bg-field px-4 py-5 text-white">
           <Logo size={40} />
           <div className="min-w-0">
             <p className="truncate font-semibold">{business.name}</p>
@@ -47,7 +51,7 @@ export default async function MorePage() {
             </p>
           </div>
           <div className="ml-auto">
-            <ThemeToggle className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-white" />
+            <ThemeToggle className="flex size-11 items-center justify-center rounded-xl bg-white/10 text-white" />
           </div>
         </div>
 

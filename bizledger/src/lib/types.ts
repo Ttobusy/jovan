@@ -317,6 +317,7 @@ export interface CashFlowReport {
   net_cash: number;
   from_sales: number;
   from_debt_repayments: number;
+  on_expenses: number;
   on_stock: number;
   to_suppliers: number;
   by_day: Array<{ date: string; in: number; out: number; net: number }>;

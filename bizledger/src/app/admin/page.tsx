@@ -191,17 +191,17 @@ async function AdminContent({ searchParams }: { searchParams: Promise<{ q?: stri
         </div>
       </Card>
 
-      {/* Billing events - "did Paystack call us?" */}
+      {/* Billing events */}
       <Card>
         <CardPad>
           <CardHeader
             title="Recent billing events"
-            description="Every Paystack webhook and admin action, newest first."
+            description="Billing and admin actions, newest first."
           />
           <ul className="mt-3 space-y-1.5">
             {events.length === 0 && (
               <li className="rounded-xl bg-surface-2 px-3.5 py-3 text-sm text-muted">
-                No billing events yet. They appear as soon as Paystack calls the webhook.
+                No billing events recorded yet.
               </li>
             )}
             {events.map((event) => (

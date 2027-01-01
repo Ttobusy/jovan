@@ -32,13 +32,14 @@ export function formatMoney(
 ): string {
   const value = round2(amount ?? 0);
   const decimals = options.compactDecimals && Number.isInteger(value) ? 0 : 2;
-  const formatted = value.toLocaleString("en-NG", {
+  const formatted = Math.abs(value).toLocaleString("en-NG", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
-  if (options.bare) return formatted;
+  const sign = value < 0 ? "-" : "";
+  if (options.bare) return sign + formatted;
   const symbol = options.symbol ?? currencySymbol(options.currency);
-  return `${symbol}${formatted}`;
+  return `${sign}${symbol}${formatted}`;
 }
 
 /** Compact display for cards: ₦1.2m, ₦45k */
@@ -64,10 +65,12 @@ export function formatPercent(value: number | null | undefined, withSign = true)
   return `${sign}${v.toFixed(1)}%`;
 }
 
-const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric" });
-const timeFmt = new Intl.DateTimeFormat("en-NG", { hour: "numeric", minute: "2-digit" });
-const shortFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short" });
-const weekdayFmt = new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short" });
+// One zone for everyone, so a receipt shows the same day on the server and on any phone.
+const timeZone = process.env.NEXT_PUBLIC_TIME_ZONE ?? "Africa/Lagos";
+const dateFmt = new Intl.DateTimeFormat("en-NG", { timeZone, day: "numeric", month: "short", year: "numeric" });
+const timeFmt = new Intl.DateTimeFormat("en-NG", { timeZone, hour: "numeric", minute: "2-digit" });
+const shortFmt = new Intl.DateTimeFormat("en-NG", { timeZone, day: "numeric", month: "short" });
+const weekdayFmt = new Intl.DateTimeFormat("en-NG", { timeZone, weekday: "short", day: "numeric", month: "short" });
 
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return "—";

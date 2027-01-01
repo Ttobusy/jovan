@@ -17,7 +17,7 @@ export function SignInForm({ next = "/dashboard" }: { next?: string }) {
     <Card>
       <CardPad className="space-y-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Welcome back</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Welcome back</h1>
           <p className="mt-1 text-sm text-muted">Sign in to record today&apos;s sales.</p>
         </div>
 
@@ -76,9 +76,9 @@ export function SignUpForm() {
     <Card>
       <CardPad className="space-y-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Start your 14-day free trial</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Start your 14-day free trial</h1>
           <p className="mt-1 text-sm text-muted">
-            No card needed. Set up your business in under a minute.
+            Create your account in under a minute. No card needed.
           </p>
         </div>
 
@@ -145,7 +145,7 @@ export function ForgotPasswordForm() {
     <Card>
       <CardPad className="space-y-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Reset your password</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Reset your password</h1>
           <p className="mt-1 text-sm text-muted">We will email you a reset link.</p>
         </div>
 

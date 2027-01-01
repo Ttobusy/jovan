@@ -239,6 +239,35 @@ export async function recordSaleAction(
 
   const notes = String(formData.get("notes") ?? "").trim().slice(0, 500) || null;
 
+  // Double-submit guard (no-migration idempotency): if this user recorded an
+  // identical sale moments ago, return the existing receipt instead of creating
+  // a duplicate. This catches double taps / slow-network retries.
+  const since = new Date(Date.now() - 90_000).toISOString();
+  let recentQuery = supabase
+    .from("sales")
+    .select("id, invoice_no, total, amount_paid, payment_status")
+    .eq("business_id", context.business.id)
+    .eq("sold_by", context.user.id)
+    .eq("status", "completed")
+    .eq("total", preview.total)
+    .eq("amount_paid", amountPaid)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  recentQuery = customerName
+    ? recentQuery.eq("customer_name", customerName)
+    : recentQuery.is("customer_name", null);
+  const { data: recentDuplicate } = await recentQuery.maybeSingle();
+  if (recentDuplicate) {
+    return {
+      saleId: String(recentDuplicate.id),
+      invoiceNo: String(recentDuplicate.invoice_no ?? ""),
+      total: Number(recentDuplicate.total ?? 0),
+      amountPaid: Number(recentDuplicate.amount_paid ?? 0),
+      paymentStatus: String(recentDuplicate.payment_status ?? "unpaid"),
+    };
+  }
+
   const { data, error } = await supabase.rpc("record_sale", {
     p_business_id: context.business.id,
     p_items: items,
@@ -313,6 +342,30 @@ export async function recordPaymentAction(
   const balance = Math.max(0, Number(sale.total) - Number(sale.amount_paid));
   if (amount > balance + 0.001) {
     return { error: `That is more than the balance of ${balance.toFixed(2)} due on this sale.` };
+  }
+
+  // Double-submit guard for balance payments.
+  const since = new Date(Date.now() - 60_000).toISOString();
+  const { data: recentPay } = await supabase
+    .from("payments")
+    .select("id")
+    .eq("sale_id", saleId)
+    .eq("business_id", context.business.id)
+    .eq("amount", amount)
+    .eq("method_name", methodName)
+    .is("voided_at", null)
+    .gte("paid_at", since)
+    .limit(1)
+    .maybeSingle();
+  if (recentPay) {
+    // The payment was already recorded; return current sale state.
+    return {
+      saleId,
+      paid: true,
+      amountPaid: Number(sale.amount_paid),
+      total: Number(sale.total),
+      paymentStatus: Number(sale.amount_paid) >= Number(sale.total) - 0.005 ? "paid" : "part_paid",
+    };
   }
 
   const { data, error } = await supabase.rpc("record_sale_payment", {

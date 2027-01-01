@@ -9,7 +9,7 @@ const TONES: Record<Tone, string> = {
   negative: "bg-negative-soft text-negative border-negative/25",
   warning: "bg-warning-soft text-warning border-warning/25",
   accent: "bg-accent-soft text-accent-ink border-accent/25",
-  navy: "bg-navy text-white border-navy",
+  navy: "bg-field text-white border-field",
 };
 
 export function Badge({

@@ -5,72 +5,94 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #f4f7fb;
+  color-scheme: light;
+  --canvas: #e9edea;
   --surface: #ffffff;
-  --surface-2: #eef3f9;
-  --border: #e2e9f2;
-  --border-strong: #cbd7e6;
-  --ink: #0b2545;
-  --muted: #5a6c85;
-  --faint: #8697ad;
+  --surface-2: #f1f4f1;
+  --border: #d6ded9;
+  --border-strong: #a9b8b0;
+  --ink: #10231c;
+  --muted: #4c6157;
+  --faint: #5d7067;
 
-  --accent: #0d9488;
-  --accent-hover: #0f766e;
-  --accent-soft: #ecfdf8;
-  --accent-ink: #0f766e;
+  --accent: #0e6b4a;
+  --accent-hover: #0a5439;
+  --accent-soft: #e0f0e7;
+  --accent-ink: #0b5a3e;
 
-  --positive: #15803d;
-  --positive-soft: #e9f8ef;
-  --negative: #b91c1c;
-  --negative-soft: #fdecec;
-  --warning: #b45309;
-  --warning-soft: #fef4e6;
+  --positive: #147045;
+  --positive-soft: #e0f0e7;
+  --negative: #b4271f;
+  --negative-soft: #fbe7e5;
+  --warning: #8a4f00;
+  --warning-soft: #faecd9;
 
-  --navy-soft: #f4f7fb;
+  --chart-1: #12805a;
+  --chart-2: #4a6fd4;
 }
 
 .dark {
-  --canvas: #04101f;
-  --surface: #0b2545;
-  --surface-2: #102f52;
-  --border: #1b4e80;
-  --border-strong: #2563ab;
-  --ink: #e8eef7;
-  --muted: #9fb2ca;
-  --faint: #6f839d;
+  color-scheme: dark;
+  --canvas: #0a1712;
+  --surface: #11231b;
+  --surface-2: #193026;
+  --border: #264236;
+  --border-strong: #466b5a;
+  --ink: #e7f0eb;
+  --muted: #a9bdb2;
+  --faint: #8ba195;
 
-  --accent: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-soft: #0c2f33;
-  --accent-ink: #5eead4;
+  --accent: #1c7f58;
+  --accent-hover: #239066;
+  --accent-soft: #163528;
+  --accent-ink: #84dcb5;
 
-  --positive: #4ade80;
-  --positive-soft: #0d2b1c;
-  --negative: #f87171;
-  --negative-soft: #341416;
-  --warning: #fbbf24;
-  --warning-soft: #33240a;
+  --positive: #6fd3a3;
+  --positive-soft: #143526;
+  --negative: #ff9a91;
+  --negative-soft: #3b1a17;
+  --warning: #f2b765;
+  --warning-soft: #38270f;
 
-  --navy-soft: #0a1e38;
+  --chart-1: #23996d;
+  --chart-2: #6c8fe6;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
-  --color-navy-soft: var(--navy-soft);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
 
-  --color-navy: #0b2545;
-  --color-navy-800: #123a63;
-  --color-navy-700: #1b4e80;
+  /* The bottle green of the desk. Same in light and dark. */
+  --color-field: #0e3b2e;
+  --color-field-800: #155040;
+  --color-field-700: #1d6450;
+
+  /* Carbon copy paper. Always paper coloured, always dark ink on top. */
+  --color-paper: #fdfefc;
+  --color-slip-pink: #f6c9cf;
+  --color-slip-blue: #bfd9ee;
+  --color-slip-mint: #c4e5cf;
+  --color-slip-ink: #10231c;
+  --color-stamp: #d2352b;
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+
+  /* Paper has small corners. */
+  --radius-lg: 5px;
+  --radius-xl: 7px;
+  --radius-2xl: 9px;
+  --radius-3xl: 12px;
 
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -84,7 +106,7 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
 
-  --radius-card: 14px;
+  --radius-card: 9px;
 }
 
 @layer base {
@@ -100,8 +122,8 @@
   body {
     background-color: var(--canvas);
     color: var(--ink);
-    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-    font-feature-settings: "tnum" 0;
+    font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+    font-variant-numeric: lining-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -140,7 +162,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    box-shadow: 0 1px 2px rgb(11 37 69 / 0.04), 0 8px 24px -16px rgb(11 37 69 / 0.25);
+    box-shadow: 0 1px 0 rgb(16 35 28 / 0.05);
   }
 
   .card-pad {
@@ -159,16 +181,99 @@
   }
 
   .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
   }
 
   @media (min-width: 640px) {
     .page-title {
-      font-size: 1.875rem;
+      font-size: 2.125rem;
     }
+  }
+}
+
+/* ---- Paper ------------------------------------------------------------ */
+@layer components {
+  /* A torn-off slip. The perforation is cut with a mask, so it works on any
+     background. */
+  .slip {
+    --tooth: 9px;
+    position: relative;
+    background: var(--color-paper);
+    color: var(--color-slip-ink);
+    padding-bottom: calc(var(--tooth) + 4px);
+    -webkit-mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  }
+
+  /* label ........ value */
+  .leader {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+  .leader > i {
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 1.5px dotted currentColor;
+    opacity: 0.35;
+  }
+
+  .stamp {
+    display: inline-block;
+    border: 3px solid currentColor;
+    border-radius: 6px;
+    color: var(--color-stamp);
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1;
+    padding: 0.35em 0.55em 0.4em;
+    transform: rotate(-8deg);
+  }
+  .stamp-in {
+    animation: stamp-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+  .page-in {
+    animation: page-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .slip-in {
+    animation: slip-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .bar-in {
+    transform-origin: bottom;
+    animation: bar-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+
+/* Large figures read better with natural spacing; only columns need fixed-width digits. */
+.font-display, .font-display.tnum, .font-display .tnum { font-variant-numeric: lining-nums proportional-nums; }
+
+@keyframes stamp-in {
+  from { opacity: 0; transform: rotate(-16deg) scale(2.1); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes slip-in {
+  from { opacity: 0; transform: translateY(-14px) rotate(-0.8deg); }
+}
+@keyframes bar-in {
+  from { transform: scaleY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
   }
 }
 
@@ -192,4 +297,12 @@
     box-shadow: none;
     border-color: #cbd5e1;
   }
+}
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* iPhones zoom the whole page when a field's text is under 16px. */
+@media (max-width: 639px) {
+  input:not(.text-3xl), select, textarea { font-size: 16px !important; }
 }

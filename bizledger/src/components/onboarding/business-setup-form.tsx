@@ -11,43 +11,19 @@ import {
 } from "lucide-react";
 import { useActionState } from "react";
 import { createBusinessAction, type BusinessState } from "@/actions/business";
+import { BUSINESS_TYPES } from "@/lib/business-types";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Card, CardPad } from "@/components/ui/card";
 import { Field, FormMessage, Input } from "@/components/ui/form";
 
-const TEMPLATES = [
-  {
-    id: "retail",
-    name: "Shop & retail",
-    description: "Buy stock, sell it over the counter, keep an eye on what is left.",
-    icon: ShoppingBag,
-  },
-  {
-    id: "restaurant",
-    name: "Restaurant & food",
-    description: "Plates, drinks, ingredients and daily takings.",
-    icon: UtensilsCrossed,
-  },
-  {
-    id: "salon",
-    name: "Salon & beauty",
-    description: "Services by session, plus the products you sell.",
-    icon: Scissors,
-  },
-  {
-    id: "pharmacy",
-    name: "Pharmacy",
-    description: "Drug stock, batch quantities and expiry-aware reordering.",
-    icon: HeartPulse,
-  },
-  {
-    id: "services",
-    name: "Services & repairs",
-    description: "Jobs, call-out fees and the parts you fit.",
-    icon: Wrench,
-  },
-] as const;
+const ICONS = {
+  retail: ShoppingBag,
+  restaurant: UtensilsCrossed,
+  salon: Scissors,
+  pharmacy: HeartPulse,
+  services: Wrench,
+} as const;
 
 const initialState: BusinessState = {};
 
@@ -58,7 +34,7 @@ export function BusinessSetupForm({ canAddSample = true }: { canAddSample?: bool
     <Card>
       <CardPad className="space-y-6">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Set up your business</h1>
+          <h2 className="font-display text-xl font-semibold tracking-tight">Set up your business</h2>
           <p className="mt-1 text-sm text-muted">
             Pick what you do. We will load the right categories, units and starter products - you
             can change everything later.
@@ -69,13 +45,13 @@ export function BusinessSetupForm({ canAddSample = true }: { canAddSample?: bool
           <fieldset className="space-y-2.5">
             <legend className="mb-1 text-sm font-medium">What kind of business is it?</legend>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {TEMPLATES.map((template, index) => (
+              {BUSINESS_TYPES.map((template, index) => (
                 <TemplateOption
                   key={template.id}
                   id={template.id}
                   name={template.name}
                   description={template.description}
-                  icon={template.icon}
+                  icon={ICONS[template.id]}
                   defaultChecked={index === 0}
                 />
               ))}
@@ -104,8 +80,8 @@ export function BusinessSetupForm({ canAddSample = true }: { canAddSample?: bool
               <span>
                 <span className="font-semibold">Load sample data</span>
                 <span className="block text-muted">
-                  A few products and sales so you can see how everything works. Delete it any time
-                  from Settings.
+                  A few products and sales so you can see how everything works. You can archive
+                  products you do not need.
                 </span>
               </span>
             </label>
@@ -119,7 +95,7 @@ export function BusinessSetupForm({ canAddSample = true }: { canAddSample?: bool
         </form>
 
         <p className="text-center text-xs text-faint">
-          14-day free trial. No card required.
+          14-day free trial on every plan.
         </p>
       </CardPad>
     </Card>
@@ -177,13 +153,13 @@ export function AddBusinessForm() {
       <fieldset className="space-y-2.5">
         <legend className="mb-1 text-sm font-medium">Type of business</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {TEMPLATES.map((template, index) => (
+          {BUSINESS_TYPES.map((template, index) => (
             <TemplateOption
               key={template.id}
               id={template.id}
               name={template.name}
               description={template.description}
-              icon={template.icon}
+              icon={ICONS[template.id]}
               defaultChecked={index === 0}
             />
           ))}

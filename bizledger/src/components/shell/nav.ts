@@ -2,11 +2,13 @@
 
 import {
   BarChart3,
+  Cable,
   HandCoins,
   LayoutDashboard,
   Package,
   Receipt,
   Settings,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -29,7 +31,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/expenses", label: "Expenses", icon: Wallet, module: "expenses", capability: "expenses.view" },
   { href: "/inventory", label: "Inventory", icon: Package, module: "inventory" },
   { href: "/debts", label: "Debts", icon: HandCoins, module: "debts" },
+  { href: "/payroll", label: "Payroll", icon: Users, capability: "payroll.manage" },
   { href: "/reports", label: "Reports", icon: BarChart3, module: "reports", capability: "reports.view" },
+  { href: "/connect", label: "Connect", icon: Cable, capability: "import.run" },
   { href: "/settings", label: "Settings", icon: Settings, capability: "settings.view" },
 ];
 

@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireBusiness } from "@/lib/auth";
+import { dateOnly, daysFromNow, resolveRange } from "@/lib/period";
 import { formatMoney, formatRelative, formatShortDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { DEFAULT_DASHBOARD_CARDS, type DashboardSummary } from "@/lib/types";
@@ -20,51 +21,15 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardHeader, CardPad } from "@/components/ui/card";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/states";
 import { Table, TD, TH, THead, TRow } from "@/components/ui/table";
-import { DateRangeChips, type PeriodKey } from "@/components/dashboard/date-range";
+import { DateRangeChips } from "@/components/dashboard/date-range";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { TrendChart, type TrendDay } from "@/components/dashboard/trend-chart";
+import { Brief } from "@/components/bot/brief";
+import { buildBrief } from "@/lib/bot/brief";
+import { serverBackend } from "@/lib/bot/server";
+import { doneReminderAction } from "@/actions/bot";
 
 export const metadata = { title: "Dashboard" };
-
-type Range = { from: string; to: string; key: PeriodKey };
-
-function resolveRange(params: Record<string, string | undefined>): Range {
-  const key = (params.period as PeriodKey) ?? "today";
-  const now = new Date();
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-  const day = (offset: number) => {
-    const d = startOfDay(now);
-    d.setDate(d.getDate() + offset);
-    return d;
-  };
-  const iso = (d: Date) => d.toISOString();
-
-  switch (key) {
-    case "yesterday": {
-      const d = day(-1);
-      const end = new Date(d);
-      end.setDate(end.getDate() + 1);
-      return { from: iso(d), to: iso(end), key };
-    }
-    case "7d":
-      return { from: iso(day(-6)), to: iso(new Date(now.getTime() + 86_400_000)), key };
-    case "30d":
-      return { from: iso(day(-29)), to: iso(new Date(now.getTime() + 86_400_000)), key };
-    case "month": {
-      const first = new Date(now.getFullYear(), now.getMonth(), 1);
-      return { from: iso(first), to: iso(new Date(now.getTime() + 86_400_000)), key };
-    }
-    case "custom": {
-      const from = params.from ? new Date(params.from) : day(-29);
-      const to = params.to ? new Date(params.to) : now;
-      const end = new Date(to);
-      end.setDate(end.getDate() + 1);
-      return { from: iso(from), to: iso(end), key: "custom" };
-    }
-    default:
-      return { from: iso(startOfDay(now)), to: iso(new Date(now.getTime() + 86_400_000)), key: "today" };
-  }
-}
 
 export default function DashboardPage({
   searchParams,
@@ -84,14 +49,16 @@ async function DashboardContent({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const range = resolveRange(params);
+  const range = resolveRange(params, "today");
 
-  const { business, role } = await requireBusiness();
+  const context = await requireBusiness();
+  const { business, role, user } = context;
   const supabase = await createClient();
   const showProfit = can(role, "dashboard.profitCards");
   const showExpenses = can(role, "expenses.view");
 
-  const [summaryResult, recentSales, lowStock, counts] = await Promise.all([
+  const fortnight = resolveRange({ period: "custom", from: dateOnly(daysFromNow(-13)), to: dateOnly() });
+  const [summaryResult, recentSales, lowStock, counts, brief, reminders, trend] = await Promise.all([
     supabase.rpc("dashboard_summary", {
       p_business_id: business.id,
       p_from: range.from,
@@ -105,11 +72,15 @@ async function DashboardContent({
       .limit(6),
     supabase.rpc("low_stock", { p_business_id: business.id }),
     Promise.all([
-      supabase.from("products").select("id", { count: "exact", head: true }),
-      supabase.from("sales").select("id", { count: "exact", head: true }),
-      supabase.from("expenses").select("id", { count: "exact", head: true }),
-      supabase.from("business_members").select("user_id", { count: "exact", head: true }),
+      supabase.from("products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+      supabase.from("sales").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+      supabase.from("expenses").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+      supabase.from("business_members").select("user_id", { count: "exact", head: true }).eq("business_id", business.id),
     ]),
+    // The notes are a help, never a reason for the page to fail.
+    buildBrief(serverBackend(context, supabase)).catch((e) => (console.error("brief", e), [])),
+    supabase.from("reminders").select("id, title, due_at").eq("business_id", business.id).eq("user_id", user.id).is("done_at", null).lte("due_at", daysFromNow(1).toISOString()).order("due_at").limit(5),
+    showExpenses ? supabase.rpc("profit_and_loss", { p_business_id: business.id, p_from: fortnight.from, p_to: fortnight.to }) : null,
   ]);
 
   if (summaryResult.error) {
@@ -123,6 +94,11 @@ async function DashboardContent({
 
   const summary = summaryResult.data as DashboardSummary;
   const currency = business.currency;
+  const byDay = new Map(((trend?.data?.by_day ?? []) as Array<{ date: string; revenue: number; expenses: number }>).map((d) => [d.date, d]));
+  const days: TrendDay[] = Array.from({ length: 14 }, (_, i) => {
+    const date = dateOnly(new Date(new Date(fortnight.from).getTime() + i * 86_400_000));
+    return { date, sales: Number(byDay.get(date)?.revenue ?? 0), costs: Number(byDay.get(date)?.expenses ?? 0) };
+  });
   const prev = summary.previous;
 
   const delta = (current: number | null | undefined, previous: number | null | undefined) => {
@@ -173,7 +149,7 @@ async function DashboardContent({
       delta: delta(summary.expenses_total, prev.expenses_total),
       icon: <Wallet className="size-4" />,
       href: "/expenses",
-      tone: "negative",
+      lowerIsBetter: true,
       footnote: "Running costs this period",
     },
     owedToMe: {
@@ -231,7 +207,7 @@ async function DashboardContent({
         : range.key === "month"
           ? "This month"
           : range.key === "custom"
-            ? `${formatShortDate(range.from)} – ${formatShortDate(range.to)}`
+            ? `${formatShortDate(range.from)} – ${formatShortDate(new Date(new Date(range.to).getTime() - 1))}`
             : `Last ${range.key.replace("d", " days")}`;
 
   return (
@@ -242,7 +218,7 @@ async function DashboardContent({
         actions={<DateRangeChips value={range.key} />}
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tour="numbers" className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {visibleCards.map((card) => (
           <StatCard key={card.label} {...card} currency={currency} />
         ))}
@@ -261,7 +237,30 @@ async function DashboardContent({
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <section className="lg:col-span-2">
+        <section className="min-w-0 space-y-5 lg:col-span-2">
+          <Brief items={brief}>
+            {reminders.data?.length
+              ? reminders.data.map((r) => (
+                  <li key={r.id} className="flex items-center gap-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{r.title}</p>
+                      <p className="text-sm text-white/80">Reminder, {formatShortDate(r.due_at)}</p>
+                    </div>
+                    <form action={doneReminderAction.bind(null, r.id)}>
+                      <button type="submit" className="h-11 rounded-xl border border-white/40 px-4 text-sm font-semibold hover:bg-white/10">Done</button>
+                    </form>
+                  </li>
+                ))
+              : null}
+          </Brief>
+          {trend && !trend.error && (
+            <Card>
+              <CardPad>
+                <CardHeader title="Sales and running costs" description="The last 14 days" className="mb-2" />
+                <TrendChart days={days} currency={currency} />
+              </CardPad>
+            </Card>
+          )}
           <Card>
             <CardPad>
               <CardHeader
@@ -358,7 +357,7 @@ async function DashboardContent({
               <ul className="mt-3 space-y-2.5">
                 {((lowStock.data as Array<Record<string, unknown>>) ?? []).length === 0 ? (
                   <li className="rounded-xl bg-positive-soft px-3.5 py-3 text-sm font-medium text-positive">
-                    Everything is above its threshold. Nice.
+                    Everything is above its low-stock level.
                   </li>
                 ) : (
                   ((lowStock.data as Array<Record<string, unknown>>) ?? []).slice(0, 5).map((item) => (
@@ -435,7 +434,7 @@ function Checklist({
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-faint">Setup saves as you go - nothing is lost.</p>
+        <p className="mt-3 text-xs text-faint">Your progress is saved as you go.</p>
       </CardPad>
     </Card>
   );

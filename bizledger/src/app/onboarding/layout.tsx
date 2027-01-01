@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { requireUser } from "@/lib/auth";
 import { signOut } from "@/actions/session";
+import { Wordmark } from "@/components/shell/logo";
 import { Skeleton } from "@/components/ui/states";
 
 export const metadata = { title: "Set up your business" };
@@ -9,12 +10,10 @@ export const metadata = { title: "Set up your business" };
 export default function OnboardingLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
-        <Link href="/" className="text-base font-bold tracking-tight">
-          Biz<span className="text-accent-ink">Ledger</span>
-        </Link>
+      <header className="flex h-16 items-center justify-between bg-field px-4 text-white sm:px-6">
+        <Link href="/" aria-label="BizLedger home"><Wordmark size={34} /></Link>
         <form action={signOut}>
-          <button type="submit" className="text-sm font-medium text-muted hover:text-ink">
+          <button type="submit" className="min-h-11 px-2 text-sm font-medium text-white/90 hover:text-white">
             Sign out
           </button>
         </form>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { Card, CardPad } from "@/components/ui/card";
+import { FitNumber } from "@/components/ui/fit-number";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 
 export interface StatCardProps {
@@ -19,11 +20,13 @@ export interface StatCardProps {
   /** Extra line under the value, e.g. "4 sales today". */
   footnote?: ReactNode;
   highlight?: boolean;
+  /** For costs: a fall is good news. */
+  lowerIsBetter?: boolean;
 }
 
 /**
  * One headline number plus how it compares with the previous period.
- * Higher is not always better (money I owe), hence `tone`.
+ * Higher is not always better (expenses), hence `lowerIsBetter`.
  */
 export function StatCard({
   label,
@@ -36,11 +39,12 @@ export function StatCard({
   href,
   footnote,
   highlight = false,
+  lowerIsBetter = false,
 }: StatCardProps) {
   const display =
-    format === "money" ? formatMoney(value, { currency, compactDecimals: false }) : String(value);
+    format === "money" ? formatMoney(value, { currency, compactDecimals: true }) : String(value);
 
-  const good = tone === "positive" ? true : tone === "negative" ? false : (delta ?? 0) >= 0;
+  const good = lowerIsBetter ? (delta ?? 0) <= 0 : (delta ?? 0) >= 0;
   const deltaTone =
     delta == null || delta === 0 ? "text-faint" : good ? "text-positive" : "text-negative";
 
@@ -61,15 +65,7 @@ export function StatCard({
       </div>
 
       <div>
-        <p
-          className={cn(
-            "tnum truncate text-2xl font-bold tracking-tight",
-            highlight && "text-accent-ink",
-            value < 0 && "text-negative",
-          )}
-        >
-          {display}
-        </p>
+        <FitNumber className={cn(highlight && "text-accent-ink", value < 0 && "text-negative")}>{display}</FitNumber>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           {delta != null && (
             <span className={cn("inline-flex items-center gap-0.5 font-semibold", deltaTone)}>
@@ -80,10 +76,10 @@ export function StatCard({
               ) : (
                 <Minus className="size-3.5" />
               )}
-              {formatPercent(delta)}
+              {Math.abs(delta) >= 1000 ? "over 10×" : formatPercent(delta)}
             </span>
           )}
-          <span className="text-faint">vs previous period</span>
+          {delta != null && <span className="text-faint">vs the period before</span>}
         </div>
         {footnote && <p className="mt-1 text-xs text-muted">{footnote}</p>}
       </div>

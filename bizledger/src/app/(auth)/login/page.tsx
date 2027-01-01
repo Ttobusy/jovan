@@ -1,8 +1,13 @@
 import { Suspense } from "react";
 import { SignInForm } from "@/components/auth/auth-forms";
 import { Skeleton } from "@/components/ui/states";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata = { title: "Sign in" };
+export const metadata = pageMeta(
+  "Sign in",
+  "Sign in to BizLedger to record sales, track stock and see your real profit.",
+  "/login",
+);
 
 export default function LoginPage({
   searchParams,

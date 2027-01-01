@@ -4,23 +4,21 @@ import { BusinessSetupForm } from "@/components/onboarding/business-setup-form";
 
 export const metadata = { title: "Set up your business" };
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const context = await getBusinessContext();
 
-  // Someone with an existing business who followed a stale link.
-  if (context) redirect("/dashboard");
+  // Someone with a business only lands here on purpose, from "Add another business".
+  const adding = (await searchParams).new === "1";
+  if (context && !adding) redirect("/dashboard");
 
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-6 text-center">
-        <p className="text-sm font-semibold uppercase tracking-wide text-accent-ink">
-          Step 1 of 2
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-          Welcome to BizLedger
-        </h1>
+        <h1 className="page-title">{context ? "Add another business" : "Welcome to BizLedger"}</h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          Two minutes of setup, then you can record your first sale.
+          {context
+            ? "It gets its own books, staff and settings. Switch between them from the top bar."
+            : "Name your business and choose its type. Joining someone else's business? Give the owner the email you signed up with, then come back here."}
         </p>
       </div>
       <BusinessSetupForm />

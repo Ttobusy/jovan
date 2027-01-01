@@ -1,37 +1,49 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { ReactNode } from "react";
+import { Inter, Schibsted_Grotesk } from "next/font/google";
+import { ServiceWorker } from "@/components/shell/service-worker";
+import { OG_IMAGE } from "@/lib/seo";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+/* Latin Extended carries the naira sign. */
+const body = Inter({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
+const heading = Schibsted_Grotesk({ variable: "--font-heading", subsets: ["latin", "latin-ext"] });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description =
+  "Record sales, expenses, stock, debts and profit in one place. Built for small businesses that do not have an accountant.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
-    default: "BizLedger - Know your numbers",
+    default: "BizLedger",
     template: "%s | BizLedger",
   },
-  description:
-    "Track sales, expenses, stock, debts and profit in one place. Built for small businesses that do not have an accountant.",
+  description,
+  applicationName: "BizLedger",
   openGraph: {
-    title: "BizLedger",
-    description: "Sales, expenses, stock, debts and profit - in plain language.",
+    title: "BizLedger - Know your numbers",
+    description,
     type: "website",
+    siteName: "BizLedger",
+    images: [OG_IMAGE],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "BizLedger - Know your numbers",
+    description,
+    images: ["/og.png"],
+  },
+  icons: {
+    icon: "/icon.svg",
+    apple: "/apple-icon.png",
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b2545",
+  themeColor: "#0e3b2e",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 /** Applies the saved theme before paint so there is no flash. */
@@ -41,17 +53,20 @@ const themeScript = `try{
   if(dark)document.documentElement.classList.add('dark');
 }catch(e){}`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${body.variable} ${heading.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

@@ -26,7 +26,9 @@ async function newBusiness(template = "retail"): Promise<string> {
   return createBusinessAs(db, alice, `Ledger ${counter}`, template);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function obj(value: unknown): Record<string, any> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return typeof value === "string" ? JSON.parse(value) : (value as Record<string, any>);
 }
 
@@ -307,6 +309,35 @@ describe("cash versus sales", () => {
     s = await summary(biz);
     expect(Number(s.cash_received)).toBe(2000);
     expect(Number(s.owed_to_me)).toBe(0);
+  });
+
+  it("voiding a part-paid credit sale cancels its cash and its debt", async () => {
+    const biz = await newBusiness();
+    const product = await makeProduct(biz, { cost: 300, price: 500, stock: 20 });
+    const sale = await recordSale(biz, [{ product_id: product, qty: 4, unit_price: 500 }], { payments: [{ amount: 800 }] });
+    const before = await summary(biz);
+    expect([before.owed_to_me, before.credit_sales_outstanding].map(Number)).toEqual([1200, 1200]);
+    await asUser(db, alice, () => db.query(`select public.void_sale($1::uuid, $2::uuid, 'mistake')`, [biz, sale.sale_id]));
+    const after = await summary(biz);
+    expect([after.owed_to_me, after.cash_received, after.sales_total].map(Number)).toEqual([0, 0, 0]);
+  });
+
+  it("pays off a supplier for stock bought on credit", async () => {
+    const biz = await newBusiness();
+    const product = await makeProduct(biz, { cost: 300, price: 500, stock: 0 });
+    const paid = await asUser(db, alice, async () => {
+      const r = await db.query<{ restock: unknown }>(
+        `select public.restock($1::uuid, $2::uuid, 10::numeric, 300::numeric, null, 'ACME Supplies', 1000::numeric, null, now(), null)`,
+        [biz, product],
+      );
+      const p = await db.query<{ pay_debt: unknown }>(
+        `select public.pay_debt($1::uuid, $2::uuid, 500::numeric, 'Cash', 'cash', now(), null)`,
+        [biz, obj(r.rows[0].restock).debt_id],
+      );
+      return obj(p.rows[0].pay_debt);
+    });
+    expect(Number(paid.balance)).toBe(1500);
+    expect(Number((await cashFlow(biz)).cash_out)).toBe(1500);
   });
 
   it("a debt repayment is neither a sale nor an expense", async () => {

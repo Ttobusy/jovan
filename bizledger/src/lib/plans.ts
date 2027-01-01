@@ -1,6 +1,6 @@
 /**
  * Subscription plans shown on the landing page, the pricing page and the
- * billing tab. Amounts are in Naira; Paystack takes kobo (x100).
+ * billing tab. Amounts are in Naira; every feature is included on both plans.
  */
 
 export interface Plan {
@@ -37,28 +37,32 @@ export const PLANS: Plan[] = [
 
 export const TRIAL_DAYS = 14;
 
+/** AI answers each business gets a day before the bot uses its built-in commands. */
+export const AI_REPLIES_PER_DAY = 15;
+
 export function planByCode(code: string | null | undefined): Plan | undefined {
   return PLANS.find((p) => p.code === code);
 }
 
-/** Naira -> kobo, the integer Paystack expects. */
-export function toKobo(naira: number): number {
-  return Math.round(naira * 100);
-}
-
+/** Features included on every plan. Only list things that work. */
 export const PLAN_FEATURES = [
   "Unlimited sales, expenses and products",
+  "A task bot you name, which drafts entries for you to approve",
+  "Payroll with bonuses, deductions and WhatsApp payslips",
+  "Import from Excel, CSV and bank statements",
+  "Orders from your website or till through an API key",
   "Gross and net profit calculated for you",
-  "Customer and supplier debts with WhatsApp reminders",
+  "Customer and supplier debts with due dates and WhatsApp reminders",
   "Receipts you can print or send on WhatsApp",
   "Profit & loss, cash flow, best sellers and expense reports",
   "PDF and Excel export",
-  "Your own logo, brand colour and receipt footer",
+  "Your own logo, brand colour, currency and receipt footer",
+  "Custom categories, units and payment methods",
   "Team members with the right permissions",
-  "Up to 3 businesses on one account",
+  "Light and dark mode",
 ];
 
 export const FREE_TRIAL_COPY = {
-  title: "14 days free",
-  body: "Full access, no card required. If BizLedger does not save you time, walk away.",
+  title: `${TRIAL_DAYS} days free`,
+  body: "Full access for 14 days. Set up your shop and see if BizLedger fits the way you work.",
 };
