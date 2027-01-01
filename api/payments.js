@@ -11,6 +11,7 @@ import { initializeTransaction, verifyTransaction, verifySignature } from './_li
 import { rateLimit } from './_lib/rate.js';
 import { emailOrder } from './_lib/email.js';
 import { quoteTotals, discountProblem } from './_lib/quote.js';
+import { flushBizLedger } from './_lib/bizledger.js';
 import { proofCode } from '../js/proof-code.js';
 
 export const config = { api: { bodyParser: false } };
@@ -175,6 +176,7 @@ async function verify(req, res) {
   if (error) return fail(res, 500, 'Payment verification failed. Support has been notified.', 'confirm');
 
   await emailOrder(db, order.id, 'Payment confirmed', 'Thank you - your payment was confirmed.');
+  await flushBizLedger(db);
   return ok(res, { order_id: order.id, order_number: order.order_number, status: 'success' });
 }
 
@@ -204,6 +206,7 @@ async function webhook(req, res) {
       else {
         const { data: paid } = await db.from('orders').select('id').eq('paystack_reference', d.reference).maybeSingle();
         if (paid) await emailOrder(db, paid.id, 'Payment confirmed', 'Thank you - your payment was confirmed.');
+        await flushBizLedger(db);
       }
     } else if (event.event === 'transfer.success' || event.event === 'transfer.failed' || event.event === 'transfer.reversed') {
       const d = event.data || {};
@@ -456,6 +459,7 @@ async function release(req, res) {
   await db.rpc('expire_pending_orders');
   await db.rpc('expire_subscriptions');
   await db.rpc('remind_expiring_subscriptions');
+  await flushBizLedger(db, { budgetMs: 8000 }); // anything that could not be sent earlier
   const { data, error } = await db.rpc('release_payouts', { p_release_after_days: days });
   if (error) return fail(res, 500, 'Release failed');
   return ok(res, { payouts_created: data ?? 0, release_after_days: days });

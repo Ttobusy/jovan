@@ -20,6 +20,7 @@ const ICONS = {
   reviews: icon('<path d="m10 3 2 4.2 4.6.6-3.4 3.2.9 4.6L10 13.4 5.9 15.6l.9-4.6L3.4 7.8 8 7.2z"/>'),
   discounts: icon('<path d="M3 10.5V4h6.5l7 7-6 6z"/><circle cx="6.5" cy="6.5" r="1"/>'),
   support: icon('<path d="M4 4h12v8H9l-4 3v-3H4z"/><path d="M7 7.5h6M7 9.5h4"/>'),
+  ledger: icon('<path d="M4.5 3h9a2 2 0 0 1 2 2v12h-9a2 2 0 0 1-2-2z"/><path d="M4.5 15a2 2 0 0 1 2-2h9"/><path d="M8 6.5h4.5M8 9.5h4.5"/>'),
   search: icon('<circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17"/>'),
   bell: icon('<path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8"/><path d="M8.5 16a1.5 1.5 0 0 0 3 0"/>'),
   menu: icon('<path d="M3 6h14M3 10h14M3 14h14"/>'),
@@ -35,7 +36,8 @@ const VENDOR_NAV = [
   { label: 'Marketing', href: 'vendor-marketing.html', icon: 'marketing', children: [['Promo codes', 'vendor-marketing.html'], ['Audience', 'vendor-customers.html']] },
   { label: 'Discounts', href: 'vendor-marketing.html', icon: 'discounts' },
   { label: 'Analytics', href: 'vendor-analytics.html', icon: 'analytics' },
-  { label: 'Online store', href: 'vendor-storefront.html', icon: 'store' }
+  { label: 'Online store', href: 'vendor-storefront.html', icon: 'store' },
+  { label: 'BizLedger', href: 'https://jdashboardy.vercel.app/', icon: 'ledger', external: true }
 ];
 
 const ADMIN_NAV = [
@@ -79,7 +81,8 @@ function navItem(item, badges) {
   const badge = item.badge && badges[item.badge] ? `<span class="nav-badge">${badges[item.badge]}</span>` : '';
   const external = item.external ? ' target="_blank" rel="noopener"' : '';
   const current = !item.external && isActive(item.href) ? ' aria-current="page"' : '';
-  return `<a href="${item.href}"${external}${current}>${ICONS[item.icon] || ''}<span>${escapeHtml(item.label)}</span>${badge}</a>`;
+  const newTab = item.external ? '<span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>' : '';
+  return `<a href="${item.href}"${external}${current}>${ICONS[item.icon] || ''}<span>${escapeHtml(item.label)}</span>${newTab}${badge}</a>`;
 }
 
 export async function initDashboardShell() {

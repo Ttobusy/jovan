@@ -1894,3 +1894,9 @@ table.data td.table-actions { display: table-cell; white-space: nowrap; } table.
 .follow-list { list-style: none; margin: 0; padding: 0; } .follow-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; } .follow-list small { display: block; color: var(--ink-muted); }
 .offer-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 0; padding: 10px 18px; background: var(--terracotta); color: var(--on-primary); text-align: center; font-size: 14px; }
 @media (min-width: 900px) { .kpi-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } } .kpi-grid-4 .kpi:first-child { grid-column: auto; }
+
+/* BizLedger card in store settings */
+#bizledger .btn, #bizledger input { min-height: 44px; }
+#bizledger form { margin-bottom: var(--s-4); }
+#bizledger .alert { margin-bottom: var(--s-4); }
+#bizledger .alert p:last-child { margin-bottom: 0; }

@@ -6,6 +6,7 @@ import { audit } from './_lib/audit.js';
 import { refundTransaction } from './_lib/paystack.js';
 import { rateLimit } from './_lib/rate.js';
 import { emailOrder } from './_lib/email.js';
+import { flushBizLedger } from './_lib/bizledger.js';
 import { canRecordRefund, refundMessage } from './_lib/refunds.js';
 
 export const config = { api: { bodyParser: false } };
@@ -114,9 +115,11 @@ export default wrap(async (req, res) => {
         if (order.payment_status !== 'success') return fail(res, 409, 'Only paid orders can be refunded');
         const amount = body.amount_kobo ? Math.min(Number(body.amount_kobo), Number(order.total_kobo)) : undefined;
         const refund = await refundTransaction({ reference: order.paystack_reference, amountKobo: amount });
+        await db.from('orders').update({ refunded_kobo: amount ?? order.total_kobo }).eq('id', order.id);
         await db.from('payments').update({ status: 'refunded' }).eq('reference', order.paystack_reference);
         await db.from('orders').update({ payment_status: 'refunded', status: 'refunded' }).eq('id', order.id);
         await audit(req, me.user.id, 'admin.order.refund', { entity: 'orders', entityId: order.id, before: order, after: { refund: refund?.id || refund?.reference || 'requested', amount } });
+        await flushBizLedger(db);
         return ok(res, { order_id: order.id, refunded: true });
       });
 
@@ -138,6 +141,7 @@ export default wrap(async (req, res) => {
         if (error) return fail(res, 400, error.message, 'confirm');
         await audit(req, me.user.id, 'admin.transfer.confirmed', { entity: 'orders', entityId: body.order_id });
         await emailOrder(db, body.order_id, 'Payment confirmed', 'Thank you - your transfer payment was confirmed.');
+        await flushBizLedger(db);
         return ok(res, { confirmed: true });
       });
 
@@ -166,6 +170,7 @@ export default wrap(async (req, res) => {
           return fail(res, 409, 'Only a paid bank-transfer order can be refunded here');
         }
         const amount = body.amount_kobo ? Math.min(Number(body.amount_kobo), Number(order.total_kobo)) : null;
+        await db.from('orders').update({ refunded_kobo: amount ?? order.total_kobo }).eq('id', order.id);
         const { data: recorded, error } = await db.rpc('refund_manual_payment', {
           p_order_id: order.id, p_actor: me.user.id, p_amount_kobo: amount,
           p_note: body.note ? String(body.note).slice(0, 300) : null
@@ -173,6 +178,7 @@ export default wrap(async (req, res) => {
         if (error) return fail(res, 400, error.message, 'refund');
         await audit(req, me.user.id, 'admin.transfer.refunded', { entity: 'orders', entityId: order.id, before: order, after: { amount: recorded } });
         await emailOrder(db, order.id, 'Refund recorded', refundMessage(order.payment_method, recorded));
+        await flushBizLedger(db);
         return ok(res, { refunded: true, amount_kobo: recorded });
       });
 

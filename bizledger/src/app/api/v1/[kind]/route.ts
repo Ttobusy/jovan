@@ -3,19 +3,48 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * POST /api/v1/sales and POST /api/v1/expenses
+ * POST /api/v1/cancel-sale and /cancel-expense, with the same external_id
+ * GET  /api/v1/check, to see whose books a key opens
  *
  * For a company's own website, till or other software. The key identifies the
  * business; `external_id` makes a repeated request safe.
  */
-const KINDS: Record<string, string> = { sales: "sale", expenses: "expense" };
+const KINDS: Record<string, string> = {
+  sales: "sale",
+  expenses: "expense",
+  "cancel-sale": "cancel_sale",
+  "cancel-expense": "cancel_expense",
+};
 const reply = (status: number, body: unknown) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+const keyOf = (request: Request) => /^Bearer\s+(bl_[\w-]{20,64})$/.exec(request.headers.get("authorization") ?? "")?.[1];
+const hashOf = (key: string) => createHash("sha256").update(key).digest("hex");
+const NO_KEY = { error: "Send your key as: Authorization: Bearer bl_…" };
+const BAD_KEY = { error: "That key is not valid, or it was turned off." };
+
+function database() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  return url && anon ? createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+}
+
+export async function GET(request: Request, { params }: { params: Promise<{ kind: string }> }) {
+  if ((await params).kind !== "check") return reply(405, { error: "Send records with POST." });
+  const key = keyOf(request);
+  if (!key) return reply(401, NO_KEY);
+  const db = database();
+  if (!db) return reply(503, { error: "BizLedger is not configured yet." });
+  const { data, error } = await db.rpc("api_check", { p_key_hash: hashOf(key) });
+  if (!error) return reply(200, data);
+  return /invalid api key/i.test(error.message) ? reply(401, BAD_KEY) : reply(503, { error: "BizLedger could not check the key. Try again." });
+}
 
 export async function POST(request: Request, { params }: { params: Promise<{ kind: string }> }) {
   const kind = KINDS[(await params).kind];
   if (!kind) return reply(404, { error: "Use /api/v1/sales or /api/v1/expenses." });
 
-  const key = /^Bearer\s+(bl_[\w-]{20,64})$/.exec(request.headers.get("authorization") ?? "")?.[1];
-  if (!key) return reply(401, { error: "Send your key as: Authorization: Bearer bl_…" });
+  const key = keyOf(request);
+  if (!key) return reply(401, NO_KEY);
 
   const raw = await request.text();
   if (raw.length > 100_000) return reply(413, { error: "That request is too large." });
@@ -29,19 +58,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
   const externalId = String(body.external_id ?? "").trim();
   if (!externalId) return reply(400, { error: "external_id is required. Use your own order or receipt number." });
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon) return reply(503, { error: "BizLedger is not configured yet." });
+  const db = database();
+  if (!db) return reply(503, { error: "BizLedger is not configured yet." });
 
-  const db = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.rpc("api_ingest", {
-    p_key_hash: createHash("sha256").update(key).digest("hex"),
+    p_key_hash: hashOf(key),
     p_kind: kind,
     p_external_id: externalId,
     p_payload: body,
   });
   if (error) {
-    if (/invalid api key/i.test(error.message)) return reply(401, { error: "That key is not valid, or it was turned off." });
+    if (/invalid api key/i.test(error.message)) return reply(401, BAD_KEY);
+    if (error.code === "42501") return reply(403, { error: "This business can't take new records right now. Open BizLedger to see why." });
+    // No database code means the request never got there, so it is worth repeating.
+    if (!error.code) return reply(503, { error: "BizLedger is busy. Try again." });
     // Our own functions raise plain sentences (P0001). Anything else is a malformed value.
     return reply(422, { error: error.code === "P0001" ? error.message : "A value in the request is missing or in the wrong format." });
   }

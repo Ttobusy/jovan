@@ -63,12 +63,13 @@ export function Keys({ keys, origin }: { keys: KeyRow[]; origin: string }) {
       <details className="rounded-xl border border-border">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">Instructions for your developer</summary>
         <div className="space-y-3 border-t border-border px-4 py-4 text-sm leading-relaxed">
-          <p>Call this from your server, never from a web page, because anyone with the key can add records. It can add sales and expenses. It can&apos;t read anything.</p>
+          <p>Call this from your server, never from a web page, because anyone with the key can add records. It can add sales and expenses, and cancel the ones it added. It can&apos;t read your records.</p>
           <pre className="overflow-x-auto rounded-xl bg-field p-4 font-mono text-[13px] leading-relaxed text-white scrollbar-thin">{sample}</pre>
           <ul className="list-disc space-y-1.5 pl-5">
             <li><code className="font-mono">external_id</code> is your own order number. Sending the same one again is safe and records nothing twice.</li>
             <li>An item needs a <code className="font-mono">sku</code> that matches a product code in BizLedger, which takes it out of stock. Or send a <code className="font-mono">name</code> with a <code className="font-mono">unit_price</code>.</li>
             <li>For a cost, post <code className="font-mono">external_id</code>, <code className="font-mono">amount</code>, <code className="font-mono">description</code> and optional <code className="font-mono">category</code> to <code className="font-mono">/api/v1/expenses</code>.</li>
+            <li>For a refund, post the same <code className="font-mono">external_id</code> to <code className="font-mono">/api/v1/cancel-sale</code> or <code className="font-mono">/api/v1/cancel-expense</code>. The sale is cancelled and the stock goes back.</li>
             <li>201 means saved, 200 already saved, 401 a wrong key, 422 a problem with the values, explained in <code className="font-mono">error</code>.</li>
           </ul>
         </div>

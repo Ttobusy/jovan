@@ -30,7 +30,8 @@ export default async function ConnectPage() {
         <Section title="Spreadsheets and bank statements" slip="bg-slip-blue"><Importer kinds={kinds} /></Section>
         {owner && (
           <Section title="Your website, till or other software" slip="bg-slip-pink">
-            <p className="mb-5 max-w-prose text-muted">Each order is recorded here as it happens, and the stock goes down. It needs a developer, or whoever looks after your website, for about an hour.</p>
+            <p className="mb-3 max-w-prose"><strong className="font-semibold">Selling on JOVAN?</strong> Make a key named JOVAN below, then paste it in JOVAN under Settings, BizLedger. You don&apos;t need a developer.</p>
+            <p className="mb-5 max-w-prose text-muted">For anything else, each order is recorded here as it happens, and the stock goes down. That needs a developer, or whoever looks after your website, for about an hour.</p>
             <Keys keys={(keys ?? []) as KeyRow[]} origin={(process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")} />
           </Section>
         )}

@@ -1,10 +1,69 @@
 import { supabase } from '../supabase.js';
 import { api } from '../api.js';
 import { signOut } from '../auth.js';
-import { $, setBusy, toast } from '../ui.js';
+import { $, escapeHtml, formatDate, setBusy, toast } from '../ui.js';
 import { vendorContext } from './vendor-common.js';
 
 const ctx = await vendorContext();
+
+const BIZLEDGER = 'https://jdashboardy.vercel.app';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function showBizLedger(s) {
+  const card = $('#bizledger');
+  card.hidden = !s.available;
+  if (!s.available) return;
+
+  const keyForm = (label) => `
+    <form id="bl-connect">
+      <div class="field"><label for="bl-key">BizLedger key</label>
+        <input id="bl-key" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="bl_…" aria-describedby="bl-key-hint">
+        <span class="hint" id="bl-key-hint">Anyone with this key can add records to your books, so don't share it.</span></div>
+      <button class="btn" type="submit">${label}</button>
+    </form>`;
+
+  if (!s.connected) {
+    $('#bl-body').innerHTML = `
+      <p class="muted">Record every paid JOVAN order in your BizLedger books by itself, with JOVAN's commission as a cost. Refunded orders are taken out again.</p>
+      <ol class="small">
+        <li>Open <a href="${BIZLEDGER}/connect" target="_blank" rel="noopener">Connect in BizLedger<span class="sr-only"> (opens in a new tab)</span></a>. It has its own account.</li>
+        <li>Make a key named JOVAN and copy it.</li>
+        <li>Paste it here.</li>
+      </ol>
+      ${keyForm('Connect BizLedger')}
+      <p class="small muted" style="margin-top:var(--s-4)">Starts with orders paid after you connect. We send the items, amounts and order number, not your buyers' details.</p>`;
+  } else {
+    const broken = s.status === 'key_rejected';
+    $('#bl-body').innerHTML = `
+      <p><span class="badge ${broken ? 'badge-failed' : 'badge-active'}">${broken ? 'Key refused' : 'Connected'}</span> <strong>${escapeHtml(s.business_name)}</strong></p>
+      ${broken ? `<div class="alert alert-danger"><p>BizLedger no longer accepts your key. Make a new one in <a href="${BIZLEDGER}/connect" target="_blank" rel="noopener">BizLedger<span class="sr-only"> (opens in a new tab)</span></a> and paste it here. Waiting orders will then be sent.</p></div>${keyForm('Reconnect')}` : ''}
+      <p class="small">${plural(s.sent, 'update')} sent${s.last_sent_at ? `, last on ${formatDate(s.last_sent_at, true)}` : '. Your next paid order will be the first'}.${s.waiting ? ` ${s.waiting} waiting.` : ''}</p>
+      ${s.failed ? `<div class="alert alert-warn"><p>${plural(s.failed, 'update')} could not be recorded.</p><ul class="small">${s.problems.map((p) => `<li>${escapeHtml(p.order_number || 'Order')}${p.event === 'refunded' ? ' refund' : ''}: ${escapeHtml(p.error || 'Unknown problem')}</li>`).join('')}</ul></div>` : ''}
+      <div class="cluster">
+        ${!broken && (s.failed || s.waiting) ? '<button class="btn" type="button" id="bl-retry">Send again</button>' : ''}
+        <a class="btn btn-secondary" href="${BIZLEDGER}/dashboard" target="_blank" rel="noopener">Open BizLedger<span class="sr-only"> (opens in a new tab)</span></a>
+        <button class="btn btn-ghost" type="button" id="bl-off">Disconnect</button>
+      </div>`;
+  }
+
+  const send = async (button, action, body, done) => {
+    setBusy(button, true, action === 'connect' ? 'Checking the key…' : 'Working…');
+    try {
+      const next = await api(`/api/vendor?action=bizledger-${action}`, { method: 'POST', body });
+      showBizLedger(next);
+      const message = done(next);
+      toast(message, next.failed || next.waiting ? '' : 'success');
+    } catch (err) { setBusy(button, false); toast(err.message, 'error'); }
+  };
+  $('#bl-connect')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    send(e.submitter || $('#bl-connect button'), 'connect', { key: $('#bl-key').value.trim() }, (n) => `Connected to ${n.business_name}.`);
+  });
+  $('#bl-retry')?.addEventListener('click', (e) => send(e.currentTarget, 'retry', {}, (n) => n.failed || n.waiting ? 'Some could not be sent. The reason is shown here.' : 'Everything has been sent.'));
+  $('#bl-off')?.addEventListener('click', (e) => {
+    if (confirm('Stop sending orders to BizLedger? What is already in your books stays there. Orders still waiting will not be sent.')) send(e.currentTarget, 'disconnect', {}, () => 'BizLedger disconnected.');
+  });
+}
 
 async function init() {
   if (ctx.demo) {
@@ -21,6 +80,8 @@ async function init() {
     : vendor.plan === 'featured'
       ? 'Your store is featured in the marketplace until the placement ends.'
       : 'No monthly fee. You pay commission on successful sales.';
+
+  api('/api/vendor?action=bizledger-status').then(showBizLedger).catch(() => { /* the rest of Settings still works */ });
 
   const period = new Date().toISOString().slice(0, 8) + '01';
   const { data: usage } = await supabase.from('ai_usage').select('used, limit_count').eq('vendor_id', vendor.id).eq('period', period).maybeSingle();
