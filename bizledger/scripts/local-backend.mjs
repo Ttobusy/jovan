@@ -56,6 +56,9 @@ const addUser = async (email, password, meta = {}) => {
   return uid;
 };
 
+/** One-time email links, printed to the terminal instead of being sent. */
+const links = new Map();
+
 async function auth(route, method, body, claims, url) {
   if (route === "signup") {
     if ((await db.query(`select 1 from auth.users where email=${lit(body.email)}`)).rows.length) return [422, { code: 422, error_code: "user_already_exists", msg: "User already registered" }];
@@ -70,6 +73,16 @@ async function auth(route, method, body, claims, url) {
     if (!claims?.sub) return [401, { msg: "invalid token" }];
     if (method === "PUT" && body.password) await db.exec(`update auth.local_passwords set hash=${lit(hash(body.password))} where user_id=${lit(claims.sub)}`);
     return [200, await userOf(claims.sub)];
+  }
+  if (route === "recover") {
+    const u = (await db.query(`select id from auth.users where email=${lit(body.email)}`)).rows[0];
+    if (u) { const t = randomBytes(16).toString("hex"); links.set(t, u.id); console.log(`[local email] /auth/confirm?token_hash=${t}&type=recovery`); }
+    return [200, {}];
+  }
+  if (route === "verify") {
+    const uid = links.get(body.token_hash);
+    links.delete(body.token_hash);
+    return uid ? [200, await session(uid)] : [403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" }];
   }
   return [route === "logout" ? 204 : 200, route === "logout" ? null : {}];
 }

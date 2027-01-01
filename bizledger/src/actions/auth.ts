@@ -16,6 +16,15 @@ function safeNext(value: FormDataEntryValue | null): string {
   return raw;
 }
 
+/** Turns Supabase's email-sending errors into something a shop owner can act on. */
+function emailProblem(error: { code?: string; message: string }): string {
+  if (error.code === "over_email_send_rate_limit") return "We just sent you an email. Wait a few minutes, then try again.";
+  if (error.code === "email_address_not_authorized" || /sending .*email/i.test(error.message)) {
+    return "We couldn't send the email. Please try again later or contact us.";
+  }
+  return error.message;
+}
+
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
@@ -28,6 +37,12 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
+  if (error?.code === "email_not_confirmed") {
+    const { error: resendError } = await supabase.auth.resend({ type: "signup", email });
+    return resendError
+      ? { error: "Confirm your email first. " + emailProblem(resendError) }
+      : { message: "Confirm your email first. We have just sent you a new link." };
+  }
   if (error) {
     return {
       error:
@@ -62,16 +77,16 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     if (msg.includes("signups not allowed") || msg.includes("signup is disabled")) {
       return {
         error:
-          "New sign-ups are turned off in Supabase right now. In Supabase Dashboard > Authentication > Providers > Email, enable Email signups (and confirm settings), then try again.",
+          "New accounts are closed at the moment. Please contact us and we will help.",
       };
     }
-    return { error: error.message };
+    return { error: emailProblem(error) };
   }
 
   // When email confirmation is on there is no session yet.
   if (!data.session) {
     return {
-      message: "Check your inbox - we sent you a confirmation link. Open it to finish signing up.",
+      message: "Check your inbox. We sent you a link to finish signing up. If you can't see it, look in spam.",
     };
   }
 
@@ -85,9 +100,42 @@ export async function requestPasswordReset(_prev: AuthState, formData: FormData)
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/login`,
+    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/new-password`,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: emailProblem(error) };
   return { message: "If that email has an account, a reset link is on its way." };
+}
+
+/** Runs when someone presses the button on the page our emails link to. */
+export async function confirmEmailLink(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const token_hash = String(formData.get("token_hash") ?? "");
+  const type = formData.get("type") === "recovery" ? "recovery" : "email";
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ token_hash, type });
+  if (error) {
+    return {
+      error:
+        type === "recovery"
+          ? "This link has expired or was already used. Ask for a new one below."
+          : "This link has expired or was already used. Sign in and we will send a new one if you need it.",
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect(type === "recovery" ? "/new-password" : "/onboarding");
+}
+
+export async function setNewPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters for your password." };
+  if (password !== String(formData.get("repeat") ?? "")) return { error: "The two passwords do not match." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
 }

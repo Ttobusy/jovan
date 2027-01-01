@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { requestPasswordReset, signIn, signUp, type AuthState } from "@/actions/auth";
+import { confirmEmailLink, requestPasswordReset, setNewPassword, signIn, signUp, type AuthState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardPad } from "@/components/ui/card";
 import { Field, FormMessage, Input } from "@/components/ui/form";
@@ -167,6 +167,64 @@ export function ForgotPasswordForm() {
             Back to sign in
           </Link>
         </p>
+      </CardPad>
+    </Card>
+  );
+}
+
+/** A button, not an automatic check: mail scanners open links and would use them up. */
+export function ConfirmLinkForm({ tokenHash, type }: { tokenHash: string; type: "email" | "recovery" }) {
+  const [state, action, pending] = useActionState(confirmEmailLink, initialState);
+  const recovery = type === "recovery";
+
+  return (
+    <Card>
+      <CardPad className="space-y-4">
+        <div>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">{recovery ? "Reset your password" : "Confirm your email"}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {recovery ? "Press the button to choose a new password." : "Press the button to finish creating your account."}
+          </p>
+        </div>
+
+        <form action={action} className="space-y-4">
+          <input type="hidden" name="token_hash" value={tokenHash} />
+          <input type="hidden" name="type" value={type} />
+          {(state.error || !tokenHash) && <FormMessage>{state.error ?? "This link is incomplete. Open it again from the email."}</FormMessage>}
+          <Button type="submit" size="lg" block loading={pending} disabled={!tokenHash}>
+            {recovery ? "Choose a new password" : "Confirm my email"}
+          </Button>
+        </form>
+
+        <p className="text-center text-sm">
+          <Link href={recovery ? "/forgot-password" : "/login"} className="inline-flex min-h-11 items-center font-medium text-accent-ink hover:underline">
+            {recovery ? "Send a new link" : "Go to sign in"}
+          </Link>
+        </p>
+      </CardPad>
+    </Card>
+  );
+}
+
+export function NewPasswordForm() {
+  const [state, action, pending] = useActionState(setNewPassword, initialState);
+
+  return (
+    <Card>
+      <CardPad className="space-y-4">
+        <h1 className="font-display text-3xl font-semibold tracking-tight">Choose a new password</h1>
+        <form action={action} className="space-y-4">
+          <Field label="New password" htmlFor="password" hint="At least 8 characters">
+            <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} size="lg" />
+          </Field>
+          <Field label="Repeat it" htmlFor="repeat">
+            <Input id="repeat" name="repeat" type="password" autoComplete="new-password" required minLength={8} size="lg" />
+          </Field>
+          {state.error && <FormMessage>{state.error}</FormMessage>}
+          <Button type="submit" size="lg" block loading={pending}>
+            Save password
+          </Button>
+        </form>
       </CardPad>
     </Card>
   );

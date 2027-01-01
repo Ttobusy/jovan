@@ -9,7 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *   2. Send people to the right place before a page even renders.
  */
 
-const PUBLIC_PATHS = ["/login", "/signup", "/", "/pricing", "/about", "/demo", "/forgot-password", "/api/v1"];
+const PUBLIC_PATHS = ["/login", "/signup", "/", "/pricing", "/about", "/demo", "/forgot-password", "/auth/confirm", "/api/v1"];
 const AUTH_PATHS = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
