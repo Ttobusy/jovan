@@ -81,7 +81,10 @@ async function init() {
       ? 'Your store is featured in the marketplace until the placement ends.'
       : 'No monthly fee. You pay commission on successful sales.';
 
-  api('/api/vendor?action=bizledger-status').then(showBizLedger).catch(() => { /* the rest of Settings still works */ });
+  api('/api/vendor?action=bizledger-status').then((s) => {
+    showBizLedger(s);
+    if (location.hash === '#bizledger') $('#bizledger').scrollIntoView({ block: 'start' }); // the card was hidden when the page opened
+  }).catch(() => { /* the rest of Settings still works */ });
 
   const period = new Date().toISOString().slice(0, 8) + '01';
   const { data: usage } = await supabase.from('ai_usage').select('used, limit_count').eq('vendor_id', vendor.id).eq('period', period).maybeSingle();

@@ -1897,6 +1897,9 @@ table.data td.table-actions { display: table-cell; white-space: nowrap; } table.
 
 /* BizLedger card in store settings */
 #bizledger .btn, #bizledger input { min-height: 44px; }
+#bizledger { scroll-margin-top: 90px; }
 #bizledger form { margin-bottom: var(--s-4); }
 #bizledger .alert { margin-bottom: var(--s-4); }
 #bizledger .alert p:last-child { margin-bottom: 0; }
+.concierge-sugg .chip { flex: none; white-space: nowrap; }
+.concierge-sugg { flex: none; }

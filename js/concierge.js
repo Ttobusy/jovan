@@ -3,29 +3,101 @@
 // and it says so when it does not know.
 import { escapeHtml } from './ui.js';
 
-const TOPICS = [
+export const TOPICS = [
+  {
+    id: 'bizledger', title: 'What BizLedger is',
+    keys: ['bizledger', 'biz ledger', 'bookkeeping', 'accounting', 'my books', 'track profit'],
+    answer: 'BizLedger keeps your business records: sales, stock, expenses, profit and who owes you. Once you connect it, each paid JOVAN order is recorded there by itself, with JOVAN\'s commission as a cost. It has its own account, separate from JOVAN, and is free for the first 14 days. It is optional.',
+    links: [['Connect it in Settings', 'vendor-settings.html#bizledger'], ['Open BizLedger', 'https://jdashboardy.vercel.app/']]
+  },
+  {
+    id: 'bizledger-connect', title: 'Connecting BizLedger',
+    keys: ['connect bizledger', 'connect my bizledger', 'connect to bizledger', 'connect jovan to', 'link bizledger', 'bizledger key', 'how do i connect', 'bl_'],
+    answer: '<ol style="margin:0;padding-left:18px"><li>In BizLedger, open Connect, make a key named JOVAN and copy it.</li><li>In JOVAN, open <a href="vendor-settings.html#bizledger">Settings</a>, paste the key in the BizLedger card and press Connect BizLedger.</li><li>Your business name appears when it works.</li></ol>Orders paid after you connect are sent. Older ones are not. Do not share the key with anyone, including support.',
+    links: [['BizLedger Connect', 'https://jdashboardy.vercel.app/connect'], ['JOVAN Settings', 'vendor-settings.html#bizledger']]
+  },
+  {
+    id: 'bizledger-missing', title: 'An order is not in BizLedger',
+    keys: ['not in bizledger', 'missing in bizledger', 'missing from bizledger', 'not showing in bizledger', 'bizledger not working', 'bizledger is not working', 'bizledger problem', 'bizledger disconnected', 'bizledger is disconnected', 'key refused', 'stock did not go down', 'stock not going down'],
+    answer: 'Check that the order is marked paid and was paid after you connected. Then open the BizLedger card in <a href="vendor-settings.html#bizledger">Settings</a>: it shows what was sent, what is waiting and the reason for any problem. Press Send again if you see it. If it says Key refused, make a new key in BizLedger and paste it there, and the waiting orders are sent. Stock goes down only when the product has the same name in both.',
+    links: [['Check the connection', 'vendor-settings.html#bizledger'], ['Contact support', 'support.html?subject=BizLedger%20link#support-form']]
+  },
+  {
+    id: 'bizledger-refund', title: 'Refunds in BizLedger',
+    keys: ['refund in bizledger', 'bizledger refund', 'refunded order in bizledger', 'refunds in bizledger', 'refund show in bizledger'],
+    answer: 'When JOVAN records a full refund, the sale is cancelled in BizLedger and the stock goes back. For a part refund the sale stays, and the money returned is recorded as a cost. Commission you have already paid to JOVAN stays as a cost.',
+    links: [['Refund policy', 'refunds.html']]
+  },
+  {
+    id: 'bizledger-privacy', title: 'What JOVAN sends to BizLedger',
+    keys: ['what is sent to bizledger', 'sent to bizledger', 'send to bizledger', 'share with bizledger', 'disconnect bizledger', 'stop bizledger', 'remove bizledger', 'bizledger see my customers'],
+    answer: 'Only the items, amounts, payment method, date and order number. Buyers\' names, phone numbers and addresses are not sent. To stop, press Disconnect in the BizLedger card in <a href="vendor-settings.html#bizledger">Settings</a>. What is already in BizLedger stays there.',
+    links: [['JOVAN Settings', 'vendor-settings.html#bizledger'], ['Privacy policy', 'privacy.html']]
+  },
+  {
+    id: 'visitors', title: 'Who visits your store',
+    keys: ['visitor', 'store views', 'store visits', 'analytics', 'traffic', 'how many people'],
+    answer: 'Your <a href="vendor-dashboard.html">dashboard</a> shows visitors, which app or site they came from, their city and device, and how many went on to buy. Visits are counted without cookies, and nobody is named. People who ask their browser not to be tracked are not counted.',
+    links: [['Dashboard', 'vendor-dashboard.html'], ['Analytics', 'vendor-analytics.html']]
+  },
+  {
+    id: 'share-store', title: 'Sharing your store link',
+    keys: ['share my store', 'share store', 'copy store link', 'my store link', 'short link', 'share on whatsapp'],
+    answer: 'Your short link looks like jovanon.vercel.app/s/your-store. Copy it from the store menu at the top of your workspace, or share it to WhatsApp from your dashboard. If you rename your link, the old one still brings people to your store.',
+    links: [['Dashboard', 'vendor-dashboard.html']]
+  },
+  {
+    id: 'proof-code', title: 'Your proof code',
+    keys: ['proof code', 'narration', 'jp-', 'jc-', 'code for transfer', 'what code'],
+    answer: 'Every order has a proof code like <strong>JP-7K3M9QXT-4</strong>. Put it in the narration when you transfer, so the store can match your money. It is on your order page. Bundle codes start with JB and commission codes with JC. It is not the reference from your bank, which you enter separately.',
+    links: [['My orders', 'account.html']]
+  },
+  {
+    id: 'compare', title: 'Comparing products',
+    keys: ['compare'],
+    answer: 'Open a product and add it to your compare list. You can put up to 4 side by side.',
+    links: [['Compare', 'compare.html'], ['Marketplace', 'marketplace.html']]
+  },
+  {
+    id: 'gift', title: 'Finding a gift',
+    keys: ['gift', 'present for'],
+    answer: 'On the <a href="marketplace.html">marketplace</a>, use Find a gift: choose a budget and a category, then press Show gifts.',
+    links: [['Marketplace', 'marketplace.html']]
+  },
+  {
+    id: 'appearance', title: 'Colours and lite mode',
+    keys: ['lite mode', 'slow', 'save data', 'dark mode', 'light mode', 'change colour', 'change color', 'animation'],
+    answer: 'In <a href="settings.html">Settings</a> you can pick a colour theme or make your own. On slow data, turn on Lite mode: it stops heavy animation and keeps pages light. Your choice is saved on that device.',
+    links: [['Settings', 'settings.html']]
+  },
+  {
+    id: 'rate-jovan', title: 'Rating JOVAN',
+    keys: ['rate jovan', 'feedback', 'suggestion', 'review jovan'],
+    answer: 'Open <a href="reviews.html">Rate JOVAN</a>, pick your stars and add a note if you like. It goes to the JOVAN team. To review something you bought, use your order page.',
+    links: [['Rate JOVAN', 'reviews.html']]
+  },
   {
     id: 'signup', title: 'Creating an account',
     keys: ['sign up', 'signup', 'create account', 'register', 'new account'],
-    answer: 'Use <a href="auth.html?mode=signup">Create account</a> with your name, email and a password of 10+ characters. Email confirmation is temporarily paused, so you should be signed in right away. Vendors pick "A vendor" to get the store workspace.',
+    answer: 'Use <a href="auth.html?mode=signup">Create account</a> with your name, email and a password of 10+ characters. There is no confirmation email to wait for: you are signed in right away. Vendors pick "A vendor" to get the store workspace.',
     links: [['Create an account', 'auth.html?mode=signup'], ['I want to sell', 'auth.html?mode=signup&role=vendor']]
   },
   {
     id: 'confirm-email', title: 'Confirmation email',
     keys: ['confirm', 'confirmation email', 'verify email', 'email not confirmed', 'confirmation link'],
-    answer: 'Email delivery is currently having problems, so the confirmation email may not arrive. An admin can confirm your address for you - send support your email. Once confirmed you sign in normally.',
-    links: [['Contact support', 'support.html']]
+    answer: 'You do not need one. New accounts are confirmed straight away, so sign in with your email and password. If you made your account earlier and it still says your email is not confirmed, send support that email address.',
+    links: [['Sign in', 'auth.html'], ['Contact support', 'support.html']]
   },
   {
     id: 'pay', title: 'Paying for an order',
     keys: ['how do i pay', 'payment', 'pay', 'transfer', 'checkout', 'account number'],
-    answer: 'At checkout you pay the store directly by bank transfer: the account is shown, and after sending it you upload your screenshot and transfer reference on the order page. Card payment is not available at the moment. Never send money outside a JOVAN order page.',
+    answer: 'At checkout you pay the store directly by bank transfer: the account and your proof code are shown. Put the code in the narration, and after sending the money you upload your screenshot and transfer reference on the order page. Card payment is not available at the moment. Never send money outside a JOVAN order page.',
     links: [['How it works', 'how-it-works.html#payment']]
   },
   {
     id: 'pending', title: 'Order still pending',
     keys: ['pending', 'not confirmed', 'order status', 'paid but', 'still says'],
-    answer: 'A bank transfer stays pending until the store (or JOVAN) confirms the money arrived. Check the order in <a href="account.html">My account</a>. If it has been over 24 hours, send support the order number and transfer reference - never card details.',
+    answer: 'A bank transfer stays pending until the store (or JOVAN) confirms the money arrived. Once you have sent your screenshot and reference, the order is not cancelled for being late. Check the order in <a href="account.html">My account</a>. If it has been over 24 hours, send support the order number and transfer reference - never card details.',
     links: [['My orders', 'account.html'], ['Contact support', 'support.html']]
   },
   {
@@ -126,8 +198,8 @@ const TOPICS = [
   },
   {
     id: 'follow', title: 'Following and saving',
-    keys: ['follow store', 'saved', 'wishlist', 'favourite'],
-    answer: 'Open a store and use Follow. Your followed stores appear on the marketplace and in <a href="account.html">your account</a>. There is no separate wishlist yet - following a store is how you keep up with it.',
+    keys: ['follow', 'saved', 'save an item', 'save item', 'wishlist', 'favourite', 'heart'],
+    answer: 'Open a store and use Follow. Your followed stores appear on the marketplace and in <a href="account.html">your account</a>. Tap the heart on any product to save it. Saved items are in your account too, and they show if the price has dropped since you saved them.',
     links: [['Marketplace', 'marketplace.html']]
   },
   {
@@ -139,7 +211,7 @@ const TOPICS = [
   {
     id: 'storefront', title: 'Editing your storefront',
     keys: ['store link', 'customise store', 'store design', 'theme', 'storefront editor', 'my store page'],
-    answer: 'In <a href="vendor-storefront.html">Storefront</a> you can change your store name, link, tagline, story, logo, colours and headline. Changing the link breaks old links, so update your socials if you do. AI Studio can draft a new look.',
+    answer: 'In <a href="vendor-storefront.html">Storefront</a> you can change your store name, link, tagline, story, logo, colours and headline. If you change the link, your old one keeps working. AI Studio can draft a new look.',
     links: [['Storefront', 'vendor-storefront.html'], ['AI Studio', 'ai-studio.html']]
   },
   {
@@ -163,7 +235,7 @@ const TOPICS = [
   {
     id: 'plans', title: 'Pro and Featured plans',
     keys: ['pro plan', 'featured', 'upgrade', 'subscription'],
-    answer: 'Pro and Featured are optional: Featured puts your products at the top of the marketplace and adds an offer bar, 10 AI drafts and a results report. Pro adds pinned products, sales reports, a follow-up list and downloads. Open <a href="bundle.html">Bundles</a> to choose one; JOVAN switches it on after your payment is matched.',
+    answer: 'Pro and Featured are optional: Featured puts your products at the top of the marketplace and adds an offer bar, 10 AI drafts and a results report. Pro adds 20 AI drafts, up to 4 pinned products, sales reports, a list of customers to follow up on WhatsApp, and downloads of your orders and customers. Open <a href="bundle.html">Bundles</a> to choose one; JOVAN switches it on after your payment is matched.',
     links: [['Pricing', 'pricing.html']]
   },
   {
@@ -235,7 +307,7 @@ const TOPICS = [
   {
     id: 'bundles', title: 'Pro and Featured bundles',
     keys: ['bundle', 'bundles', 'pay for a bundle', 'bundle payment', 'bundle code', 'pro plan', 'featured plan', 'subscription', 'payment code', 'jb-'],
-    answer: 'Open <a href="bundle.html">Bundles</a> to request Pro or Featured. Pay the amount shown into the JOVAN account (Opay 08144438584, account name HADASSAH), then submit your screenshot, transfer reference and the amount you sent. JOVAN issues a code like <strong>JB-355F67AF</strong> - give it to JOVAN. Access switches on after the payment is matched, and your end date and weekly reminders appear on your dashboard.',
+    answer: 'Open <a href="bundle.html">Bundles</a> to request Pro or Featured. The amount, the JOVAN account (Opay 08144438584, account name HADASSAH) and your proof code, which starts with JB, are shown. Put the code in the narration, then submit your screenshot, transfer reference and the amount you sent. Access switches on after the payment is matched, and your end date and weekly reminders appear on your dashboard.',
     links: [['Bundles', 'bundle.html'], ['Pricing', 'pricing.html']]
   },
   {
@@ -246,7 +318,21 @@ const TOPICS = [
   }
 ];
 
-const SUGGESTIONS = ['How do I buy?', 'How do I pay?', 'My order is pending', 'Open a store', 'Commission', 'Delivery fee', 'Can I cancel my order?', 'Leaving a review', 'Pro plan', 'I cannot get the confirmation email'];
+const SUGGESTIONS = ['How do I buy?', 'How do I pay?', 'My order is pending', 'What is a proof code?', 'Open a store', 'Connect BizLedger', 'Share my store link', 'Commission', 'Delivery fee', 'Can I cancel my order?', 'Pro plan'];
+
+/** The topic that fits a question best, or null. Words match from their start,
+    so "vat" is not found in "private". */
+const patterns = new Map(TOPICS.map((t) => [t, t.keys.map((k) => [k.length, new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)])]));
+export function findTopic(question) {
+  const q = String(question).toLowerCase().replace(/[\u2018\u2019]/g, "'");
+  let best = null, bestScore = 0;
+  for (const [topic, keys] of patterns) {
+    let score = 0;
+    for (const [length, pattern] of keys) if (pattern.test(q)) score += length;
+    if (score > bestScore) { bestScore = score; best = topic; }
+  }
+  return bestScore >= 3 ? best : null;
+}
 
 const SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l2 7 6.5 2-6.5 2-2 7-2-7-6.5-2 6.5-2z"/></svg>';
 
@@ -293,24 +379,14 @@ export function initConciergeWidget() {
     el.className = `concierge-msg ${who}`;
     el.innerHTML = html;
     log.appendChild(el);
-    log.scrollTop = log.scrollHeight;
+    // A long answer opens at its first line, not its last.
+    log.scrollTop = who === 'bot' ? log.scrollTop + el.getBoundingClientRect().top - log.getBoundingClientRect().top - 12 : log.scrollHeight;
   };
 
   const links = (list) => list?.length
     ? `<div class="cluster" style="margin-top:8px">${list.map(([label, href]) =>
-        `<a class="btn btn-sm btn-secondary" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join('')}</div>`
+        `<a class="btn btn-sm btn-secondary" href="${escapeHtml(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${escapeHtml(label)}${href.startsWith('http') ? '<span class="sr-only"> (opens in a new tab)</span>' : ''}</a>`).join('')}</div>`
     : '';
-
-  const match = (question) => {
-    const q = question.toLowerCase();
-    let best = null, bestScore = 0;
-    for (const topic of TOPICS) {
-      let score = 0;
-      for (const key of topic.keys) if (q.includes(key)) score += key.length;
-      if (score > bestScore) { bestScore = score; best = topic; }
-    }
-    return bestScore >= 3 ? best : null;
-  };
 
   const ask = (question) => {
     const q = String(question || '').trim();
@@ -318,10 +394,10 @@ export function initConciergeWidget() {
     bubble('user', escapeHtml(q));
     input.value = '';
     transcript.push({ q });
-    const topic = match(q);
+    const topic = findTopic(q);
     setTimeout(() => {
       if (topic) {
-        bubble('bot', `<strong>${escapeHtml(topic.title)}</strong><p style="margin:6px 0 0">${topic.answer}</p>${links(topic.links)}`);
+        bubble('bot', `<strong>${escapeHtml(topic.title)}</strong><div style="margin:6px 0 0">${topic.answer}</div>${links(topic.links)}`);
       } else {
         bubble('bot', `I don't have an answer for that yet. Send it to support and a person will reply by email.
           <div style="margin-top:8px"><a class="btn btn-sm btn-secondary" href="support.html">Go to support</a></div>`);
@@ -348,5 +424,5 @@ export function initConciergeWidget() {
   chips.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 
-  bubble('bot', 'Hello, I am the JOVAN concierge. Ask me about signing up, paying, orders, stores or commission. For your own account, use the support page.');
+  bubble('bot', 'Hello, I am the JOVAN concierge. Ask me about signing up, paying, orders, stores, commission or BizLedger. For your own account, use the support page.');
 }
