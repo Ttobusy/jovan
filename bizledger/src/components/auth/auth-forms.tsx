@@ -19,7 +19,9 @@ export function SignInForm({ next = "/dashboard" }: { next?: string }) {
       <CardPad className="space-y-4">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">Welcome back</h1>
-          <p className="mt-1 text-sm text-muted">Sign in to record today&apos;s sales.</p>
+          <p className="mt-1 text-sm text-muted">
+            {next.startsWith("/from-jovan") ? "Sign in to the BizLedger account linked to your JOVAN store." : "Sign in to record today's sales."}
+          </p>
         </div>
 
         <form action={action} className="space-y-4">

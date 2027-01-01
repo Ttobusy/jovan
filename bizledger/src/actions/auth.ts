@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isStoreId, openLinkedStore } from "@/lib/linked-store";
 import { createClient } from "@/lib/supabase/server";
 
 export interface AuthState {
@@ -53,7 +54,8 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   revalidatePath("/", "layout");
-  redirect(next);
+  const store = next.startsWith("/from-jovan?") ? new URLSearchParams(next.split("?")[1]).get("store") : null;
+  redirect(isStoreId(store) ? await openLinkedStore(store) : next);
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {

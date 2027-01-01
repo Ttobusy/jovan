@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BUSINESS_COOKIE, getBusinessContext, requireUser } from "@/lib/auth";
+import { fromJovan, isStoreId, openLinkedStore } from "@/lib/linked-store";
 import { createClient } from "@/lib/supabase/server";
 
 /** Switch the active business (multi-tenant switcher in the top bar). */
@@ -39,6 +40,22 @@ export async function signOut() {
   const cookieStore = await cookies();
   cookieStore.delete(BUSINESS_COOKIE);
   redirect("/login");
+}
+
+/** Signs out on this device only, then asks for the account linked to this JOVAN store. */
+export async function switchAccount(formData: FormData) {
+  const store = formData.get("store");
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  (await cookies()).delete(BUSINESS_COOKIE);
+  redirect(isStoreId(store) ? `/login?next=${encodeURIComponent(fromJovan(store))}` : "/login");
+}
+
+/** Looks for the linked account again after JOVAN did not answer. */
+export async function retryLinkedStore(formData: FormData) {
+  await requireUser();
+  const store = formData.get("store");
+  redirect(isStoreId(store) ? await openLinkedStore(store) : "/");
 }
 
 /** Re-read the context after a mutation so the UI reflects the change. */
