@@ -3,7 +3,7 @@
 import { supabase } from './supabase.js';
 import { mark, wordmark } from './logo.js';
 import { currentUser } from './auth.js';
-import { storeLink } from './links.js';
+import { bizledgerLink, storeLink } from './links.js';
 import { escapeHtml, debounce, toast } from './ui.js';
 import { demoOn } from './demo.js';
 
@@ -38,7 +38,7 @@ const VENDOR_NAV = [
   { label: 'Discounts', href: 'vendor-marketing.html', icon: 'discounts' },
   { label: 'Analytics', href: 'vendor-analytics.html', icon: 'analytics' },
   { label: 'Online store', href: 'vendor-storefront.html', icon: 'store' },
-  { label: 'BizLedger', href: `https://jdashboardy.vercel.app/${demoOn ? 'demo' : 'dashboard'}`, icon: 'ledger', external: true }
+  { label: 'BizLedger', href: bizledgerLink(), icon: 'ledger', external: true }
 ];
 
 const ADMIN_NAV = [
@@ -149,7 +149,7 @@ export async function initDashboardShell() {
     </header>
     <div class="dash-scrim" data-dash-scrim hidden></div>`;
 
-  const nav = isAdmin ? ADMIN_NAV : VENDOR_NAV;
+  const nav = isAdmin ? ADMIN_NAV : VENDOR_NAV.map((i) => i.label === 'BizLedger' ? { ...i, href: bizledgerLink(vendor?.id) } : i);
   shell.insertAdjacentHTML('afterbegin', `
     <aside class="sidebar" id="dash-sidebar">
       <nav class="dash-nav" aria-label="Workspace sections">

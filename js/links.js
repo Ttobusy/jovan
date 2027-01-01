@@ -3,6 +3,9 @@ import { api } from './api.js';
 import { demoOn } from './demo.js';
 
 export const storeLink = (slug, via = '') => demoOn ? `${location.origin}/store.html?slug=${encodeURIComponent(slug)}&demo=1` : `${location.origin}/s/${encodeURIComponent(slug)}${via ? `?via=${via}` : ''}`;
+// Opens the BizLedger account linked to this store, never just whichever is signed in.
+export const BIZLEDGER = location.hostname === 'localhost' ? 'http://localhost:3000' : 'https://jdashboardy.vercel.app';
+export const bizledgerLink = (vendorId) => demoOn ? `${BIZLEDGER}/demo` : vendorId ? `${BIZLEDGER}/from-jovan?store=${encodeURIComponent(vendorId)}` : `${BIZLEDGER}/`;
 export const whatsappLink = (name, slug) => `https://wa.me/?text=${encodeURIComponent(`Check out ${name} on JOVAN: ${storeLink(slug, 'whatsapp')}`)}`;
 
 function cameFrom() {

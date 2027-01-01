@@ -2,11 +2,11 @@ import { supabase } from '../supabase.js';
 import { api } from '../api.js';
 import { signOut } from '../auth.js';
 import { ask, $, escapeHtml, formatDate, setBusy, toast } from '../ui.js';
+import { BIZLEDGER, bizledgerLink } from '../links.js';
 import { vendorContext } from './vendor-common.js';
 
 const ctx = await vendorContext();
 
-const BIZLEDGER = 'https://jdashboardy.vercel.app';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function showBizLedger(s) {
@@ -45,7 +45,7 @@ function showBizLedger(s) {
       <div class="cluster">
         ${!broken && !s.manage ? '<button class="btn" type="button" id="bl-manage">Run this store from BizLedger</button>' : ''}
         ${!broken && (s.failed || s.waiting || s.products?.failed || s.products?.waiting) ? '<button class="btn" type="button" id="bl-retry">Send again</button>' : ''}
-        <a class="btn btn-secondary" href="${BIZLEDGER}/dashboard" target="_blank" rel="noopener">Open BizLedger<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="btn btn-secondary" href="${bizledgerLink(ctx.vendor.id)}" target="_blank" rel="noopener">Open BizLedger<span class="sr-only"> (opens in a new tab)</span></a>
         <button class="btn btn-ghost" type="button" id="bl-off">Disconnect</button>
       </div>`;
   }
