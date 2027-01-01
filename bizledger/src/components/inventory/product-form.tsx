@@ -31,8 +31,8 @@ export interface ProductFormValues {
   track_stock: boolean;
   stock_qty: number;
   low_stock_threshold: number;
-  /** Listed on JOVAN, which decides the name, price and stock. */
-  from_shop?: boolean;
+  /** The connected shop it is listed on, which decides the name, price and stock. */
+  from_shop?: string | null;
 }
 
 const initialState: InventoryState = {};
@@ -228,7 +228,7 @@ function ProductFormInner({
         <CardPad className="space-y-4">
           <CardHeader
             title="Price"
-            description={shop ? `Selling for ${prefix}${shop.selling_price.toLocaleString("en-NG")} on JOVAN. Cost is what you paid for it, and only your team sees it.` : "The selling price is what customers see. Cost is what you paid for it."}
+            description={shop ? `Selling for ${prefix}${shop.selling_price.toLocaleString("en-NG")} on ${shop.from_shop}. Cost is what you paid for it, and only your team sees it.` : "The selling price is what customers see. Cost is what you paid for it."}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">

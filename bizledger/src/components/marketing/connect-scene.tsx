@@ -7,7 +7,7 @@ import { gsap, useScene } from "./use-scene";
 const WAYS = [
   { title: "Your old spreadsheet", time: "Minutes", text: "Choose an Excel or CSV file of products, customers, debts, staff or past sales. BizLedger matches the columns, shows you the rows and lists any it can't read before saving.", color: "bg-slip-blue" },
   { title: "Your bank statement", time: "Minutes", text: "Download it from your bank as Excel or CSV. Money out becomes expenses, and you check it first. BizLedger never asks for your bank login.", color: "bg-slip-mint" },
-  { title: "Your website or till", time: "About an hour, with a developer", text: "Make a key and your site sends each order over. The sale is recorded and the stock goes down. An order sent twice is counted once.", color: "bg-slip-pink" },
+  { title: "Any website, till or app", time: "Set up once, by whoever runs it", text: "Shop, restaurant, hotel, school or salon: make a key and that system sends its sales, costs and products over. One sent twice is counted once.", color: "bg-slip-pink" },
   { title: "Your staff", time: "As soon as they sign up", text: "Everyone records from their own phone, under their own name, seeing only what their role allows.", color: "bg-paper" },
 ];
 

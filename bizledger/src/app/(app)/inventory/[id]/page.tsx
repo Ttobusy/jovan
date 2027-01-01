@@ -12,7 +12,7 @@ import { requireBusiness } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatMoney, formatQty, formatShortDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
-import { editListing, linkedStore } from "@/lib/store";
+import { editListing, linkedStoreKey } from "@/lib/store";
 import { createClient } from "@/lib/supabase/server";
 import { AccessDenied, BackLink } from "@/components/ui/access";
 import { Badge } from "@/components/ui/badge";
@@ -91,7 +91,7 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
   const { data: product, error } = await supabase
     .from("products")
     .select(
-      "id, name, sku, type, category_id, unit_id, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, created_at, image_url, description, compare_at_price, source_id, source_key_id",
+      "id, name, sku, type, category_id, unit_id, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, created_at, image_url, description, compare_at_price, source_id, source_key_id, source_name",
     )
     .eq("id", id)
     .eq("business_id", business.id)
@@ -134,8 +134,8 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
   const stockQty = Number(product.stock_qty ?? 0);
   const lowThreshold = Number(product.low_stock_threshold ?? 0);
   const sellingPrice = Number(product.selling_price ?? 0);
-  const fromShop = Boolean(product.source_key_id);
-  const canRunStore = fromShop && can(role, "keys.manage") && Boolean(await linkedStore(business.id));
+  const fromShop = product.source_key_id ? String(product.source_name) : null;
+  const canRunStore = fromShop && can(role, "keys.manage") && (await linkedStoreKey(business.id)) === product.source_key_id;
   const oldPrice = product.compare_at_price === null ? 0 : Number(product.compare_at_price);
 
   const [categoryResult, unitResult, costsResult, movementsResult] = await Promise.all([
@@ -289,11 +289,11 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
 
       {fromShop && (
         <div className="mb-5 rounded-2xl bg-slip-mint px-4 py-3.5 text-slip-ink no-print">
-          <p className="font-semibold">{isActive ? "This is your JOVAN listing" : "Not listed on JOVAN right now"}</p>
+          <p className="font-semibold">{isActive ? `This is your listing on ${fromShop}` : `Not listed on ${fromShop} right now`}</p>
           <p className="mt-0.5 max-w-prose text-sm leading-relaxed">
-            The name, photo, price and stock follow JOVAN. Change them in{" "}
-            {canRunStore ? <Link href={editListing(String(product.source_id))} className="font-semibold underline underline-offset-4">your JOVAN store</Link> : "the JOVAN store"}
-            {" "}and they change here. Sold or restocked outside JOVAN? Record it here, then update the stock number on JOVAN.
+            The name, photo, price and stock follow {fromShop}. Change them {canRunStore ? "in" : "there"}{" "}
+            {canRunStore ? <Link href={editListing(String(product.source_id))} className="font-semibold underline underline-offset-4">your JOVAN store</Link> : null}
+            {canRunStore ? " " : ""}and they change here. Sold or restocked anywhere else? Record it here, then update the stock number on {fromShop}.
           </p>
         </div>
       )}
@@ -396,7 +396,7 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
           <CardPad className="pb-3">
             <CardHeader
               title="Stock history"
-              description={fromShop ? "Sales and purchases, newest first. The number in stock comes from JOVAN." : "Every change to stock, newest first. Nothing is ever silently edited."}
+              description={fromShop ? `Sales and purchases, newest first. The number in stock comes from ${fromShop}.` : "Every change to stock, newest first. Nothing is ever silently edited."}
               action={
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-faint">
                   <History className="size-4" aria-hidden />

@@ -11,7 +11,7 @@ const anon = async <T>(sql: string, params: unknown[]) => {
 };
 type Result = { results: { id: string; ok?: boolean; error?: string }[] };
 const push = (items: unknown, key = "k1", off = false) => anon<Result>("select api_products($1,$2::jsonb,$3) as r", [key, JSON.stringify(items), off]);
-const ingest = (kind: string, ext: string, body: unknown) => anon<Record<string, unknown>>("select api_ingest('k1',$1,$2,$3::jsonb) as r", [kind, ext, JSON.stringify(body)]);
+const ingest = (kind: string, ext: string, body: unknown, key = "k1") => anon<Record<string, unknown>>("select api_ingest($4,$1,$2,$3::jsonb) as r", [kind, ext, JSON.stringify(body), key]);
 const bag = { id: "p1", version: 10, listed: true, name: "Ankara Bag", type: "product", price: 7500, old_price: 9000, stock: 5, category: "Bags", image: "https://x.test/a.webp", description: "Hand made" };
 const get = async (id = "p1") => (await db.query<Record<string, unknown>>("select *, stock_qty::float stock, selling_price::float price from products where business_id=$1 and source_id=$2", [biz, id])).rows[0];
 const mine = (sql: string, params: unknown[] = []) => asUser(db, owner, () => db.query(sql, params));
@@ -43,7 +43,7 @@ it("lets the owner set the cost but not the listing", async () => {
   await mine("update products set cost_price=3000, low_stock_threshold=1 where source_id='p1'");
   await mine("update products set stock_qty=99 where source_id='p1'");
   expect((await get()).stock).toBe(3);
-  expect(await expectError(() => mine("update products set selling_price=1 where source_id='p1'"))).toMatch(/comes from your JOVAN store/);
+  expect(await expectError(() => mine("update products set selling_price=1 where source_id='p1'"))).toMatch(/comes from JOVAN. Change it there/);
 });
 
 it("records a sale against the product, with its cost, without taking stock twice", async () => {
@@ -119,6 +119,34 @@ it("hands products back on disconnect or when the key is turned off", async () =
   await mine("update products set name='Mine now' where source_id='p1'");
   expect((await get()).name).toBe("Mine now");
   expect(await expectError(() => push([bag], "k2"))).toMatch(/invalid api key/);
+});
+
+it("keeps two businesses' order and product numbers apart", async () => {
+  await db.query("insert into api_keys(business_id,name,prefix,key_hash,created_by) values($1,'Salon website','bl_3','web',$2),($1,'Till','bl_4','till',$2),($1,'till','bl_5','till2',$2)", [biz, owner]);
+  const one = (name: string, extra = {}) => [{ id: "1", name, price: 4000, ...extra }];
+  await push(one("Box braids", { type: "service" }), "web");
+  await push(one("Hair cream", { stock: 8 }), "till");
+  const named = async () => (await db.query("select name, source_name, track_stock, stock_qty::float stock from products where business_id=$1 and source_id='1' order by name", [biz])).rows;
+  expect(await named()).toEqual([{ name: "Box braids", source_name: "Salon website", track_stock: false, stock: 0 }, { name: "Hair cream", source_name: "Till", track_stock: true, stock: 8 }]);
+  const sale = (key: string) => ingest("sale", "1001", { items: [{ source_id: "1", name: "Item", qty: 1, unit_price: 4000 }] }, key);
+  const a = await sale("web"), b = await sale("till");
+  expect(a.duplicate ?? b.duplicate).toBeUndefined();
+  expect(a.sale_id).not.toBe(b.sale_id);
+  // A replacement key with the same name is the same till: nothing is recorded twice.
+  expect(await sale("till2")).toMatchObject({ duplicate: true, sale_id: b.sale_id });
+  await push(one("Hair cream 250ml", { stock: 5 }), "till2");
+  expect((await named())[1]).toMatchObject({ name: "Hair cream 250ml", stock: 5 });
+  await ingest("cancel_sale", "1001", {}, "web");
+  expect((await db.query("select status from sales where id=$1", [b.sale_id])).rows[0]).not.toMatchObject({ status: "void" });
+  // JOVAN's own numbers stay one record whatever the key is called.
+  await ingest("expense", "jovan:JV-1:commission", { amount: 100 });
+  expect(await ingest("expense", "jovan:JV-1:commission", { amount: 100 }, "web")).toMatchObject({ duplicate: true });
+});
+
+it("takes a product without a stock number, and says what is missing", async () => {
+  const r = await push([{ id: "n1", name: "Room, one night", price: 30000 }, { id: "n2", name: "No price" }], "web");
+  expect(r.results[1].error).toBe("each product needs a price");
+  expect((await db.query("select track_stock from products where source_id='n1'")).rows).toEqual([{ track_stock: false }]);
 });
 
 it("touches nobody else's products and keeps cost hidden", async () => {

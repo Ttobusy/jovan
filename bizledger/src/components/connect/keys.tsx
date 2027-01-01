@@ -13,16 +13,9 @@ export function Keys({ keys, origin }: { keys: KeyRow[]; origin: string }) {
   const [fresh, setFresh] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
-  const sample = `curl -X POST ${origin}/api/v1/sales \\
-  -H "Authorization: Bearer YOUR_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "external_id": "ORDER-1001",
-    "customer_name": "Ada Obi",
-    "payment_method": "transfer",
-    "items": [{ "sku": "RICE-50", "qty": 2 }]
-  }'`;
+  const guide = developerGuide(origin);
 
   return (
     <div className="space-y-5">
@@ -54,26 +47,76 @@ export function Keys({ keys, origin }: { keys: KeyRow[]; origin: string }) {
         </div>
       ) : (
         <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await createKeyAction(name); setError(r.error ?? null); if (r.key) { setFresh(r.key); setName(""); } }); }}>
-          <Field label="What will use it?" htmlFor="key-name" className="min-w-52 flex-1"><Input id="key-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Website" /></Field>
+          <Field label="What will use it?" htmlFor="key-name" className="min-w-52 flex-1"><Input id="key-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Restaurant till" /></Field>
           <Button type="submit" loading={pending}>Make a key</Button>
+          <p className="w-full text-sm text-muted">One key for each website, till or app. Replacing a lost key? Give the new one the same name, so nothing is recorded twice.</p>
         </form>
       )}
       {error && <FormMessage>{error}</FormMessage>}
 
       <details className="rounded-xl border border-border">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">Instructions for your developer</summary>
+        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">Instructions for whoever does the setup</summary>
         <div className="space-y-3 border-t border-border px-4 py-4 text-sm leading-relaxed">
-          <p>Call this from your server, never from a web page, because anyone with the key can add records. It can add sales and expenses, and cancel the ones it added. It can&apos;t read your records.</p>
-          <pre className="overflow-x-auto rounded-xl bg-field p-4 font-mono text-[13px] leading-relaxed text-white scrollbar-thin">{sample}</pre>
-          <ul className="list-disc space-y-1.5 pl-5">
-            <li><code className="font-mono">external_id</code> is your own order number. Sending the same one again is safe and records nothing twice.</li>
-            <li>An item needs a <code className="font-mono">sku</code> that matches a product code in BizLedger, which takes it out of stock. Or send a <code className="font-mono">name</code> with a <code className="font-mono">unit_price</code>.</li>
-            <li>For a cost, post <code className="font-mono">external_id</code>, <code className="font-mono">amount</code>, <code className="font-mono">description</code> and optional <code className="font-mono">category</code> to <code className="font-mono">/api/v1/expenses</code>.</li>
-            <li>For a refund, post the same <code className="font-mono">external_id</code> to <code className="font-mono">/api/v1/cancel-sale</code> or <code className="font-mono">/api/v1/cancel-expense</code>. The sale is cancelled and the stock goes back.</li>
-            <li>201 means saved, 200 already saved, 401 a wrong key, 422 a problem with the values, explained in <code className="font-mono">error</code>.</li>
-          </ul>
+          <p>Send these to your developer, or to the company behind your till or booking system. Your key is not in them. Give it separately, and only to someone you trust: it can add records and cancel the ones it added, but it can&apos;t read your books.</p>
+          <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(guide); setSent(true); } catch { setError("Your browser did not allow copying. Select the text below instead."); } }}>{sent ? "Copied" : "Copy the instructions"}</Button>
+          <pre tabIndex={0} aria-label="Setup instructions" className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-field p-4 font-mono text-[13px] leading-relaxed text-white scrollbar-thin">{guide}</pre>
         </div>
       </details>
     </div>
   );
 }
+
+const developerGuide = (origin: string) => `Sending records to BizLedger
+
+Any system that can make a web request can do this: a website, till, booking
+system, app, or an automation tool such as Zapier or Make.
+Send JSON with POST, from a server and never from a web page, with this header:
+
+  Authorization: Bearer YOUR_KEY      (or X-API-Key: YOUR_KEY)
+
+Check the key:  GET ${origin}/api/v1/check
+
+1. A SALE    POST ${origin}/api/v1/sales
+{
+  "external_id": "ORDER-1001",
+  "customer_name": "Ada Obi",
+  "payment_method": "transfer",
+  "sold_at": "2027-01-15T14:30:00+01:00",
+  "items": [
+    { "name": "Room, one night", "qty": 2, "unit_price": 30000 },
+    { "sku": "RICE-50", "qty": 1 }
+  ]
+}
+external_id is your own order, booking or receipt number. Sending it again is
+safe and records nothing twice. Only external_id and items are required.
+Each item needs one of:
+  name and unit_price    anything you sell
+  sku                    a product code already in BizLedger
+  source_id, name and unit_price    a product you sent in step 3
+Optional: paid (if less than the total, the rest becomes a debt), discount,
+reference, and prices_include_tax.
+
+2. A COST    POST ${origin}/api/v1/expenses
+{ "external_id": "BILL-77", "amount": 15000, "description": "Diesel", "category": "Fuel" }
+
+3. YOUR PRODUCTS OR SERVICES (optional)    POST ${origin}/api/v1/products
+{
+  "items": [
+    { "id": "1", "name": "Hair cream", "price": 4000, "stock": 8, "category": "Hair",
+      "image": "https://example.com/cream.jpg", "description": "250ml" },
+    { "id": "2", "name": "Box braids", "price": 25000, "type": "service" }
+  ]
+}
+Up to 100 at a time. Send a product again when it changes, or with
+"deleted": true to remove it. Your system then decides its price and stock. If
+it does not count stock, leave stock out. Lower the stock there when something
+is sold, and send the product as well as the sale.
+
+4. A REFUND OR CANCELLATION
+POST the same external_id to ${origin}/api/v1/cancel-sale
+or ${origin}/api/v1/cancel-expense
+
+Answers: 201 saved, 200 done or already saved, 401 wrong key, 422 a problem with
+the values (explained in "error"), 503 try again shortly. For products, read
+"results": each one is ok or has its own error.
+Amounts are in the currency of the business.`;

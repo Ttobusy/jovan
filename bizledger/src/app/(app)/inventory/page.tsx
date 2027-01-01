@@ -49,7 +49,7 @@ interface ProductRow {
   unit_name: string | null;
   image_url: string | null;
   compare_at_price: number | null;
-  from_shop: boolean;
+  from_shop: string | null;
 }
 
 interface CostInfo {
@@ -124,7 +124,7 @@ async function InventoryContent({
     supabase
       .from("products")
       .select(
-        "id, name, sku, type, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, unit_id, image_url, compare_at_price, source_key_id",
+        "id, name, sku, type, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, unit_id, image_url, compare_at_price, source_key_id, source_name",
       )
       .eq("business_id", business.id)
       .order("name", { ascending: true })
@@ -182,7 +182,7 @@ async function InventoryContent({
     unit_name: row.unit_id ? (unitNames.get(String(row.unit_id)) ?? null) : null,
     image_url: row.image_url ?? null,
     compare_at_price: row.compare_at_price === null ? null : Number(row.compare_at_price),
-    from_shop: Boolean(row.source_key_id),
+    from_shop: row.source_key_id ? String(row.source_name) : null,
   }));
 
   const activeProducts = allProducts.filter((p) => p.is_active);
@@ -446,7 +446,7 @@ async function InventoryContent({
                             {product.name}
                           </Link>
                           {product.from_shop ? (
-                            <span className="block text-xs text-muted">From JOVAN</span>
+                            <span className="block text-xs text-muted">From {product.from_shop}</span>
                           ) : product.sku ? (
                             <span className="block text-xs text-muted">{product.sku}</span>
                           ) : null}

@@ -1,19 +1,38 @@
--- Products from a connected shop, such as JOVAN, appear here as they are listed
--- there: name, photo, price, description, category and stock. The shop decides
+-- Products from a connected shop (JOVAN, a website, a till) appear here as they are
+-- listed there: name, photo, price, description, category and stock. The shop decides
 -- those. The cost price, product code, unit and low-stock alert belong here.
 -- Nothing changes for products that were added in BizLedger.
 
+-- A business can connect as many as it likes. Two of them may both have an order
+-- 1001 or a product 1, so a number belongs to the connection that sent it. The
+-- connection goes by its name, so a new key with the same name carries on where
+-- the old one stopped. JOVAN's numbers and long random ids are never reused.
+create or replace function public.shop_scope(p_id text, p_name text)
+returns text language sql immutable set search_path = public as $$
+  select case when p_id like 'jovan:%' or p_id ~* '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+    then '' else lower(trim(coalesce(p_name, ''))) end
+$$;
+revoke all on function public.shop_scope(text, text) from public, anon, authenticated;
+
+-- Records already here get their connection's name in front, the same as new ones.
+update public.integration_events e set external_id = public.shop_scope(e.external_id, k.name) || '/' || e.external_id
+  from public.api_keys k
+ where k.id = e.api_key_id and public.shop_scope(e.external_id, k.name) <> ''
+   and not starts_with(e.external_id, public.shop_scope(e.external_id, k.name) || '/');
+
 alter table public.products
   add column if not exists source_id        text,
+  add column if not exists source_scope     text,
+  add column if not exists source_name      text,
   add column if not exists source_key_id    uuid references public.api_keys(id) on delete set null,
   add column if not exists source_version   bigint,
   add column if not exists image_url        text,
   add column if not exists description      text,
   add column if not exists compare_at_price numeric(16,2);
-create unique index if not exists products_source_idx on public.products(business_id, source_id) where source_id is not null;
+create unique index if not exists products_source_idx on public.products(business_id, source_scope, source_id) where source_id is not null;
 create index if not exists products_source_key_idx on public.products(source_key_id) where source_key_id is not null;
 -- Columns are granted one by one so that cost prices stay hidden (0002).
-grant select (source_id, source_key_id, source_version, image_url, description, compare_at_price) on public.products to authenticated;
+grant select (source_id, source_name, source_key_id, source_version, image_url, description, compare_at_price) on public.products to authenticated;
 
 -- While a product is connected, only the shop changes its listing and stock.
 create or replace function public.keep_shop_listing()
@@ -25,7 +44,7 @@ begin
   end if;
   if (new.name, new.type, new.selling_price, new.track_stock, new.is_active)
      is distinct from (old.name, old.type, old.selling_price, old.track_stock, old.is_active) then
-    raise exception 'This product comes from your JOVAN store. Change it there and it changes here.';
+    raise exception 'This product comes from %. Change it there and it changes here.', coalesce(old.source_name, 'a connected shop');
   end if;
   new.stock_qty := old.stock_qty;
   return new;
@@ -34,7 +53,7 @@ drop trigger if exists products_keep_shop_listing on public.products;
 create trigger products_keep_shop_listing before update on public.products
   for each row execute function public.keep_shop_listing();
 
--- The connected store itself. The secret is shared only with the shop's server:
+-- The connected JOVAN store itself. The secret is shared only with the shop's server:
 -- it signs a pass that lets the owner run the store from here. Nobody can read it.
 create table if not exists public.shop_stores (
   business_id  uuid primary key references public.businesses(id) on delete cascade,
@@ -47,7 +66,7 @@ create table if not exists public.shop_stores (
 create index if not exists shop_stores_key_idx on public.shop_stores(key_id);
 alter table public.shop_stores enable row level security;
 revoke all on public.shop_stores from public, anon, authenticated;
-grant select (business_id, name, connected_at) on public.shop_stores to authenticated;
+grant select (business_id, key_id, name, connected_at) on public.shop_stores to authenticated;
 drop policy if exists shop_stores_owner on public.shop_stores;
 create policy shop_stores_owner on public.shop_stores for select to authenticated
   using (public.has_min_role(business_id, 'owner'));
@@ -118,6 +137,8 @@ declare
   v_catname text;
   v_image text;
   v_service boolean;
+  v_counted boolean;
+  v_scope text;
   v_stock numeric(16,3);
   v_old numeric(16,3);
   v_out jsonb := '[]'::jsonb;
@@ -143,8 +164,9 @@ begin
     v_sid := left(v_item->>'id', 100);
     begin
       if coalesce(v_sid, '') = '' then raise exception 'each product needs an id'; end if;
+      v_scope := public.shop_scope(v_sid, v_key.name);
       select * into v_row from public.products
-       where business_id = v_key.business_id and source_id = v_sid for update;
+       where business_id = v_key.business_id and source_scope = v_scope and source_id = v_sid for update;
       v_id := v_row.id;
 
       if v_id is not null and v_row.source_key_id = v_key.id and v_row.source_version > (v_item->>'version')::bigint then
@@ -155,8 +177,11 @@ begin
       elsif v_id is not null or coalesce((v_item->>'listed')::boolean, true) then
         v_name := left(trim(v_item->>'name'), 160);
         if coalesce(v_name, '') = '' then raise exception 'each product needs a name'; end if;
+        if v_item->>'price' is null then raise exception 'each product needs a price'; end if;
         v_service := coalesce(v_item->>'type', 'product') = 'service';
-        v_stock := case when v_service then 0 else coalesce((v_item->>'stock')::numeric, 0) end;
+        -- A shop that sends no stock number does not count stock.
+        v_counted := not v_service and v_item->>'stock' is not null;
+        v_stock := case when v_counted then (v_item->>'stock')::numeric else 0 end;
         v_image := v_item->>'image';
         if v_image !~ '^https://' or char_length(v_image) > 1000 then v_image := null; end if;
 
@@ -181,28 +206,29 @@ begin
 
         if v_id is null then
           insert into public.products (business_id, name, type, category_id, selling_price, compare_at_price,
-            track_stock, stock_qty, image_url, description, source_id, source_key_id, source_version, created_by)
+            track_stock, stock_qty, image_url, description, source_id, source_scope, source_name, source_key_id, source_version, created_by)
           values (v_key.business_id, v_name, case when v_service then 'service' else 'product' end, v_cat,
-            round((v_item->>'price')::numeric, 2), (v_item->>'old_price')::numeric, not v_service, v_stock,
-            v_image, left(v_item->>'description', 4000), v_sid, v_key.id, (v_item->>'version')::bigint, v_key.created_by)
+            round((v_item->>'price')::numeric, 2), (v_item->>'old_price')::numeric, v_counted, v_stock,
+            v_image, left(v_item->>'description', 4000), v_sid, v_scope, v_key.name, v_key.id, (v_item->>'version')::bigint, v_key.created_by)
           returning id into v_id;
           if v_stock > 0 then
             insert into public.inventory_movements (business_id, product_id, kind, qty_delta, unit_cost, note, created_by)
-            values (v_key.business_id, v_id, 'opening', v_stock, 0, 'Stock on JOVAN', v_key.created_by);
+            values (v_key.business_id, v_id, 'opening', v_stock, 0, 'Stock on ' || v_key.name, v_key.created_by);
           end if;
         else
           select stock_qty into v_old from public.products where id = v_id;
-          if v_row.id is null and not v_service and v_old <> v_stock then
+          if v_row.id is null and v_counted and v_old <> v_stock then
             insert into public.inventory_movements (business_id, product_id, kind, qty_delta, unit_cost, note, created_by)
-            select v_key.business_id, v_id, 'adjustment', v_stock - v_old, cost_price, 'Set to match JOVAN', v_key.created_by
+            select v_key.business_id, v_id, 'adjustment', v_stock - v_old, cost_price, 'Set to match ' || v_key.name, v_key.created_by
               from public.products where id = v_id;
           end if;
           update public.products set
             name = v_name, type = case when v_service then 'service' else 'product' end,
             category_id = coalesce(v_cat, category_id), selling_price = round((v_item->>'price')::numeric, 2),
-            compare_at_price = (v_item->>'old_price')::numeric, track_stock = not v_service, stock_qty = v_stock,
+            compare_at_price = (v_item->>'old_price')::numeric, track_stock = v_counted, stock_qty = v_stock,
             is_active = coalesce((v_item->>'listed')::boolean, true), image_url = v_image,
-            description = left(v_item->>'description', 4000), source_id = v_sid, source_key_id = v_key.id,
+            description = left(v_item->>'description', 4000), source_id = v_sid, source_scope = v_scope,
+            source_name = v_key.name, source_key_id = v_key.id,
             source_version = (v_item->>'version')::bigint
           where id = v_id;
         end if;
@@ -247,18 +273,21 @@ declare
   v_inclusive boolean := coalesce((p_payload->>'prices_include_tax')::boolean, false);
   v_match boolean := coalesce((p_payload->>'match_names')::boolean, false);
   v_ref uuid;
+  v_ext text;
 begin
   select * into v_key from public.api_keys where key_hash = p_key_hash and revoked_at is null;
   if not found then raise exception 'invalid api key' using errcode = '28000'; end if;
   if coalesce(trim(p_external_id), '') = '' then raise exception 'external_id is required'; end if;
+  v_ext := public.shop_scope(p_external_id, v_key.name);
+  v_ext := case when v_ext = '' then '' else v_ext || '/' end || left(p_external_id, 200);
 
   insert into public.integration_events (business_id, api_key_id, kind, external_id)
-  values (v_key.business_id, v_key.id, p_kind, left(p_external_id, 200))
+  values (v_key.business_id, v_key.id, p_kind, v_ext)
   on conflict (business_id, kind, external_id) do nothing
   returning id into v_event;
   if v_event is null then
     select result into v_out from public.integration_events
-     where business_id = v_key.business_id and kind = p_kind and external_id = left(p_external_id, 200);
+     where business_id = v_key.business_id and kind = p_kind and external_id = v_ext;
     return coalesce(v_out, '{}'::jsonb) || '{"duplicate": true}'::jsonb;
   end if;
 
@@ -272,7 +301,8 @@ begin
       v_qty := coalesce((v_item->>'qty')::numeric, 1);
       if coalesce(v_item->>'source_id', '') <> '' then
         select id into v_pid from public.products
-         where business_id = v_key.business_id and source_id = v_item->>'source_id' for update;
+         where business_id = v_key.business_id and source_id = v_item->>'source_id'
+           and source_scope = public.shop_scope(v_item->>'source_id', v_key.name) for update;
       end if;
       if v_pid is not null then
         if coalesce(v_pname, '') = '' then raise exception 'each item needs a name'; end if;
@@ -336,7 +366,7 @@ begin
     -- Only records that arrived through a connection can be cancelled by one.
     select coalesce(result->>'sale_id', result->>'id')::uuid into v_ref from public.integration_events
      where business_id = v_key.business_id and kind = replace(p_kind, 'cancel_', '')
-       and external_id = left(p_external_id, 200) and api_key_id is not null;
+       and external_id = v_ext and api_key_id is not null;
     if v_ref is null then raise exception 'nothing has been recorded with that external_id'; end if;
     if p_kind = 'cancel_sale' then
       v_out := public.void_sale(v_key.business_id, v_ref, left(coalesce(p_payload->>'reason', 'Cancelled by ' || v_key.name), 300));

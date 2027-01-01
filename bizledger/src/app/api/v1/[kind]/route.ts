@@ -18,9 +18,10 @@ const KINDS: Record<string, string> = {
 };
 const reply = (status: number, body: unknown) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
-const keyOf = (request: Request) => /^Bearer\s+(bl_[\w-]{20,64})$/.exec(request.headers.get("authorization") ?? "")?.[1];
+// Some software can only set a header of its own, so both forms are read.
+const keyOf = (request: Request) => /^(?:Bearer\s+)?(bl_[\w-]{20,64})$/i.exec((request.headers.get("authorization") || request.headers.get("x-api-key") || "").trim())?.[1];
 const hashOf = (key: string) => createHash("sha256").update(key).digest("hex");
-const NO_KEY = { error: "Send your key as: Authorization: Bearer bl_…" };
+const NO_KEY = { error: "Send your key as: Authorization: Bearer bl_… or X-API-Key: bl_…" };
 const BAD_KEY = { error: "That key is not valid, or it was turned off." };
 
 function database() {
@@ -43,7 +44,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
 export async function POST(request: Request, { params }: { params: Promise<{ kind: string }> }) {
   const path = (await params).kind;
   const kind = KINDS[path];
-  if (!kind && path !== "products" && path !== "store") return reply(404, { error: "Use /api/v1/sales or /api/v1/expenses." });
+  if (!kind && path !== "products" && path !== "store") return reply(404, { error: "Use /api/v1/sales, /api/v1/expenses, /api/v1/products, /api/v1/cancel-sale or /api/v1/cancel-expense." });
 
   const key = keyOf(request);
   if (!key) return reply(401, NO_KEY);
