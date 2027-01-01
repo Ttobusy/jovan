@@ -68,9 +68,7 @@ export function Keys({ keys, origin }: { keys: KeyRow[]; origin: string }) {
 
 const developerGuide = (origin: string) => `Sending records to BizLedger
 
-Any system that can make a web request can do this: a website, till, booking
-system, app, or an automation tool such as Zapier or Make.
-Send JSON with POST, from a server and never from a web page, with this header:
+Any system that can make a web request can do this: a website, till, booking system, app, or an automation tool such as Zapier or Make. Send JSON with POST, from a server and never from a web page, with this header:
 
   Authorization: Bearer YOUR_KEY      (or X-API-Key: YOUR_KEY)
 
@@ -87,14 +85,12 @@ Check the key:  GET ${origin}/api/v1/check
     { "sku": "RICE-50", "qty": 1 }
   ]
 }
-external_id is your own order, booking or receipt number. Sending it again is
-safe and records nothing twice. Only external_id and items are required.
+external_id is your own order, booking or receipt number. Sending it again is safe and records nothing twice. Only external_id and items are required.
 Each item needs one of:
   name and unit_price    anything you sell
   sku                    a product code already in BizLedger
   source_id, name and unit_price    a product you sent in step 3
-Optional: paid (if less than the total, the rest becomes a debt), discount,
-reference, and prices_include_tax.
+Optional: paid (if less than the total, the rest becomes a debt), discount, reference, and prices_include_tax.
 
 2. A COST    POST ${origin}/api/v1/expenses
 { "external_id": "BILL-77", "amount": 15000, "description": "Diesel", "category": "Fuel" }
@@ -107,16 +103,11 @@ reference, and prices_include_tax.
     { "id": "2", "name": "Box braids", "price": 25000, "type": "service" }
   ]
 }
-Up to 100 at a time. Send a product again when it changes, or with
-"deleted": true to remove it. Your system then decides its price and stock. If
-it does not count stock, leave stock out. Lower the stock there when something
-is sold, and send the product as well as the sale.
+Up to 100 at a time. Send a product again when it changes, or with "deleted": true to remove it. Your system then decides its price and stock. If it does not count stock, leave stock out. Lower the stock there when something is sold, and send the product as well as the sale.
 
 4. A REFUND OR CANCELLATION
 POST the same external_id to ${origin}/api/v1/cancel-sale
 or ${origin}/api/v1/cancel-expense
 
-Answers: 201 saved, 200 done or already saved, 401 wrong key, 422 a problem with
-the values (explained in "error"), 503 try again shortly. For products, read
-"results": each one is ok or has its own error.
+Answers: 201 saved or cancelled, 200 already done (products always answer 200), 401 wrong key, 422 a problem with the values (explained in "error"), 503 try again shortly. For products, read "results": each one is ok or has its own error.
 Amounts are in the currency of the business.`;

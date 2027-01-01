@@ -1937,4 +1937,4 @@ table.data td.table-actions { display: table-cell; white-space: nowrap; } table.
 .demo-bar strong { margin-right: 6px; }
 #app-header + .demo-bar { margin: 12px auto; width: min(1200px, calc(100% - 32px)); }
 [data-demo] [data-real-only] { display: none !important; }
-@media (max-width: 640px) { .demo-bar .cluster { width: 100%; } .demo-bar .btn { min-height: 44px; flex: 1 1 auto; } }
+@media (max-width: 640px) { .demo-bar .cluster { width: 100%; } body .demo-bar .btn { min-height: 44px; flex: 1 1 auto; } }

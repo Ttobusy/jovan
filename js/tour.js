@@ -57,6 +57,7 @@ export function startTour({ id, uid, steps, force = false }) {
     if (seen) markSeen(id, uid);
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', place);
+    window.removeEventListener('scroll', mark);
     overlay.classList.add('is-closing');
     setTimeout(() => overlay.remove(), reduce ? 120 : 180);
   };
@@ -66,7 +67,12 @@ export function startTour({ id, uid, steps, force = false }) {
     const details = step.el.closest('details');
     if (details && !details.open) details.open = true;
     step.el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
-    const rect = step.el.getBoundingClientRect();
+    mark();
+  }
+
+  // The page is still moving when a step opens, so the highlight follows it.
+  function mark() {
+    const rect = list[index].el.getBoundingClientRect();
     const pad = 6;
     spot.style.top = `${Math.max(4, rect.top - pad)}px`;
     spot.style.left = `${Math.max(4, rect.left - pad)}px`;
@@ -111,6 +117,7 @@ export function startTour({ id, uid, steps, force = false }) {
   overlay.querySelector('[data-tour-skip]').addEventListener('click', () => close());
   document.addEventListener('keydown', onKey);
   window.addEventListener('resize', place);
+  window.addEventListener('scroll', mark, { passive: true });
   show();
   return true;
 }
