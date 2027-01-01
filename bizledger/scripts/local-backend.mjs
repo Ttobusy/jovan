@@ -201,6 +201,7 @@ const env = {
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORT}`,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: sign({ role: "anon" }),
   SUPABASE_SERVICE_ROLE_KEY: sign({ role: "service_role" }),
+  NEXT_PUBLIC_JOVAN_URL: "http://localhost:3100",
   NEXT_PUBLIC_APP_URL: `http://localhost:${process.env.PORT ?? 3000}`,
 };
 const [cmd = "dev", ...extra] = process.argv.slice(2);

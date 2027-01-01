@@ -16,6 +16,7 @@ import { recordSaleAction, type SaleActionState } from "@/actions/sales";
 import { computeSaleTotals } from "@/lib/accounting";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatQty } from "@/lib/format";
+import { ProductPhoto } from "@/components/inventory/product-photo";
 import { Button } from "@/components/ui/button";
 import { Card, CardPad, CardHeader } from "@/components/ui/card";
 import { Field, FormMessage, Input, Select, Textarea } from "@/components/ui/form";
@@ -29,6 +30,7 @@ export interface SaleProduct {
   track_stock: boolean;
   stock_qty: number;
   unit_name: string | null;
+  image_url?: string | null;
 }
 
 export interface SalePaymentMethod {
@@ -438,8 +440,9 @@ function SaleEntryInner({
                         "active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55",
                       )}
                     >
-                      <span className="line-clamp-2 text-sm font-semibold leading-snug">
-                        {product.name}
+                      <span className="flex items-start gap-2.5">
+                        {product.image_url && <ProductPhoto src={product.image_url} />}
+                        <span className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug">{product.name}</span>
                       </span>
                       <span className="mt-2 flex items-end justify-between gap-1">
                         <span className="tnum text-xs font-bold text-ink">

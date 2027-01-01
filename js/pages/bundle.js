@@ -1,7 +1,7 @@
 import { supabase } from '../supabase.js';
 import { api } from '../api.js';
 import { requireUser } from '../auth.js';
-import { $, escapeHtml, formatDate, toast, setBusy } from '../ui.js';
+import { ask, $, escapeHtml, formatDate, toast, setBusy } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
 import { getMyBundle, bundleBannerHtml } from '../bundle.js';
 import { fetchPaymentDetails } from '../payment-details.js';
@@ -108,7 +108,7 @@ async function init() {
   }).join('');
 
   document.querySelectorAll('[data-request]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm(`Request the ${b.dataset.request} bundle? The amount, account and your proof code appear next.`)) return;
+    if (!(await ask(`Request the ${b.dataset.request} bundle? The amount, account and your proof code appear next.`, 'Request'))) return;
     setBusy(b, true, 'Requesting…');
     try {
       await api('/api/account?action=request-bundle', { method: 'POST', body: { plan: b.dataset.request } });

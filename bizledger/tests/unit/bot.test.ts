@@ -134,6 +134,34 @@ describe("bot commands", () => {
     ["how much profit did I make this month", "summary"], ["how much did I spend yesterday", "summary"], ["remind Chidi", "chase"],
   ])("%s", (t, kind) => expect(parseIntent(t)?.kind).toBe(kind));
 
+  it.each([
+    ["how much money did i make this month", "month", "profit"], ["how much money did i make thismonth", "month", "profit"],
+    ["How much have I made this month?", "month", "profit"], ["hw much did i make dis month", "month", "profit"],
+    ["my income last month", "last_month", "profit"], ["what is my proft this mnth", "month", "profit"],
+    ["how much did I make this year", "year", "profit"], ["how much did i spend last year", "last_year", "expenses"],
+    ["how is my business doing this week", "week", "all"], ["total slaes yesterday", "yesterday", "sales"], ["thismonth", "month", "all"],
+  ])("answers “%s”", async (t, period, focus) => {
+    const s = new DemoShop();
+    const asked: string[] = [];
+    const real = s.summary.bind(s);
+    s.summary = (p) => { asked.push(p); return real(p); };
+    const { text } = await runCommands(s, t);
+    expect(asked).toEqual([period]);
+    expect(text).toMatch({ profit: /You (made|lost)|Nothing is recorded/, expenses: /Running costs/, sales: /You sold .* across/, all: /After the cost of goods/ }[focus]!);
+  });
+
+  it("carries a question on to another date", async () => {
+    const s = new DemoShop();
+    expect((await runCommands(s, "thismonth", ["who owes me?", "how much money did I make"])).text).toMatch(/^You (made|lost) .* this month/);
+    expect((await runCommands(s, "and last month?", ["what did I spend this month", "thank you"])).text).toMatch(/^Running costs last month/);
+  });
+
+  it("never turns a question into a record, or a half sentence into an answer", async () => {
+    const s = new DemoShop();
+    for (const t of ["the weather is nice", "Mama Tolu 5,000", "how much money did i make from 5000 naira bread"]) expect((await runCommands(s, t)).drafts).toHaveLength(0);
+    expect((await runCommands(s, "the weather is nice")).text).toMatch(/didn't get that/);
+  });
+
   it("does not guess", () => ["the weather is nice", "Mama Tolu 5,000"].forEach((t) => expect(parseIntent(t)).toBeNull()));
 
   it("splits separate tasks but not the items of a sale", () => {

@@ -1,6 +1,6 @@
 import { supabase } from '../supabase.js';
 import { api } from '../api.js';
-import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState } from '../ui.js';
+import { ask, $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext, mountStoreSetup } from './vendor-common.js';
 import { storeLink, whatsappLink } from '../links.js';
@@ -57,6 +57,7 @@ async function renderDashboard({ me, vendor }) {
     setTimeout(() => location.reload(), 600);
   });
 
+  api('/api/vendor?action=bizledger-sync', { method: 'POST' }).catch(() => { /* goes later */ });
   let run = 0;
   const load = async () => {
     const mine = ++run, p = periods(days);
@@ -233,7 +234,7 @@ function bindDangerZone(vendor) {
   const closeCard = $('#close-store')?.closest('.card');
   if (!vendor && closeCard) closeCard.hidden = true;
   $('#close-store')?.addEventListener('click', async () => {
-    if (!confirm('Delete your store? This cannot be undone.')) return;
+    if (!(await ask('Delete your store? This cannot be undone.', 'Delete store'))) return;
     try {
       await api('/api/vendor?action=delete-store', { method: 'POST', body: { confirm: 'DELETE MY STORE' } });
       toast('Store deleted.', 'success');

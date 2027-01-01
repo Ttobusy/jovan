@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isKey, openKey, requestsFor, sealKey } from '../api/_lib/bizledger.js';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { isKey, listingFor, openKey, passIsGood, readPass, requestsFor, sealKey } from '../api/_lib/bizledger.js';
 
-const line = { title_snapshot: 'Ankara bag', quantity: 2, unit_price_kobo: 750000, line_total_kobo: 1500000, commission_kobo: 150000 };
+const line = { product_id: 'p1', title_snapshot: 'Ankara bag', quantity: 2, unit_price_kobo: 750000, line_total_kobo: 1500000, commission_kobo: 150000 };
 const order = { order_number: 'JV-1', payment_method: 'vendor_direct', total_kobo: 1600000, delivery_kobo: 150000, discount_kobo: 50000, refunded_kobo: null };
 const at = '2027-01-01T10:00:00Z';
 const ask = (event, o = {}, extra = {}) => requestsFor({ event, created_at: at }, { order: { ...order, ...o }, lines: [line], allLinesKobo: 1500000, charge: { status: 'due' }, ...extra });
@@ -15,6 +17,44 @@ test('a direct payment is the whole total, with commission as a cost', () => {
   assert.equal(sale.paid, 16000);
   assert.equal(path, 'expenses');
   assert.equal(cost.amount, 1500);
+});
+
+test('a sale names its product, and a cost says what it was for', () => {
+  const [[, sale], [, cost]] = ask('paid');
+  assert.equal(sale.items[0].source_id, 'p1');
+  assert.equal(sale.items[1].source_id, undefined);
+  assert.equal(cost.description, 'JOVAN commission: Ankara bag × 2');
+});
+
+test('a listing is sent as the seller wrote it', () => {
+  process.env.JOVAN_SITE_URL = 'https://shop.test/';
+  const product = { title: 'Ankara bag', kind: 'product', status: 'active', price_kobo: 750050, compare_at_kobo: 900000, stock: 4, description: 'Hand made', images: ['assets/a.webp'], custom_category: null, categories: { name: 'Bags' } };
+  const q = { product_id: 'p1', version: 7 };
+  assert.deepEqual(listingFor(q, product), { id: 'p1', version: 7, listed: true, name: 'Ankara bag', type: 'product', price: 7500.5, old_price: 9000, stock: 4, description: 'Hand made', category: 'Bags', image: 'https://shop.test/assets/a.webp' });
+  assert.equal(listingFor(q, { ...product, status: 'draft' }).listed, false);
+  assert.equal(listingFor(q, { ...product, kind: 'service' }).stock, null);
+  assert.deepEqual(listingFor(q, undefined), { id: 'p1', version: 7, deleted: true });
+});
+
+test('only a fresh pass signed with the shared secret opens the store', () => {
+  const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
+  const make = (secret, exp) => { const b = `3f0f0a52-6f0e-4c39-9a53-0c5f0f3c8c11.${exp}.${'a'.repeat(32)}`; return `${b}.${sha(secret + sha(secret + b))}`; };
+  const now = 1800000000;
+  assert.ok(passIsGood(readPass(make('right', now + 60)), 'right', now));
+  assert.ok(!passIsGood(readPass(make('wrong', now + 60)), 'right', now));
+  assert.ok(!passIsGood(readPass(make('right', now - 1)), 'right', now));
+  assert.ok(!passIsGood(readPass(make('right', now + 9999)), 'right', now));
+  assert.equal(readPass('nonsense'), null);
+  assert.equal(readPass(undefined), null);
+});
+
+test('only the seller pages can be framed, and only by BizLedger', () => {
+  const rules = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers;
+  const headersOf = (path) => rules.filter((r) => new RegExp(`^${r.source}$`).test(path)).flatMap((r) => r.headers);
+  const csps = (path) => headersOf(path).filter((h) => h.key === 'Content-Security-Policy').map((h) => /frame-ancestors ([^;]*)/.exec(h.value)[1]);
+  const denied = (path) => headersOf(path).some((h) => h.key === 'X-Frame-Options');
+  for (const p of ['/vendor-orders.html', '/vendor-payouts.html', '/ai-studio.html', '/bizledger.html']) { assert.deepEqual(csps(p), ['https://jdashboardy.vercel.app'], p); assert.ok(!denied(p), p); }
+  for (const p of ['/', '/auth.html', '/admin.html', '/checkout.html', '/vendor-agreement.html', '/api/vendor', '/x/vendor-orders.html', '/vendor-orders.html.x']) { assert.deepEqual(csps(p), ["'none'"], p); assert.ok(denied(p), p); }
 });
 
 test('money paid through JOVAN leaves out delivery and discounts', () => {

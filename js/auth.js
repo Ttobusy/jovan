@@ -1,5 +1,6 @@
 // Auth + role helpers. Roles come from the database, never from metadata.
 import { supabase, requireEnv } from './supabase.js';
+import { embedded, tellParent } from './embed.js';
 
 export async function getSession() {
   if (!supabase) return null;
@@ -25,6 +26,7 @@ export async function currentUser() {
 /** Redirect to sign-in unless a session exists. Returns { session, user, profile }. */
 export async function requireUser(nextUrl) {
   const me = await currentUser();
+  if (!me && embedded) { tellParent({ signIn: true }); return null; }
   if (!me) {
     const next = nextUrl || location.pathname + location.search;
     location.replace(`auth.html?next=${encodeURIComponent(next)}`);

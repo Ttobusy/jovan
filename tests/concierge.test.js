@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { TOPICS, findTopic } from '../js/concierge.js';
 
 const asks = {
-  'What is BizLedger?': 'bizledger', 'Is BizLedger free?': 'bizledger', 'do i pay for bizledger': 'bizledger', 'Connect BizLedger': 'bizledger-connect', 'How do I connect my store to BizLedger?': 'bizledger-connect',
+  'What is BizLedger?': 'bizledger', 'Is BizLedger free?': 'bizledger', 'do i pay for bizledger': 'bizledger', 'Do my products show in BizLedger?': 'bizledger-products', 'Can I run my store from BizLedger?': 'bizledger-store', 'Do I have to confirm twice?': 'bizledger-store', 'Connect BizLedger': 'bizledger-connect', 'How do I connect my store to BizLedger?': 'bizledger-connect',
   'where do i get the bizledger key': 'bizledger-connect', 'my order is not showing in bizledger': 'bizledger-missing',
   'BizLedger is not working': 'bizledger-missing', 'it says key refused': 'bizledger-missing', 'what happens to a refund in bizledger': 'bizledger-refund',
   'how do i disconnect bizledger': 'bizledger-privacy', 'How do I buy?': 'buy', 'How do I pay?': 'pay', 'My order is pending': 'pending',

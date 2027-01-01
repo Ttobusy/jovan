@@ -15,7 +15,7 @@ import { buildBrief, type BriefItem } from "@/lib/bot/brief";
 import { runCommands } from "@/lib/bot/commands";
 import { BotQuestion, periodName } from "@/lib/bot/propose";
 import { rangeOf } from "@/lib/bot/range";
-import { PERIOD_LABEL, type Args, type BotReply, type PayrollView, type Period, type WriteTool } from "@/lib/bot/types";
+import { PERIOD_LABEL, type Args, type BotReply, type ChatTurn, type PayrollView, type Period, type WriteTool } from "@/lib/bot/types";
 import { DemoShop } from "@/lib/demo/store";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatRelative, overduePhrase } from "@/lib/format";
@@ -36,9 +36,9 @@ function DemoApp() {
   const [name] = useState(() => { try { return localStorage.getItem(BOT_NAME_KEY); } catch { return null; } });
   const drafts = useRef(new Map<string, { tool: WriteTool; args: Args }>());
 
-  const send = useCallback(async (text: string): Promise<BotReply> => {
+  const send = useCallback(async (text: string, history: ChatTurn[] = []): Promise<BotReply> => {
     await new Promise((r) => setTimeout(r, 450));
-    const { drafts: made, ...reply } = await runCommands(shop, text);
+    const { drafts: made, ...reply } = await runCommands(shop, text, history.filter((h) => h.role === "user").map((h) => h.text));
     return {
       ...reply,
       proposals: made.map((d) => {

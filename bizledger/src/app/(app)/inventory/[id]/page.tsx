@@ -12,6 +12,7 @@ import { requireBusiness } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatMoney, formatQty, formatShortDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
+import { editListing, linkedStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/server";
 import { AccessDenied, BackLink } from "@/components/ui/access";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,7 @@ import { Card, CardHeader, CardPad } from "@/components/ui/card";
 import { MiniStat } from "@/components/ui/stats";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/ui/states";
 import { Table, TD, TH, THead, TRow } from "@/components/ui/table";
+import { ProductPhoto } from "@/components/inventory/product-photo";
 import {
   AdjustStockButton,
   ArchiveProductButton,
@@ -89,7 +91,7 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
   const { data: product, error } = await supabase
     .from("products")
     .select(
-      "id, name, sku, type, category_id, unit_id, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, created_at",
+      "id, name, sku, type, category_id, unit_id, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, created_at, image_url, description, compare_at_price, source_id, source_key_id",
     )
     .eq("id", id)
     .eq("business_id", business.id)
@@ -132,6 +134,9 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
   const stockQty = Number(product.stock_qty ?? 0);
   const lowThreshold = Number(product.low_stock_threshold ?? 0);
   const sellingPrice = Number(product.selling_price ?? 0);
+  const fromShop = Boolean(product.source_key_id);
+  const canRunStore = fromShop && can(role, "keys.manage") && Boolean(await linkedStore(business.id));
+  const oldPrice = product.compare_at_price === null ? 0 : Number(product.compare_at_price);
 
   const [categoryResult, unitResult, costsResult, movementsResult] = await Promise.all([
     product.category_id
@@ -211,7 +216,9 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-4">
+          {product.image_url && <ProductPhoto src={product.image_url} className="size-20 rounded-xl sm:size-24" />}
+          <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="page-title">{name}</h1>
             {type === "service" ? (
@@ -233,13 +240,17 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
               unitName ? `Sold by ${unitName}` : null,
             ]
               .filter(Boolean)
-              .join(" · ") || "No code, category or unit set yet."}
+              .join(" · ") || (fromShop ? "" : "No code, category or unit set yet.")}
           </p>
+          </div>
         </div>
 
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2 no-print">
-            {trackStock && isActive && (
+            {fromShop && costPrice === 0 && type !== "service" && (
+              <Button href={`/inventory/${productId}/edit`}>Add cost price</Button>
+            )}
+            {trackStock && isActive && (!fromShop || (costPrice ?? 0) > 0) && (
               <>
                 <RestockButton
                   productId={productId}
@@ -249,28 +260,46 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
                   currency={currency}
                   symbol={symbol}
                 />
-                <AdjustStockButton
+                {!fromShop && <AdjustStockButton
                   productId={productId}
                   productName={name}
                   currentStock={stockQty}
                   unitName={unitName}
-                />
+                />}
               </>
             )}
+            {canRunStore && (
+              <Button href={editListing(String(product.source_id))} variant="secondary">
+                <Pencil className="size-4" />
+                Edit listing
+              </Button>
+            )}
             <Button href={`/inventory/${productId}/edit`} variant="secondary">
-              <Pencil className="size-4" />
-              Edit
+              {!fromShop && <Pencil className="size-4" />}
+              {fromShop ? "Cost and alert" : "Edit"}
             </Button>
-            <ArchiveProductButton
+            {!fromShop && <ArchiveProductButton
               productId={productId}
               productName={name}
               active={isActive}
-            />
+            />}
           </div>
         )}
       </div>
 
-      {!isActive && (
+      {fromShop && (
+        <div className="mb-5 rounded-2xl bg-slip-mint px-4 py-3.5 text-slip-ink no-print">
+          <p className="font-semibold">{isActive ? "This is your JOVAN listing" : "Not listed on JOVAN right now"}</p>
+          <p className="mt-0.5 max-w-prose text-sm leading-relaxed">
+            The name, photo, price and stock follow JOVAN. Change them in{" "}
+            {canRunStore ? <Link href={editListing(String(product.source_id))} className="font-semibold underline underline-offset-4">your JOVAN store</Link> : "the JOVAN store"}
+            {" "}and they change here. Sold or restocked outside JOVAN? Record it here, then update the stock number on JOVAN.
+          </p>
+        </div>
+      )}
+      {product.description && <p className="mb-5 max-w-prose whitespace-pre-line leading-relaxed text-muted">{String(product.description)}</p>}
+
+      {!isActive && !fromShop && (
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-warning/25 bg-warning-soft px-4 py-3.5 text-sm text-warning no-print">
           <Archive className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div>
@@ -287,7 +316,7 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
         <MiniStat
           label="Selling price"
           value={money(sellingPrice)}
-          hint="What customers pay"
+          hint={oldPrice > sellingPrice ? `Was ${money(oldPrice)}` : "What customers pay"}
           icon={<Boxes className="size-4" />}
         />
         <MiniStat
@@ -367,7 +396,7 @@ async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
           <CardPad className="pb-3">
             <CardHeader
               title="Stock history"
-              description="Every change to stock, newest first. Nothing is ever silently edited."
+              description={fromShop ? "Sales and purchases, newest first. The number in stock comes from JOVAN." : "Every change to stock, newest first. Nothing is ever silently edited."}
               action={
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-faint">
                   <History className="size-4" aria-hidden />

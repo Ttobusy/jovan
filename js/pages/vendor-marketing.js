@@ -1,5 +1,5 @@
 import { supabase } from '../supabase.js';
-import { $, escapeHtml, formatDate, setBusy, toast, emptyState } from '../ui.js';
+import { ask, $, escapeHtml, formatDate, setBusy, toast, emptyState } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
 import { vendorContext } from './vendor-common.js';
 import { mountMarketingTools } from '../member-tools.js';
@@ -42,7 +42,7 @@ async function load() {
     await load();
   }));
   document.querySelectorAll('[data-delete]').forEach((b) => b.addEventListener('click', async () => {
-    if (!confirm(`Delete code ${b.dataset.delete}?`)) return;
+    if (!(await ask(`Delete code ${b.dataset.delete}?`, 'Delete'))) return;
     const { error: e2 } = await supabase.from('discount_codes').delete().eq('code', b.dataset.delete);
     if (e2) return toast(e2.message, 'error');
     toast('Code deleted.', 'success');

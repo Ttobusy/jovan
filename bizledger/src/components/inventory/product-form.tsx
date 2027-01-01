@@ -31,6 +31,8 @@ export interface ProductFormValues {
   track_stock: boolean;
   stock_qty: number;
   low_stock_threshold: number;
+  /** Listed on JOVAN, which decides the name, price and stock. */
+  from_shop?: boolean;
 }
 
 const initialState: InventoryState = {};
@@ -111,18 +113,27 @@ function ProductFormInner({
   }
 
   const prefix = symbol ?? "";
+  const shop = product?.from_shop ? product : null;
 
   return (
     <form action={action} className="mx-auto max-w-2xl space-y-5">
       {mode === "edit" && product && <input type="hidden" name="product_id" value={product.id} />}
       <input type="hidden" name="type" value={type} />
+      {shop && (
+        <>
+          <input type="hidden" name="name" value={shop.name} />
+          <input type="hidden" name="category_id" value={shop.category_id ?? ""} />
+          <input type="hidden" name="selling_price" value={shop.selling_price} />
+          {shop.track_stock && <input type="hidden" name="track_stock" value="on" />}
+        </>
+      )}
 
-      <Card>
+      <Card hidden={Boolean(shop)}>
         <CardPad className="space-y-4">
           <Field label="Name" htmlFor="product-name">
             <Input
               id="product-name"
-              name="name"
+              name={shop ? undefined : "name"}
               required
               minLength={2}
               maxLength={160}
@@ -187,7 +198,7 @@ function ProductFormInner({
             <Field label="Category" htmlFor="product-category">
               <Select
                 id="product-category"
-                name="category_id"
+                name={shop ? undefined : "category_id"}
                 defaultValue={product?.category_id ?? ""}
               >
                 <option value="">No category</option>
@@ -217,11 +228,11 @@ function ProductFormInner({
         <CardPad className="space-y-4">
           <CardHeader
             title="Price"
-            description="The selling price is what customers see. Cost is what you paid for it."
+            description={shop ? `Selling for ${prefix}${shop.selling_price.toLocaleString("en-NG")} on JOVAN. Cost is what you paid for it, and only your team sees it.` : "The selling price is what customers see. Cost is what you paid for it."}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Selling price" htmlFor="product-selling-price">
+            {!shop && <Field label="Selling price" htmlFor="product-selling-price">
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-faint">
                   {prefix}
@@ -239,7 +250,7 @@ function ProductFormInner({
                   className={cn("tnum pl-8 font-semibold", prefix.length > 1 && "pl-12")}
                 />
               </div>
-            </Field>
+            </Field>}
 
             {canViewCost && (
               <Field
@@ -298,7 +309,7 @@ function ProductFormInner({
 
           {type === "product" && (
             <>
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-surface p-3.5 text-sm">
+              {!shop && <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-surface p-3.5 text-sm">
                 <input
                   type="checkbox"
                   name="track_stock"
@@ -313,7 +324,7 @@ function ProductFormInner({
                     you do not want to count.
                   </span>
                 </span>
-              </label>
+              </label>}
 
               {trackStock && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -354,7 +365,7 @@ function ProductFormInner({
                 </div>
               )}
 
-              {mode === "edit" && (
+              {mode === "edit" && !shop && (
                 <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-xs leading-relaxed text-muted">
                   To change how many you have, use <strong>Restock</strong> when new stock arrives or{" "}
                   <strong>Adjust stock</strong> to correct a count on the product page. Every change

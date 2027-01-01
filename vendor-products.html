@@ -31,6 +31,7 @@
   <link rel="modulepreload" href="js/auth.js">
   <link rel="modulepreload" href="js/supabase.js">
   <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/embed.js">
   <link rel="modulepreload" href="js/ui.js">
   <link rel="modulepreload" href="js/copy.js">
   <link rel="modulepreload" href="js/concierge.js">
@@ -72,7 +73,7 @@
       </div>
       <div class="grid grid-2">
         <div class="field" id="stock-field"><label for="p-stock">Stock</label><input id="p-stock" type="number" min="0" value="1" required></div>
-        <div class="field"><label for="p-category">Category</label><select id="p-category"></select></div>
+        <div class="field"><label for="p-category">Category</label><select id="p-category" required></select></div>
       </div>
       <p class="small muted" id="service-note" hidden>Service - no stock is tracked. Customers request it like a product.</p>
       <div class="field" id="custom-category-field" hidden>

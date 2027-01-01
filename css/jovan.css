@@ -1903,3 +1903,30 @@ table.data td.table-actions { display: table-cell; white-space: nowrap; } table.
 #bizledger .alert p:last-child { margin-bottom: 0; }
 .concierge-sugg .chip { flex: none; white-space: nowrap; }
 .concierge-sugg { flex: none; }
+
+/* ── Inside BizLedger ─────────────────────────────────────────────────────
+   The seller's pages wear BizLedger's colours and drop JOVAN's own menus,
+   which BizLedger replaces with its tabs. Search and notifications stay. */
+[data-theme="bizledger"] {
+  color-scheme: light;
+  --paper: #e9edea; --surface: #ffffff; --surface-2: #f1f4f1; --ink: #10231c; --ink-muted: #4c6157; --line: #d6ded9;
+  --terracotta: #0e6b4a; --terracotta-strong: #0a5439; --on-primary: #ffffff; --gold: #0e6b4a;
+  --forest: #147045; --ochre: #8a4f00; --rust: #b4271f; --info: #2f55b8;
+  --r-sm: 5px; --r-md: 9px; --r-lg: 12px;
+}
+[data-theme="bizledger-dark"] {
+  color-scheme: dark;
+  --paper: #0a1712; --surface: #11231b; --surface-2: #193026; --ink: #e7f0eb; --ink-muted: #a9bdb2; --line: #264236;
+  --terracotta: #84dcb5; --terracotta-strong: #a6ead0; --on-primary: #0a1712; --gold: #84dcb5;
+  --forest: #6fd3a3; --ochre: #f2b765; --rust: #ff9a91; --info: #9db6f5;
+  --r-sm: 5px; --r-md: 9px; --r-lg: 12px;
+}
+[data-embed] .site-header, [data-embed] .site-footer, [data-embed] .mobile-tabbar, [data-embed] .concierge-fab,
+[data-embed] body[data-shell="workspace"] .sidebar, [data-embed] body[data-shell="workspace"] .dash-menu-btn,
+[data-embed] body[data-shell="workspace"] .dash-logo, [data-embed] .dash-menu-wrap:has([data-copy-store]),
+[data-embed] #sign-out, [data-embed] #bizledger a[href$="/dashboard"] { display: none !important; }
+[data-embed] body[data-shell="workspace"] .dash-topbar { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
+[data-embed] body[data-shell="workspace"] .dash-search { background: var(--surface-2); color: var(--ink-muted); border-color: var(--line); margin-left: 0; }
+[data-embed] body[data-shell="workspace"] .dash-search kbd { color: var(--ink-muted); border-color: var(--line); }
+[data-embed] body[data-shell="workspace"] .dash-topbar .icon-btn { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+[data-embed] body[data-shell="workspace"] .app-main { margin-left: 0; padding-bottom: 32px; }

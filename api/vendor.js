@@ -6,7 +6,7 @@ import { audit } from './_lib/audit.js';
 import { createSubaccount, createTransferRecipient, initiateTransfer, listBanks } from './_lib/paystack.js';
 import { rateLimit } from './_lib/rate.js';
 import { emailOrder } from './_lib/email.js';
-import { checkKey, flushBizLedger, isKey, sealKey } from './_lib/bizledger.js';
+import { openKey, passIsGood, readPass, shareStore, checkKey, flushBizLedger, isKey, releaseListings, sealKey } from './_lib/bizledger.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -133,17 +133,38 @@ async function submitCommission(req, res) {
 /** What the seller sees in Settings. The key itself never goes back to a browser. */
 async function bizledgerState(db, vendorId) {
   const { data: link, error } = await db.from('bizledger_links')
-    .select('business_name, status, connected_at, last_sent_at').eq('vendor_id', vendorId).maybeSingle();
+    .select('business_name, status, connected_at, last_sent_at, store_secret').eq('vendor_id', vendorId).maybeSingle();
   if (error) return { available: false };
   if (!link) return { available: true, connected: false };
   const count = async (status) => (await db.from('bizledger_events').select('id', { count: 'exact', head: true })
     .eq('vendor_id', vendorId).eq('status', status)).count || 0;
   const [sent, waiting, failed, { data: problems }] = await Promise.all([count('sent'), count('pending'), count('failed'),
     db.from('bizledger_events').select('event, last_error, orders(order_number)').eq('vendor_id', vendorId).eq('status', 'failed').order('id', { ascending: false }).limit(5)]);
+  const listings = async (status) => {
+    const { count: n, error: missing } = await db.from('bizledger_listings').select('product_id', { count: 'exact', head: true }).eq('vendor_id', vendorId).eq('status', status);
+    return missing ? 0 : n || 0;
+  };
+  // What buyers can see now; a deleted or unlisted product is not "in BizLedger" to the seller.
+  const live = db.from('products').select('id', { count: 'exact', head: true }).eq('vendor_id', vendorId).eq('status', 'active').then((r) => r.count || 0);
+  const [listed, listingsWaiting, listingsFailed, { data: refused }] = await Promise.all([live, listings('pending'), listings('failed'),
+    db.from('bizledger_listings').select('product_id, last_error').eq('vendor_id', vendorId).eq('status', 'failed').limit(5)]);
+  const { data: titles } = refused?.length ? await db.from('products').select('id, title').in('id', refused.map((r) => r.product_id)) : { data: [] };
   return {
-    available: true, connected: true, ...link, sent, waiting, failed,
+    available: true, connected: true, ...link, store_secret: undefined, manage: Boolean(link.store_secret), sent, waiting, failed,
+    products: { sent: Math.max(0, listed - listingsWaiting - listingsFailed), waiting: listingsWaiting, failed: listingsFailed, problems: (refused || []).map((r) => ({ title: titles?.find((t) => t.id === r.product_id)?.title, error: r.last_error })) },
     problems: (problems || []).map((p) => ({ order_number: p.orders?.order_number, event: p.event, error: p.last_error }))
   };
+}
+
+/** Called by the workspace after a product changes. Quick and silent when there is no link. */
+async function bizledgerSync(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const me = await requireVendor(req, res);
+  if (!me) return;
+  const db = adminClient();
+  const { data: link } = await db.from('bizledger_links').select('status').eq('vendor_id', me.vendor.id).maybeSingle();
+  if (link?.status === 'on') await flushBizLedger(db, { vendorId: me.vendor.id, budgetMs: 8000 });
+  return ok(res, { connected: Boolean(link) });
 }
 
 async function bizledger(req, res, action) {
@@ -162,23 +183,59 @@ async function bizledger(req, res, action) {
     const checked = await checkKey(key);
     if (checked.error) return fail(res, 400, checked.error, 'key');
     const { error } = await db.from('bizledger_links').upsert({
-      vendor_id: vendorId, key_cipher: sealKey(key), business_name: checked.business, status: 'on', connected_at: new Date().toISOString()
+      vendor_id: vendorId, key_cipher: sealKey(key), business_name: checked.business, status: 'on', connected_at: new Date().toISOString(),
+      store_secret: await shareStore(key, me.vendor)
     });
     if (error) return fail(res, 500, 'Could not save the connection');
     await audit(req, me.user.id, 'vendor.bizledger.connected', { entity: 'vendors', entityId: vendorId });
   }
+  if (action === 'manage') {
+    const { data: link } = await db.from('bizledger_links').select('key_cipher').eq('vendor_id', vendorId).maybeSingle();
+    const shared = link && await shareStore(openKey(link.key_cipher), me.vendor);
+    if (!shared) return fail(res, 502, 'BizLedger did not answer. Try again in a minute.');
+    await db.from('bizledger_links').update({ store_secret: shared }).eq('vendor_id', vendorId);
+    await audit(req, me.user.id, 'vendor.bizledger.manage_on', { entity: 'vendors', entityId: vendorId });
+  }
   if (action === 'disconnect') {
+    const { data: old } = await db.from('bizledger_links').select('key_cipher').eq('vendor_id', vendorId).maybeSingle();
+    if (old) await releaseListings(old.key_cipher);
     const { error } = await db.from('bizledger_links').delete().eq('vendor_id', vendorId);
     if (error) return fail(res, 500, 'Could not disconnect');
     await db.from('bizledger_events').delete().eq('vendor_id', vendorId).in('status', ['pending', 'failed', 'skipped']);
+    await db.from('bizledger_listings').delete().eq('vendor_id', vendorId);
     await audit(req, me.user.id, 'vendor.bizledger.disconnected', { entity: 'vendors', entityId: vendorId });
   }
   if (action === 'connect' || action === 'retry') {
     await db.from('bizledger_events').update({ status: 'pending', attempts: 0, next_try_at: new Date().toISOString() })
       .eq('vendor_id', vendorId).in('status', ['pending', 'failed', 'skipped']);
+    await db.from('bizledger_listings').update({ status: 'pending', attempts: 0, next_try_at: new Date().toISOString() })
+      .eq('vendor_id', vendorId).in('status', ['pending', 'failed']);
     await flushBizLedger(db, { vendorId, budgetMs: 8000 });
   }
   return ok(res, await bizledgerState(db, vendorId));
+}
+
+/** Opens the seller's workspace inside BizLedger. The pass proves who is asking. */
+async function enterFromBizLedger(req, res) {
+  if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
+  const refused = () => fail(res, 401, 'This link has expired. Go back to BizLedger and open your store again.', 'pass');
+  if (!(await rateLimit(req, 'vendor:enter', 60, 600))) return fail(res, 429, 'Too many attempts. Try again in a few minutes.', 'rate');
+  const pass = readPass((await readJson(req)).pass);
+  if (!pass) return refused();
+  const db = adminClient();
+  const { data: link } = await db.from('bizledger_links').select('store_secret, vendors(owner_id)').eq('vendor_id', pass.vendorId).maybeSingle();
+  if (!link?.store_secret || !passIsGood(pass, openKey(link.store_secret))) return refused();
+  // The first use takes the nonce, so a copied pass opens nothing.
+  const { error: used } = await db.from('bizledger_passes').insert({ nonce: pass.nonce, expires_at: new Date(pass.expires * 1000).toISOString() });
+  if (used) return refused();
+  await db.from('bizledger_passes').delete().lt('expires_at', new Date(Date.now() - 600000).toISOString());
+
+  const { data: owner } = await db.auth.admin.getUserById(link.vendors.owner_id);
+  if (!owner?.user?.email) return fail(res, 500, 'Could not open your store');
+  const { data: made, error } = await db.auth.admin.generateLink({ type: 'magiclink', email: owner.user.email }); // sends no email
+  if (error || !made?.properties?.hashed_token) return fail(res, 500, 'Could not open your store');
+  await audit(req, owner.user.id, 'vendor.bizledger.entered', { entity: 'vendors', entityId: pass.vendorId });
+  return ok(res, { token_hash: made.properties.hashed_token });
 }
 
 async function deleteStore(req, res) {
@@ -221,6 +278,9 @@ export default wrap(async (req, res) => {
     case 'bizledger-status': return bizledger(req, res, 'status');
     case 'bizledger-connect': return bizledger(req, res, 'connect');
     case 'bizledger-disconnect': return bizledger(req, res, 'disconnect');
+    case 'bizledger-sync': return bizledgerSync(req, res);
+    case 'bizledger-manage': return bizledger(req, res, 'manage');
+    case 'bizledger-enter': return enterFromBizLedger(req, res);
     case 'bizledger-retry': return bizledger(req, res, 'retry');
     case 'delete-store': return deleteStore(req, res);
     default: return fail(res, 404, 'Unknown vendor action', 'action');

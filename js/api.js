@@ -32,5 +32,6 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
   if (!res.ok) {
     throw new ApiError(payload?.error || `Request failed (${res.status})`, res.status, payload?.code || '');
   }
+  if (method !== 'GET') dispatchEvent(new Event('jovan:changed'));
   return payload;
 }

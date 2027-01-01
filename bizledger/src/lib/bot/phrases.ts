@@ -16,6 +16,7 @@ const value = (n: string | undefined, unit?: string) => {
 const tidy = (s: string) => s.replace(/^[\s,"“]+|[\s,."”]+$/g, "").trim();
 
 export const PAGES: Record<string, { label: string; href: string; words: RegExp }> = {
+  store: { label: "JOVAN store", href: "/store", words: /jovan|storefront|online store|promo|discount codes?|payouts?|reviews/ },
   import: { label: "Bring in a file", href: "/connect", words: /import|upload|excel|csv|spreadsheet|statement/ },
   keys: { label: "Connect your website", href: "/connect", words: /api|key|website|connect|till/ },
   export: { label: "Reports and downloads", href: "/reports", words: /export|download|pdf|print|reports?/ },

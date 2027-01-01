@@ -49,7 +49,7 @@ async function NewSaleContent() {
     allRows(supabase
       .from("products")
       .select(
-        "id, name, sku, selling_price, type, track_stock, stock_qty, unit_id, units(name)",
+        "id, name, sku, selling_price, type, track_stock, stock_qty, unit_id, image_url, units(name)",
       )
       .eq("business_id", business.id)
       .eq("is_active", true)
@@ -96,6 +96,7 @@ async function NewSaleContent() {
       track_stock: Boolean(row.track_stock),
       stock_qty: Number(row.stock_qty ?? 0),
       unit_name: unitName,
+      image_url: row.image_url ?? null,
     };
   });
 

@@ -10,6 +10,7 @@ function markSeen(id, uid) {
 }
 
 export function startTour({ id, uid, steps, force = false }) {
+  if (window.self !== window.top) return false; // inside BizLedger the menus it points at are not there
   if (!force && tourSeen(id, uid)) return false;
   const list = steps
     .map((s) => ({ ...s, el: typeof s.selector === 'string' ? document.querySelector(s.selector) : s.selector }))

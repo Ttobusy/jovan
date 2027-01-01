@@ -1,6 +1,16 @@
 // Applied before first paint so the chosen palette never flashes.
 // Stores the visitor's choice ('system', a palette id, or 'custom').
 (function () {
+  // Shown inside BizLedger: wear its colours. Only BizLedger may frame these pages.
+  if (window.self !== window.top) {
+    var mode = 'light';
+    try { mode = sessionStorage.getItem('jovan.embed.mode') || 'light'; } catch (e) { /* storage blocked */ }
+    var look = mode === 'dark' ? 'bizledger-dark' : 'bizledger';
+    document.documentElement.setAttribute('data-embed', '');
+    document.documentElement.setAttribute('data-theme', look);
+    document.documentElement.setAttribute('data-theme-choice', look);
+    return;
+  }
   // JOVAN's signature look is the dark palette; "System" is still a choice in Settings.
   var choice = 'dark';
   try { choice = localStorage.getItem('jovan.theme') || 'dark'; } catch (e) { /* storage blocked */ }

@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import { requireBusiness } from "@/lib/auth";
 import { formatMoney, formatQty } from "@/lib/format";
 import { can } from "@/lib/permissions";
+import { ADD_LISTING, linkedStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/server";
+import { ProductPhoto } from "@/components/inventory/product-photo";
 import { AccessDenied } from "@/components/ui/access";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,9 @@ interface ProductRow {
   low_stock_threshold: number;
   is_active: boolean;
   unit_name: string | null;
+  image_url: string | null;
+  compare_at_price: number | null;
+  from_shop: boolean;
 }
 
 interface CostInfo {
@@ -102,6 +107,7 @@ async function InventoryContent({
   }
 
   const canEdit = can(role, "inventory.edit");
+  const addHref = can(role, "keys.manage") && (await linkedStore(business.id)) ? ADD_LISTING : "/inventory/new";
   const canViewCost = can(role, "inventory.viewCost");
 
   const filter: FilterKey = FILTERS.some((f) => f.key === params.filter)
@@ -118,7 +124,7 @@ async function InventoryContent({
     supabase
       .from("products")
       .select(
-        "id, name, sku, type, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, unit_id",
+        "id, name, sku, type, selling_price, track_stock, stock_qty, low_stock_threshold, is_active, unit_id, image_url, compare_at_price, source_key_id",
       )
       .eq("business_id", business.id)
       .order("name", { ascending: true })
@@ -174,6 +180,9 @@ async function InventoryContent({
     low_stock_threshold: Number(row.low_stock_threshold ?? 0),
     is_active: Boolean(row.is_active),
     unit_name: row.unit_id ? (unitNames.get(String(row.unit_id)) ?? null) : null,
+    image_url: row.image_url ?? null,
+    compare_at_price: row.compare_at_price === null ? null : Number(row.compare_at_price),
+    from_shop: Boolean(row.source_key_id),
   }));
 
   const activeProducts = allProducts.filter((p) => p.is_active);
@@ -241,7 +250,7 @@ async function InventoryContent({
         description="What you sell, what you paid for it and how much is left on the shelf."
         actions={
           canEdit ? (
-            <Button href="/inventory/new">
+            <Button href={addHref}>
               <Plus className="size-4" />
               Add product
             </Button>
@@ -396,7 +405,7 @@ async function InventoryContent({
             description="Add the things you sell once. Then recording a sale is just a tap, and stock counts down by itself."
             action={
               canEdit ? (
-                <Button href="/inventory/new">
+                <Button href={addHref}>
                   <Plus className="size-4" />
                   Add product
                 </Button>
@@ -427,15 +436,22 @@ async function InventoryContent({
                 return (
                   <TRow key={product.id} href={`/inventory/${product.id}`}>
                     <TD label="Product">
-                      <Link
-                        href={`/inventory/${product.id}`}
-                        className="font-semibold text-ink hover:text-accent-ink"
-                      >
-                        {product.name}
-                      </Link>
-                      {product.sku && (
-                        <span className="ml-1.5 text-xs text-faint">{product.sku}</span>
-                      )}
+                      <span className="flex items-center gap-3">
+                        <ProductPhoto src={product.image_url} />
+                        <span className="min-w-0">
+                          <Link
+                            href={`/inventory/${product.id}`}
+                            className="font-semibold text-ink hover:text-accent-ink"
+                          >
+                            {product.name}
+                          </Link>
+                          {product.from_shop ? (
+                            <span className="block text-xs text-muted">From JOVAN</span>
+                          ) : product.sku ? (
+                            <span className="block text-xs text-muted">{product.sku}</span>
+                          ) : null}
+                        </span>
+                      </span>
                     </TD>
                     <TD label="Type">
                       {product.type === "service" ? (
@@ -449,10 +465,15 @@ async function InventoryContent({
                     </TD>
                     <TD align="right" label="Selling price" className="tnum font-semibold">
                       {formatMoney(product.selling_price, { currency })}
+                      {product.compare_at_price !== null && product.compare_at_price > product.selling_price && (
+                        <s className="ml-1.5 text-xs font-normal text-muted">{formatMoney(product.compare_at_price, { currency })}</s>
+                      )}
                     </TD>
                     {canViewCost && (
                       <TD align="right" label="Cost price" className="tnum text-muted">
-                        {cost ? formatMoney(cost.cost_price, { currency }) : "—"}
+                        {cost && product.from_shop && canEdit && cost.cost_price === 0 && product.type !== "service" ? (
+                          <Link href={`/inventory/${product.id}/edit`} className="inline-flex min-h-11 items-center font-semibold text-accent-ink underline underline-offset-4">Add cost</Link>
+                        ) : cost ? formatMoney(cost.cost_price, { currency }) : "—"}
                       </TD>
                     )}
                     {canViewCost && (

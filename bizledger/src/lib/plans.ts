@@ -38,6 +38,8 @@ export const PLANS: Plan[] = [
 export const TRIAL_DAYS = 14;
 
 /** Stores on JOVAN use BizLedger free while they are connected. */
+export const JOVAN_URL = process.env.NEXT_PUBLIC_JOVAN_URL ?? "https://jovanon.vercel.app";
+
 export const JOVAN = {
   openStore: "https://jovanon.vercel.app/auth.html?mode=signup&role=vendor",
   settings: "https://jovanon.vercel.app/vendor-settings.html#bizledger",

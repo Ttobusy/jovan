@@ -25,7 +25,7 @@ const tool = (name: string, description: string, properties: Record<string, unkn
 });
 const text = (description: string) => ({ type: "string", description });
 const number = (description: string) => ({ type: "number", description });
-const period = { type: "string", enum: ["today", "yesterday", "week", "month", "last_month"] };
+const period = { type: "string", enum: ["today", "yesterday", "week", "month", "last_month", "year", "last_year"] };
 
 const READ_TOOLS = [
   tool("get_numbers", "Sales, gross profit, running costs, net profit, cash received and money owed for a period.", { period }, ["period"]),

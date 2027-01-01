@@ -337,6 +337,7 @@ export async function restockAction(
 
   if (error) return { error: friendlyError(error.message) };
 
+  const { data: shop } = await supabase.from("products").select("source_key_id").eq("id", productId).maybeSingle();
   const result = (data ?? {}) as { new_stock?: number; total?: number; debt_id?: string | null };
   const added = formatQty(qty);
   const inStock = formatQty(Number(result.new_stock ?? 0));
@@ -350,7 +351,7 @@ export async function restockAction(
   return {
     productId,
     saved: true,
-    message: `Stock updated. ${added} added — ${inStock} of ${product.name} now in stock.${
+    message: `${shop?.source_key_id ? `Purchase of ${added} recorded. Now raise the stock number on JOVAN and it changes here.` : `Stock updated. ${added} added. ${inStock} of ${product.name} now in stock.`}${
       result.debt_id ? " The unpaid part was added to Debts." : ""
     }`,
   };
@@ -379,6 +380,8 @@ export async function adjustStockAction(
   if (!reason || reason.length < 3) return { error: "Give a short reason for the adjustment." };
 
   const supabase = await createClient();
+  const { data: shop } = await supabase.from("products").select("source_key_id").eq("id", productId).eq("business_id", context.business.id).maybeSingle();
+  if (shop?.source_key_id) return { error: "This product's stock comes from JOVAN. Change it there and it changes here." };
   const { data, error } = await supabase.rpc("adjust_stock", {
     p_business_id: context.business.id,
     p_product_id: productId,

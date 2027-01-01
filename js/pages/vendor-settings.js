@@ -1,7 +1,7 @@
 import { supabase } from '../supabase.js';
 import { api } from '../api.js';
 import { signOut } from '../auth.js';
-import { $, escapeHtml, formatDate, setBusy, toast } from '../ui.js';
+import { ask, $, escapeHtml, formatDate, setBusy, toast } from '../ui.js';
 import { vendorContext } from './vendor-common.js';
 
 const ctx = await vendorContext();
@@ -18,29 +18,33 @@ function showBizLedger(s) {
     <form id="bl-connect">
       <div class="field"><label for="bl-key">BizLedger key</label>
         <input id="bl-key" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="bl_…" aria-describedby="bl-key-hint">
-        <span class="hint" id="bl-key-hint">Anyone with this key can add records to your books, so don't share it.</span></div>
+        <span class="hint" id="bl-key-hint">Only paste a key you made in your own BizLedger. Whoever owns that BizLedger can add records to it and run this store.</span></div>
       <button class="btn" type="submit">${label}</button>
     </form>`;
 
   if (!s.connected) {
     $('#bl-body').innerHTML = `
-      <p class="muted">Record every paid JOVAN order in your BizLedger books by itself, with JOVAN's commission as a cost. Refunded orders are taken out again.</p>
+      <p class="muted">Your products appear in BizLedger exactly as you list them here, with photo, price and stock. Each paid order is recorded as a sale of that product, with JOVAN's commission as a cost. You can also run this whole store from BizLedger: products, orders, discounts, storefront and payments.</p>
       <ol class="small">
         <li>Open <a href="${BIZLEDGER}/connect" target="_blank" rel="noopener">Connect in BizLedger<span class="sr-only"> (opens in a new tab)</span></a>. It has its own account.</li>
         <li>Make a key named JOVAN and copy it.</li>
         <li>Paste it here.</li>
       </ol>
       ${keyForm('Connect BizLedger')}
-      <p class="small muted" style="margin-top:var(--s-4)">Starts with orders paid after you connect. We send the items, amounts and order number, not your buyers' details.</p>`;
+      <p class="small muted" style="margin-top:var(--s-4)">You only do this once. Orders are recorded from the day you connect. We send your listings, the items sold, amounts and order number, not your buyers' details.</p>`;
   } else {
     const broken = s.status === 'key_rejected';
     $('#bl-body').innerHTML = `
       <p><span class="badge ${broken ? 'badge-failed' : 'badge-active'}">${broken ? 'Key refused' : 'Connected'}</span> <strong>${escapeHtml(s.business_name)}</strong></p>
-      ${broken ? `<div class="alert alert-danger"><p>BizLedger no longer accepts your key. Make a new one in <a href="${BIZLEDGER}/connect" target="_blank" rel="noopener">BizLedger<span class="sr-only"> (opens in a new tab)</span></a> and paste it here. Waiting orders will then be sent.</p></div>${keyForm('Reconnect')}` : ''}
-      <p class="small">${plural(s.sent, 'update')} sent${s.last_sent_at ? `, last on ${formatDate(s.last_sent_at, true)}` : '. Your next paid order will be the first'}.${s.waiting ? ` ${s.waiting} waiting.` : ''}</p>
+      ${broken ? `<div class="alert alert-danger"><p>BizLedger no longer accepts your key. Make a new one in <a href="${BIZLEDGER}/connect" target="_blank" rel="noopener">BizLedger<span class="sr-only"> (opens in a new tab)</span></a> and paste it here. Everything waiting will then be sent.</p></div>${keyForm('Reconnect')}` : ''}
+      ${s.products ? `<p>${plural(s.products.sent, 'product')} in BizLedger.${s.products.waiting ? ` ${s.products.waiting} on the way.` : ''}</p>` : ''}
+      ${s.products?.failed ? `<div class="alert alert-warn"><p>${plural(s.products.failed, 'product')} could not be sent.</p><ul class="small">${s.products.problems.map((p) => `<li>${escapeHtml(p.title || 'Deleted product')}: ${escapeHtml(p.error || 'Unknown problem')}</li>`).join('')}</ul></div>` : ''}
+      ${s.manage ? '<p class="small">You can run this store from BizLedger, under JOVAN store.</p>' : ''}
+      <p class="small">${plural(s.sent, 'order update')} sent${s.last_sent_at ? `, last on ${formatDate(s.last_sent_at, true)}` : '. Your next paid order will be the first'}.${s.waiting ? ` ${s.waiting} waiting.` : ''}</p>
       ${s.failed ? `<div class="alert alert-warn"><p>${plural(s.failed, 'update')} could not be recorded.</p><ul class="small">${s.problems.map((p) => `<li>${escapeHtml(p.order_number || 'Order')}${p.event === 'refunded' ? ' refund' : ''}: ${escapeHtml(p.error || 'Unknown problem')}</li>`).join('')}</ul></div>` : ''}
       <div class="cluster">
-        ${!broken && (s.failed || s.waiting) ? '<button class="btn" type="button" id="bl-retry">Send again</button>' : ''}
+        ${!broken && !s.manage ? '<button class="btn" type="button" id="bl-manage">Run this store from BizLedger</button>' : ''}
+        ${!broken && (s.failed || s.waiting || s.products?.failed || s.products?.waiting) ? '<button class="btn" type="button" id="bl-retry">Send again</button>' : ''}
         <a class="btn btn-secondary" href="${BIZLEDGER}/dashboard" target="_blank" rel="noopener">Open BizLedger<span class="sr-only"> (opens in a new tab)</span></a>
         <button class="btn btn-ghost" type="button" id="bl-off">Disconnect</button>
       </div>`;
@@ -60,8 +64,10 @@ function showBizLedger(s) {
     send(e.submitter || $('#bl-connect button'), 'connect', { key: $('#bl-key').value.trim() }, (n) => `Connected to ${n.business_name}.`);
   });
   $('#bl-retry')?.addEventListener('click', (e) => send(e.currentTarget, 'retry', {}, (n) => n.failed || n.waiting ? 'Some could not be sent. The reason is shown here.' : 'Everything has been sent.'));
-  $('#bl-off')?.addEventListener('click', (e) => {
-    if (confirm('Stop sending orders to BizLedger? What is already in your books stays there. Orders still waiting will not be sent.')) send(e.currentTarget, 'disconnect', {}, () => 'BizLedger disconnected.');
+  $('#bl-manage')?.addEventListener('click', (e) => send(e.currentTarget, 'manage', {}, () => 'Done. Open JOVAN store in BizLedger.'));
+  $('#bl-off')?.addEventListener('click', async (e) => {
+    const button = e.currentTarget;
+    if (await ask('Stop sending products and orders to BizLedger? What is already there stays, and you can edit those products in BizLedger. Anything still waiting will not be sent, and this store can no longer be run from BizLedger.', 'Disconnect')) send(button, 'disconnect', {}, () => 'BizLedger disconnected.');
   });
 }
 
@@ -112,7 +118,7 @@ async function init() {
 
   $('#delete-store').addEventListener('click', async () => {
     if ($('#delete-confirm').value.trim() !== 'DELETE MY STORE') return toast('Type DELETE MY STORE to confirm.', 'error');
-    if (!confirm('Permanently delete your store?')) return;
+    if (!(await ask('Permanently delete your store?', 'Delete store'))) return;
     try {
       await api('/api/vendor?action=delete-store', { method: 'POST', body: { confirm: 'DELETE MY STORE' } });
       toast('Your store has been deleted.', 'success');

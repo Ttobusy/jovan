@@ -29,6 +29,8 @@ export function parseAmount(text: string): number | null {
 function periodOf(t: string): Period {
   if (/yesterday/.test(t)) return "yesterday";
   if (/last month/.test(t)) return "last_month";
+  if (/last year/.test(t)) return "last_year";
+  if (/year/.test(t)) return "year";
   if (/month/.test(t)) return "month";
   if (/week|7 days/.test(t)) return "week";
   return "today";
@@ -63,6 +65,50 @@ export function parseWhen(text: string, now = new Date()): { at: Date; rest: str
   }
   at.setDate(at.getDate() + 1);
   return { at, rest: text };
+}
+
+const WORDS = ["today", "yesterday", "month", "week", "year", "money", "profit", "sales", "expenses", "spent", "payroll", "stock", "products", "much", "made", "make"];
+
+/** True when two words differ by one letter added, lost, changed or swapped. */
+function near(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+
+/** "hw much did i make thismonht" as it was meant. Only used for questions. */
+export function tidyWords(input: string): string {
+  return input.toLowerCase()
+    .replace(/\b(this|last)(month|week|year)\b/g, "$1 $2")
+    .replace(/\b2day\b/g, "today").replace(/\b(yest|yday|ystday)\b/g, "yesterday").replace(/\bdis\b/g, "this").replace(/\bhw\b/g, "how").replace(/\b(wk)\b/g, "week")
+    .replace(/[a-z]{4,}/g, (w) => (WORDS.includes(w) ? w : WORDS.find((k) => k.length > 4 && near(w, k)) ?? w));
+}
+
+const PERIOD_ONLY = /^(?:(?:and|what about|how about|for|in|ok|okay|so|then)\s+)*(?:the\s+)?(today|yesterday|(?:this|last|past) (?:month|week|year)|last 7 days)\b[\s?.!]*$/;
+
+/**
+ * Everyday ways to ask about money, tried when nothing else matched. A message
+ * that is only a date carries on from the last question: "and last month?"
+ */
+function parseQuestion(input: string, before: string[]): Intent | null {
+  const t = tidyWords(clean(input));
+  if (PERIOD_ONLY.test(t)) {
+    for (const earlier of [...before].reverse()) {
+      const last = parseIntent(earlier) ?? parseQuestion(earlier, []);
+      if (last?.kind === "summary") return { ...last, period: periodOf(t) };
+    }
+    return { kind: "summary", period: periodOf(t), focus: "all" };
+  }
+  if (/\d/.test(t.replace(/\b7 days\b/, ""))) return null; // an amount is something to record, not a question
+  const known = parseIntent(t);
+  if (known && known.kind !== "write") return known;
+  if (/\b(make|made|making|gain|gained|income|earnings|money|take home)\b/.test(t) && /\b(how|what|show|tell|total|my|did|have|much)\b/.test(t))
+    return { kind: "summary", period: periodOf(t), focus: "profit" };
+  if (/\b(turnover|customers? (buy|bought)|orders?)\b/.test(t)) return { kind: "summary", period: periodOf(t), focus: "sales" };
+  if (/\b(business|shop|store|company|things?)\b.*\b(doing|going|perform\w*)\b/.test(t)) return { kind: "summary", period: periodOf(t), focus: "all" };
+  return null;
 }
 
 /** Things a shop spends on. “Fuel 18,500” is an expense; “Chidi 18,500” could be anything, so it is not guessed. */
@@ -194,16 +240,17 @@ export interface CommandResult extends Omit<BotReply, "proposals"> {
   drafts: Draft[];
 }
 
-export async function runCommands(b: BotBackend, input: string): Promise<CommandResult> {
+export async function runCommands(b: BotBackend, input: string, before: string[] = []): Promise<CommandResult> {
   const out: CommandResult = { text: "", drafts: [], links: [], mode: "basic" };
   const lines: string[] = [];
   const money = (n: number) => formatMoney(n, { currency: b.currency, compactDecimals: true });
 
   for (const task of splitTasks(input.trim().slice(0, 1000))) {
-    const intent = parseIntent(task);
+    // A question is read again with its spelling tidied; a task to record never is.
+    const intent = PERIOD_ONLY.test(tidyWords(clean(task))) ? parseQuestion(task, before) : (parseIntent(task) ?? parseQuestion(task, before));
     try {
       if (!intent) {
-        lines.push("I didn't understand that one. Try “spent 5,000 on fuel”, “who owes me?” or “prepare payroll”.");
+        lines.push("I didn't get that. You can ask “how much did I make this month?”, “what did I spend last week?” or “who owes me?”, or tell me something to write up, like “spent 5,000 on fuel”.");
         continue;
       }
       switch (intent.kind) {
@@ -267,6 +314,13 @@ export async function runCommands(b: BotBackend, input: string): Promise<Command
             lines.push(`Running costs ${when} come to ${money(s.expenses ?? 0)}.`);
           } else if (intent.focus === "cash") {
             lines.push(`${money(s.cash)} came in ${when}. Customers still owe you ${money(s.owedToMe)}.`);
+          } else if (intent.focus === "profit") {
+            const net = s.netProfit ?? 0;
+            lines.push(
+              s.salesCount || s.expenses
+                ? `You ${net < 0 ? "lost" : "made"} ${money(Math.abs(net))} ${when}. That is ${money(s.sales)} in sales, less the cost of goods and ${money(s.expenses ?? 0)} of running costs.`
+                : `Nothing is recorded ${when} yet, so there is no profit to show.`,
+            );
           } else if (b.canSeeMoney) {
             const net = s.netProfit ?? 0;
             lines.push(

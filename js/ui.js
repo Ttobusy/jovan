@@ -15,6 +15,21 @@ export function formatDate(value, withTime = false) {
     : { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value));
 }
 
+/** Asks before something that cannot be undone. Works where window.confirm is blocked. */
+export function ask(message, yes = 'Continue') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'modal';
+  dialog.innerHTML = `<p id="ask-text">${escapeHtml(message)}</p>
+    <form method="dialog" class="cluster" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-ghost" value="no">Cancel</button><button class="btn btn-danger" value="yes">${escapeHtml(yes)}</button></form>`;
+  dialog.setAttribute('aria-labelledby', 'ask-text');
+  document.body.appendChild(dialog);
+  return new Promise((done) => {
+    dialog.addEventListener('close', () => { done(dialog.returnValue === 'yes'); dialog.remove(); });
+    dialog.showModal();
+  });
+}
+
 export function toast(message, kind = '') {
   let root = document.getElementById('toast-root');
   if (!root) {

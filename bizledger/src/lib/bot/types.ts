@@ -2,7 +2,7 @@ import type { Capability } from "@/lib/permissions";
 
 /** The task bot's vocabulary, shared by the live app and the public demo. */
 
-export type Period = "today" | "yesterday" | "week" | "month" | "last_month";
+export type Period = "today" | "yesterday" | "week" | "month" | "last_month" | "year" | "last_year";
 
 export const PERIOD_LABEL: Record<Period, string> = {
   today: "today",
@@ -10,6 +10,8 @@ export const PERIOD_LABEL: Record<Period, string> = {
   week: "in the last 7 days",
   month: "this month",
   last_month: "last month",
+  year: "this year",
+  last_year: "last year",
 };
 
 export interface Detail {

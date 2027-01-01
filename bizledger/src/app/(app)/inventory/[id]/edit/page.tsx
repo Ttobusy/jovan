@@ -62,7 +62,7 @@ async function EditProductContent({ params }: { params: Promise<{ id: string }> 
     supabase
       .from("products")
       .select(
-        "id, name, sku, type, category_id, unit_id, selling_price, track_stock, stock_qty, low_stock_threshold",
+        "id, name, sku, type, category_id, unit_id, selling_price, track_stock, stock_qty, low_stock_threshold, source_key_id",
       )
       .eq("id", id)
       .eq("business_id", business.id)
@@ -127,6 +127,7 @@ async function EditProductContent({ params }: { params: Promise<{ id: string }> 
     track_stock: Boolean(row.track_stock),
     stock_qty: Number(row.stock_qty ?? 0),
     low_stock_threshold: Number(row.low_stock_threshold ?? 0),
+    from_shop: Boolean(row.source_key_id),
   };
 
   const categories: InventoryOption[] = (categoriesResult.data ?? []).map((item) => ({
@@ -143,7 +144,7 @@ async function EditProductContent({ params }: { params: Promise<{ id: string }> 
       <BackLink href={`/inventory/${id}`}>{product.name}</BackLink>
       <PageHeader
         title="Edit product"
-        description="Change the name, price, category or alert level. To change stock, use Restock or Adjust stock so every change is logged."
+        description={product.from_shop ? "Set what this product costs you, so profit comes out right. Everything customers see is changed on JOVAN." : "Change the name, price, category or alert level. To change stock, use Restock or Adjust stock so every change is logged."}
       />
       <ProductForm
         mode="edit"

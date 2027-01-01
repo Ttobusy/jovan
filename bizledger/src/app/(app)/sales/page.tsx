@@ -2,7 +2,7 @@ import { Plus, Receipt, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireBusiness } from "@/lib/auth";
-import { formatMoney, formatRelative } from "@/lib/format";
+import { formatMoney, formatQty, formatRelative } from "@/lib/format";
 import { resolveListRange } from "@/lib/period";
 import { allRows } from "@/lib/supabase/all-rows";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +38,7 @@ const PERIODS = [
 interface SaleListRow {
   id: string;
   invoice_no: string;
+  sold: string;
   customer_name: string | null;
   sold_at: string;
   total: number;
@@ -100,7 +101,7 @@ async function SalesContent({
   let query = supabase
     .from("sales")
     .select(
-      "id, invoice_no, customer_name, sold_at, total, amount_paid, payment_status, status, method_name, is_credit",
+      "id, invoice_no, customer_name, sold_at, total, amount_paid, payment_status, status, method_name, is_credit, sale_items(name, qty)",
     )
     .eq("business_id", business.id)
     .order("sold_at", { ascending: false })
@@ -137,6 +138,7 @@ async function SalesContent({
   const rows: SaleListRow[] = (data ?? []).map((row) => ({
     id: String(row.id),
     invoice_no: String(row.invoice_no),
+    sold: ((row.sale_items ?? []) as { name: string; qty: number }[]).map((i) => (Number(i.qty) === 1 ? i.name : `${i.name} × ${formatQty(Number(i.qty))}`)).join(", "),
     customer_name: row.customer_name === null ? null : String(row.customer_name),
     sold_at: String(row.sold_at),
     total: Number(row.total ?? 0),
@@ -295,7 +297,7 @@ async function SalesContent({
         <Card className="overflow-hidden">
           <Table>
             <THead>
-              <TH>Receipt</TH>
+              <TH>Sold</TH>
               <TH>When</TH>
               <TH>Customer</TH>
               <TH>Method</TH>
@@ -305,13 +307,14 @@ async function SalesContent({
             <tbody>
               {rows.slice(0, 300).map((sale) => (
                 <TRow key={sale.id} href={`/sales/${sale.id}`}>
-                  <TD label="Receipt">
+                  <TD label="Sold">
                     <Link
                       href={`/sales/${sale.id}`}
-                      className="font-semibold text-ink hover:text-accent-ink"
+                      className="line-clamp-2 font-semibold text-ink hover:text-accent-ink"
                     >
-                      {sale.invoice_no}
+                      {sale.sold || sale.invoice_no}
                     </Link>
+                    {sale.sold && <span className="block text-xs text-muted">{sale.invoice_no}</span>}
                   </TD>
                   <TD label="When" className="whitespace-nowrap text-muted">
                     <span title={sale.sold_at}>{formatRelative(sale.sold_at)}</span>

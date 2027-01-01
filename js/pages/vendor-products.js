@@ -1,5 +1,6 @@
 import { supabase } from '../supabase.js';
-import { $, escapeHtml, formatDate, setBusy, statusClass, statusLabel, toast, emptyState } from '../ui.js';
+import { api } from '../api.js';
+import { ask, $, escapeHtml, formatDate, setBusy, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
 import { vendorContext, getCategories, slugify } from './vendor-common.js';
 import { DEMO_PRODUCTS } from '../demo-data.js';
@@ -11,6 +12,9 @@ if (ctx?.vendor) init(ctx); else if (ctx) location.replace('vendor-dashboard.htm
 let products = [];
 let categories = [];
 let pendingImages = [];
+
+// Shows the change in BizLedger, if the store is connected. Never holds up this page.
+const tellBizLedger = () => { if (!demo) api('/api/vendor?action=bizledger-sync', { method: 'POST' }).catch(() => { /* it is queued and goes later */ }); };
 
 async function init({ me, vendor }) {
   if (demo) {
@@ -25,16 +29,31 @@ async function init({ me, vendor }) {
   const top = categories.filter((c) => !c.parent_id);
   const services = categories.filter((c) => c.parent_id);
   $('#p-category').innerHTML =
-    top.map((c) => `<option value="${c.id}" data-slug="${c.slug}">${escapeHtml(c.name)}</option>`).join('')
+    `<option value="" disabled>Choose a category</option>` + top.map((c) => `<option value="${c.id}" data-slug="${c.slug}">${escapeHtml(c.name)}</option>`).join('')
     + (services.length
       ? `<optgroup label="Services">${services.map((c) => `<option value="${c.id}" data-slug="${c.slug}">${escapeHtml(c.name)}</option>`).join('')}</optgroup>`
       : '');
   await load();
+  tellBizLedger();
   $('#add-product').addEventListener('click', () => openForm());
   $('#cancel-product').addEventListener('click', () => $('#product-dialog').close());
   $('#product-search').addEventListener('input', render);
   $('#p-category').addEventListener('change', syncCategoryFields);
   $('#product-form').addEventListener('submit', (e) => save(e, me, vendor));
+  openFromAddress();
+  addEventListener('hashchange', openFromAddress);
+}
+
+// #add opens an empty form and #edit=<id> opens one product: BizLedger links here.
+function openFromAddress() {
+  const [what, id] = location.hash.slice(1).split('=');
+  if (!what) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if ($('#product-dialog').open) return;
+  if (what === 'add') openForm();
+  const product = what === 'edit' && products.find((p) => p.id === id);
+  if (product) openForm(product);
+  else if (what === 'edit') toast('That product is no longer on JOVAN.', 'error');
 }
 
 function syncCategoryFields() {
@@ -101,7 +120,7 @@ function openForm(product) {
   $('#p-price').value = product ? (product.price_kobo / 100) : '';
   $('#p-compare').value = product?.compare_at_kobo ? product.compare_at_kobo / 100 : '';
   $('#p-stock').value = product?.stock ?? 1;
-  $('#p-category').value = product?.category_id || ctx.vendor.category_id || categories[0]?.id || '';
+  $('#p-category').value = product?.category_id || (product ? '' : ctx.vendor.category_id) || '';
   $('#p-custom-category').value = product?.custom_category || '';
   syncCategoryFields();
   $('#p-desc').value = product?.description || '';
@@ -176,6 +195,7 @@ async function save(e, me, vendor) {
   }
   $('#product-dialog').close();
   toast(id ? 'Product updated.' : 'Product added.', 'success');
+  tellBizLedger();
   await load();
 }
 
@@ -183,14 +203,16 @@ async function toggle(id) {
   const p = products.find((x) => x.id === id);
   const { error } = await supabase.from('products').update({ status: p.status === 'active' ? 'draft' : 'active' }).eq('id', id);
   if (error) return toast(error.message, 'error');
+  tellBizLedger();
   await load();
 }
 
 async function remove(id) {
   const p = products.find((x) => x.id === id);
-  if (!confirm(`Delete "${p.title}"? Past orders keep their record.`)) return;
+  if (!(await ask(`Delete "${p.title}"? Past orders keep their record.`, 'Delete'))) return;
   const { error } = await supabase.from('products').delete().eq('id', id);
   if (error) return toast(error.message, 'error');
   toast('Product deleted.', 'success');
+  tellBizLedger();
   await load();
 }

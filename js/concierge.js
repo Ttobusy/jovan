@@ -7,31 +7,43 @@ export const TOPICS = [
   {
     id: 'bizledger', title: 'What BizLedger is',
     keys: ['bizledger', 'biz ledger', 'bookkeeping', 'accounting', 'my books', 'track profit', 'bizledger free', 'bizledger cost', 'bizledger price', 'pay for bizledger'],
-    answer: 'BizLedger keeps your business records: sales, stock, expenses, profit and who owes you. Once you connect it, each paid JOVAN order is recorded there by itself, with JOVAN\'s commission as a cost. It has its own account, separate from JOVAN, and is free while your JOVAN store is connected. It is optional.',
+    answer: 'BizLedger keeps your business records: sales, stock, expenses, profit and who owes you. Once you connect it, your products appear there as you list them on JOVAN, with photo, price and stock, and each paid order is recorded as a sale, with JOVAN\'s commission as a cost. It has its own account, separate from JOVAN, and is free while your JOVAN store is connected. It is optional.',
     links: [['Connect it in Settings', 'vendor-settings.html#bizledger'], ['Open BizLedger', 'https://jdashboardy.vercel.app/']]
   },
   {
     id: 'bizledger-connect', title: 'Connecting BizLedger',
     keys: ['connect bizledger', 'connect my bizledger', 'connect to bizledger', 'connect jovan to', 'link bizledger', 'bizledger key', 'how do i connect', 'bl_'],
-    answer: '<ol style="margin:0;padding-left:18px"><li>In BizLedger, open Connect, make a key named JOVAN and copy it.</li><li>In JOVAN, open <a href="vendor-settings.html#bizledger">Settings</a>, paste the key in the BizLedger card and press Connect BizLedger.</li><li>Your business name appears when it works.</li></ol>Orders paid after you connect are sent. Older ones are not. Do not share the key with anyone, including support.',
+    answer: '<ol style="margin:0;padding-left:18px"><li>In BizLedger, open Connect, make a key named JOVAN and copy it.</li><li>In JOVAN, open <a href="vendor-settings.html#bizledger">Settings</a>, paste the key in the BizLedger card and press Connect BizLedger.</li><li>Your business name appears when it works.</li></ol>Your products appear in BizLedger straight away. Orders paid after you connect are sent. Older ones are not. Do not share the key with anyone, including support.',
     links: [['BizLedger Connect', 'https://jdashboardy.vercel.app/connect'], ['JOVAN Settings', 'vendor-settings.html#bizledger']]
   },
   {
     id: 'bizledger-missing', title: 'An order is not in BizLedger',
     keys: ['not in bizledger', 'missing in bizledger', 'missing from bizledger', 'not showing in bizledger', 'bizledger not working', 'bizledger is not working', 'bizledger problem', 'bizledger disconnected', 'bizledger is disconnected', 'key refused', 'stock did not go down', 'stock not going down'],
-    answer: 'Check that the order is marked paid and was paid after you connected. Then open the BizLedger card in <a href="vendor-settings.html#bizledger">Settings</a>: it shows what was sent, what is waiting and the reason for any problem. Press Send again if you see it. If it says Key refused, make a new key in BizLedger and paste it there, and the waiting orders are sent. Stock goes down only when the product has the same name in both.',
+    answer: 'Check that the order is marked paid and was paid after you connected. Then open the BizLedger card in <a href="vendor-settings.html#bizledger">Settings</a>: it shows what was sent, what is waiting and the reason for any problem. Press Send again if you see it. If it says Key refused, make a new key in BizLedger and paste it there, and the waiting orders are sent. Stock in BizLedger follows the stock number on JOVAN.',
     links: [['Check the connection', 'vendor-settings.html#bizledger'], ['Contact support', 'support.html?subject=BizLedger%20link#support-form']]
+  },
+  {
+    id: 'bizledger-store', title: 'Run your store from BizLedger',
+    keys: ['run my store from bizledger', 'manage my store from bizledger', 'manage jovan from bizledger', 'jovan from bizledger', 'jovan in bizledger', 'confirm order in bizledger', 'confirm an order in bizledger', 'confirm twice', 'orders in bizledger', 'jovan store in bizledger'],
+    answer: 'Once the two are connected, open JOVAN store in BizLedger. Your products, orders, discounts, storefront, payments and settings are all there, and you do not sign in again. Confirm an order in one place only: the sale is recorded in your books by itself. Only the owner of the BizLedger business can open it.',
+    links: [['JOVAN store in BizLedger', 'https://jdashboardy.vercel.app/store'], ['Connect BizLedger', 'vendor-settings.html#bizledger']]
+  },
+  {
+    id: 'bizledger-products', title: 'Your products in BizLedger',
+    keys: ['products in bizledger', 'product in bizledger', 'product to bizledger', 'products to bizledger', 'product show in bizledger', 'products show in bizledger', 'listing in bizledger', 'listings in bizledger', 'stock in bizledger', 'cost price'],
+    answer: 'Add, edit, unlist or delete a product on JOVAN and BizLedger shows the same: name, photo, price, description, category and stock. In BizLedger, open the product and add its cost price, which JOVAN does not ask for, so your profit comes out right. If you sell one outside JOVAN, record it in BizLedger and lower the stock on JOVAN.',
+    links: [['My products', 'vendor-products.html'], ['BizLedger Inventory', 'https://jdashboardy.vercel.app/inventory']]
   },
   {
     id: 'bizledger-refund', title: 'Refunds in BizLedger',
     keys: ['refund in bizledger', 'bizledger refund', 'refunded order in bizledger', 'refunds in bizledger', 'refund show in bizledger'],
-    answer: 'When JOVAN records a full refund, the sale is cancelled in BizLedger and the stock goes back. For a part refund the sale stays, and the money returned is recorded as a cost. Commission you have already paid to JOVAN stays as a cost.',
+    answer: 'When JOVAN records a full refund, the sale is cancelled in BizLedger. For a part refund the sale stays, and the money returned is recorded as a cost. Commission you have already paid to JOVAN stays as a cost.',
     links: [['Refund policy', 'refunds.html']]
   },
   {
     id: 'bizledger-privacy', title: 'What JOVAN sends to BizLedger',
     keys: ['what is sent to bizledger', 'sent to bizledger', 'send to bizledger', 'share with bizledger', 'disconnect bizledger', 'stop bizledger', 'remove bizledger', 'bizledger see my customers'],
-    answer: 'Only the items, amounts, payment method, date and order number. Buyers\' names, phone numbers and addresses are not sent. To stop, press Disconnect in the BizLedger card in <a href="vendor-settings.html#bizledger">Settings</a>. What is already in BizLedger stays there.',
+    answer: 'Your product listings, and for each order the items, amounts, payment method, date and order number. Buyers\' names, phone numbers and addresses are not sent. To stop, press Disconnect in the BizLedger card in <a href="vendor-settings.html#bizledger">Settings</a>. What is already in BizLedger stays there.',
     links: [['JOVAN Settings', 'vendor-settings.html#bizledger'], ['Privacy policy', 'privacy.html']]
   },
   {

@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("relative overflow-x-auto scrollbar-thin", className)}>
-      <table className="w-full border-collapse text-sm">{children}</table>
+      <table className="w-full border-collapse text-sm max-sm:block max-sm:[&>tbody]:block max-sm:[&>tfoot]:block">{children}</table>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function TRow({
   return (
     <tr
       className={cn(
-        "border-b border-border last:border-0",
+        "border-b border-border last:border-0 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-3 max-sm:p-4",
         href && "cursor-pointer transition-colors hover:bg-surface-2",
         className,
       )}
@@ -88,14 +88,15 @@ export function TD({
     <td
       colSpan={colSpan}
       className={cn(
-        "px-3 py-3 align-middle",
-        align === "right" && "text-right",
-        align === "center" && "text-center",
+        "min-w-0 px-3 py-3 align-middle max-sm:p-0 max-sm:first:col-span-2",
+        align === "right" && "sm:text-right",
+        align === "center" && "sm:text-center",
+        colSpan ? "max-sm:col-span-2" : null,
         className,
       )}
     >
       {label && (
-        <span className="mr-2 text-xs font-medium text-faint sm:hidden">{label}</span>
+        <span className="mb-0.5 block text-xs font-medium text-muted sm:hidden">{label}</span>
       )}
       {children}
     </td>

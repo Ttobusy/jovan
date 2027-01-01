@@ -62,7 +62,7 @@ export async function askBotAction(input: string, history: ChatTurn[]): Promise<
   }
 
   try {
-    result ??= await runCommands(backend, text);
+    result ??= await runCommands(backend, text, (Array.isArray(history) ? history : []).filter((h) => h?.role === "user").slice(-6).map((h) => String(h.text).slice(0, 1000)));
     const proposals: Proposal[] = [];
     for (const draft of result.drafts) {
       const { data, error } = await db

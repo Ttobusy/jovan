@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 /**
  * POST /api/v1/sales and POST /api/v1/expenses
  * POST /api/v1/cancel-sale and /cancel-expense, with the same external_id
+ * POST /api/v1/products, a list of products from a connected shop
  * GET  /api/v1/check, to see whose books a key opens
  *
  * For a company's own website, till or other software. The key identifies the
@@ -40,8 +41,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ kind
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ kind: string }> }) {
-  const kind = KINDS[(await params).kind];
-  if (!kind) return reply(404, { error: "Use /api/v1/sales or /api/v1/expenses." });
+  const path = (await params).kind;
+  const kind = KINDS[path];
+  if (!kind && path !== "products" && path !== "store") return reply(404, { error: "Use /api/v1/sales or /api/v1/expenses." });
 
   const key = keyOf(request);
   if (!key) return reply(401, NO_KEY);
@@ -55,6 +57,29 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
   } catch {
     return reply(400, { error: "The request body is not valid JSON." });
   }
+  const fail = (error: { code?: string; message: string }) => {
+    if (/invalid api key/i.test(error.message)) return reply(401, BAD_KEY);
+    if (error.code === "42501") return reply(403, { error: "This business can't take new records right now. Open BizLedger to see why." });
+    // No database code means the request never got there, so it is worth repeating.
+    if (!error.code) return reply(503, { error: "BizLedger is busy. Try again." });
+    // Our own functions raise plain sentences (P0001). Anything else is a malformed value.
+    return reply(422, { error: error.code === "P0001" ? error.message : "A value in the request is missing or in the wrong format." });
+  };
+
+  if (path === "store") {
+    const db = database();
+    if (!db) return reply(503, { error: "BizLedger is not configured yet." });
+    const { data, error } = await db.rpc("api_store", { p_key_hash: hashOf(key), p_store: { id: body.id, name: body.name, secret: body.secret } });
+    return error ? fail(error) : reply(200, data);
+  }
+
+  if (path === "products") {
+    const db = database();
+    if (!db) return reply(503, { error: "BizLedger is not configured yet." });
+    const { data, error } = await db.rpc("api_products", { p_key_hash: hashOf(key), p_items: body.items ?? null, p_disconnect: body.disconnect === true });
+    return error ? fail(error) : reply(200, data);
+  }
+
   const externalId = String(body.external_id ?? "").trim();
   if (!externalId) return reply(400, { error: "external_id is required. Use your own order or receipt number." });
 
@@ -67,13 +92,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
     p_external_id: externalId,
     p_payload: body,
   });
-  if (error) {
-    if (/invalid api key/i.test(error.message)) return reply(401, BAD_KEY);
-    if (error.code === "42501") return reply(403, { error: "This business can't take new records right now. Open BizLedger to see why." });
-    // No database code means the request never got there, so it is worth repeating.
-    if (!error.code) return reply(503, { error: "BizLedger is busy. Try again." });
-    // Our own functions raise plain sentences (P0001). Anything else is a malformed value.
-    return reply(422, { error: error.code === "P0001" ? error.message : "A value in the request is missing or in the wrong format." });
-  }
+  if (error) return fail(error);
   return reply((data as { duplicate?: boolean }).duplicate ? 200 : 201, data);
 }

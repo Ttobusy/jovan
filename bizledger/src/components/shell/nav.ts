@@ -8,6 +8,7 @@ import {
   Package,
   Receipt,
   Settings,
+  Store,
   Users,
   Wallet,
   type LucideIcon,
@@ -33,6 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/debts", label: "Debts", icon: HandCoins, module: "debts" },
   { href: "/payroll", label: "Payroll", icon: Users, capability: "payroll.manage" },
   { href: "/reports", label: "Reports", icon: BarChart3, module: "reports", capability: "reports.view" },
+  { href: "/store", label: "JOVAN store", icon: Store, capability: "keys.manage" },
   { href: "/connect", label: "Connect", icon: Cable, capability: "import.run" },
   { href: "/settings", label: "Settings", icon: Settings, capability: "settings.view" },
 ];
