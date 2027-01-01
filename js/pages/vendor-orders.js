@@ -3,12 +3,10 @@ import { api } from '../api.js';
 import { $, escapeHtml, formatDate, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
 import { vendorContext } from './vendor-common.js';
-import { DEMO_ORDERS } from '../demo-data.js';
 import { wordmark } from '../logo.js';
 import { proofCode, readProofCode, sameReference, TYPO_MESSAGE } from '../proof-code.js';
 
 const ctx = await vendorContext();
-const demo = Boolean(ctx?.demo);
 
 const NEXT = {
   paid: ['processing', 'shipped', 'delivered'],
@@ -20,14 +18,6 @@ const state = { tab: 'all', q: '', sort: 'new', payment: '', fulfilment: '', pag
 
 async function init() {
   bindControls();
-  if (demo) {
-    state.groups = groupItems(DEMO_ORDERS.map((i, n) => ({
-      ...i,
-      orders: { ...i.orders, id: 'demo-order-' + n, created_at: i.created_at, total_kobo: i.line_total_kobo, payment_method: 'vendor_direct', fulfillment_status: i.fulfillment_status }
-    })));
-    render();
-    return;
-  }
   await load();
 }
 
@@ -191,7 +181,7 @@ function bindControls() {
   $('#filter-fulfilment').addEventListener('change', () => { state.fulfilment = $('#filter-fulfilment').value; state.page = 0; render(); });
   $('#prev-page').addEventListener('click', () => { if (state.page > 0) { state.page--; render(); } });
   $('#next-page').addEventListener('click', () => { state.page++; render(); });
-  $('#orders-refresh').addEventListener('click', () => (demo ? render() : load()));
+  $('#orders-refresh').addEventListener('click', load);
   $('#orders-export').addEventListener('click', () => exportCsv(filtered()));
   $('#bulk-export').addEventListener('click', () => exportCsv(filtered().filter((g) => state.selected.has(g.order.id))));
   $('#bulk-clear').addEventListener('click', () => { state.selected.clear(); render(); });
@@ -263,7 +253,7 @@ async function openDetail(id) {
             <div class="between"><strong>${escapeHtml(i.title_snapshot)} × ${i.quantity}</strong><span class="money">${formatNaira(i.line_total_kobo)}</span></div>
             <div class="between small muted" style="margin-top:4px">
               <span>Your share ${formatNaira(i.vendor_net_kobo)}</span>
-              ${!demo && (NEXT[i.fulfillment_status] || []).length ? `
+              ${(NEXT[i.fulfillment_status] || []).length ? `
                 <select data-next="${i.id}" aria-label="Update fulfilment for ${escapeHtml(i.title_snapshot)}" style="width:auto;font-size:12px">
                   <option value="">Update…</option>
                   ${NEXT[i.fulfillment_status].map((s) => `<option value="${s}">${statusLabel(s)}</option>`).join('')}
@@ -287,14 +277,14 @@ async function openDetail(id) {
           Sent ${formatDate(o.manual_payment_submitted_at, true)}` : ''}</p>
         ${twin ? `<div class="alert alert-danger" style="margin-top:8px">The same bank reference was used for ${escapeHtml(twin.order.order_number)}. One transfer cannot pay for two orders. Check your account before confirming.</div>` : ''}
         ${o.payment_proof_path ? '<a class="proof-thumb" id="view-proof" href="#" target="_blank" rel="noopener"><img alt="The buyer\'s payment screenshot" hidden><span>Open screenshot</span></a>' : ''}
-        ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status === 'pending' && o.status !== 'cancelled' && !demo ? `
+        ${['manual_transfer', 'vendor_direct'].includes(o.payment_method) && o.payment_status === 'pending' && o.status !== 'cancelled' ? `
           ${o.manual_payment_submitted_at ? '' : '<p class="small muted" style="margin:8px 0 0">The customer has not sent proof yet.</p>'}
           <div class="confirm-box">
             <label class="check"><input type="checkbox" id="seen-money"> I opened ${o.payment_method === 'vendor_direct' ? 'my bank app' : 'the JOVAN account'} and ${formatNaira(o.total_kobo)} is there. A screenshot alone is not payment.</label>
             <button class="btn btn-sm" type="button" data-confirm-transfer="${escapeHtml(o.id)}" disabled>Confirm payment received</button>
           </div>` : ''}
         <p style="margin:10px 0 0"><button class="btn btn-sm btn-ghost" type="button" id="print-slip">Print packing slip</button></p>
-        ${phone && !demo ? `<p style="margin:10px 0 0"><a class="btn btn-sm btn-ghost" href="https://wa.me/${phone}?text=${encodeURIComponent(`Hello, about your JOVAN order ${o.order_number}: `)}" target="_blank" rel="noopener noreferrer">Message on WhatsApp ↗</a></p>` : ''}
+        ${phone ? `<p style="margin:10px 0 0"><a class="btn btn-sm btn-ghost" href="https://wa.me/${phone}?text=${encodeURIComponent(`Hello, about your JOVAN order ${o.order_number}: `)}" target="_blank" rel="noopener noreferrer">Message on WhatsApp ↗</a></p>` : ''}
       </div>
     </div>`;
 

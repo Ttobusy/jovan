@@ -2,7 +2,6 @@ import { supabase } from '../supabase.js';
 import { $, emptyState } from '../ui.js';
 import { storeCard, productCard, bindQuickAdd, skeletons } from '../components.js';
 import { initSaved } from "../saved.js";
-import { isDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
 import { startTour } from '../tour.js';
 import { showBundlePopup } from '../bundle.js';
 import { rotateDaily } from '../plans.js';
@@ -18,6 +17,7 @@ const SITE_TOUR = [
   { selector: ".film-rail", title: "The JOVAN story", body: "Scroll the opening film: the market ring becomes a shopfront, products land on the shelves, and an order slip is stamped paid." },
   { selector: '#home-stores', title: 'Real shops', body: 'Published stores appear here and in the marketplace. Follow a shop to keep up with it.' },
   { selector: '#home-products', title: 'Real products', body: 'Every product is from an active listing, priced in Naira. Add one to the cart from the card.' },
+  { selector: '[data-try-demo]', title: 'Try the vendor dashboard', body: 'See what sellers see. It opens a sample store with products, orders and sales already in it. Change anything you like. No account needed. <span style="display:block;margin-top:8px"><a class="btn btn-sm" href="vendor-dashboard.html?demo=1">Open the demo</a></span>' },
   { selector: '.theme-quote', title: 'Shop in style', body: 'JOVAN has several colour schemes - and you can build your own palette in Settings. It is saved on this device until you change it. <span style="display:block;margin-top:8px"><a class="btn btn-sm" href="settings.html#appearance">Customise your colours</a></span>' },
   { selector: '.concierge-fab', title: 'JOVAN concierge', body: 'The floating helper answers questions about paying, orders, stores and commission on any page.' },
   { selector: '.site-footer', title: 'The rest of JOVAN', body: 'The footer links to the Guide, Support and the legal pages. The Guide explains every page and feature in one place. <span style="display:block;margin-top:8px"><a class="btn btn-sm btn-secondary" href="guide.html">Open the JOVAN guide</a></span>' }
@@ -84,12 +84,7 @@ function paintRange(rates) {
   $('#commission-range').textContent = `${pct(lo)}–${pct(hi)}%`;
 }
 
-if (isDemo()) {
-  paintStores(DEMO_VENDORS);
-  paintProducts(DEMO_PRODUCTS);
-  paintProof(DEMO_VENDORS.length, DEMO_PRODUCTS.length);
-  paintRange([700, 2200]);
-} else if (!supabase) {
+if (!supabase) {
   const note = (what) => emptyState(`Connect Supabase to show ${what}.`, 'Add your project URL and anon key to js/env.js, apply the migrations, then reload (see README).');
   $('#home-stores').innerHTML = note('stores');
   $('#home-products').innerHTML = note('products');

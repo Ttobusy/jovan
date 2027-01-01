@@ -1,24 +1,18 @@
 import { supabase } from '../supabase.js';
 import { $, escapeHtml, formatDate, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
+import { readAll } from '../dash.js';
 import { vendorContext } from './vendor-common.js';
-import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
 let customers = [];
 
 
 async function init() {
-  let data;
-  if (ctx.demo) {
-    data = DEMO_ORDERS.map((i) => ({ ...i, order_id: i.orders.order_number }));
-  } else {
-    const res = await supabase.from('order_items')
-      .select('order_id, line_total_kobo, created_at, orders(id, customer_name, customer_email, customer_phone, payment_status, created_at)')
-      .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(1000);
-    if (res.error) return toast(res.error.message, 'error');
-    data = res.data;
-  }
+  const data = await readAll(() => supabase.from('order_items')
+    .select('order_id, line_total_kobo, created_at, orders(id, customer_name, customer_email, customer_phone, payment_status, created_at)')
+    .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).order('id')).catch((err) => { toast(err.message, 'error'); });
+  if (!data) return;
 
   const map = new Map();
   for (const i of data || []) {

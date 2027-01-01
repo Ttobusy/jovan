@@ -1930,3 +1930,11 @@ table.data td.table-actions { display: table-cell; white-space: nowrap; } table.
 [data-embed] body[data-shell="workspace"] .dash-search kbd { color: var(--ink-muted); border-color: var(--line); }
 [data-embed] body[data-shell="workspace"] .dash-topbar .icon-btn { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
 [data-embed] body[data-shell="workspace"] .app-main { margin-left: 0; padding-bottom: 32px; }
+
+/* ── Vendor demo ── */
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid var(--gold); border-radius: var(--r-md); background: color-mix(in srgb, var(--gold) 14%, var(--surface)); color: var(--ink); }
+.demo-bar p { margin: 0; flex: 1 1 320px; font-size: 14px; line-height: 1.45; }
+.demo-bar strong { margin-right: 6px; }
+#app-header + .demo-bar { margin: 12px auto; width: min(1200px, calc(100% - 32px)); }
+[data-demo] [data-real-only] { display: none !important; }
+@media (max-width: 640px) { .demo-bar .cluster { width: 100%; } .demo-bar .btn { min-height: 44px; flex: 1 1 auto; } }

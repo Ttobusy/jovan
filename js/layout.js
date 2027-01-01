@@ -1,6 +1,5 @@
 // Shared page chrome. Every page includes <div id="app-header"></div> and,
 // for public pages, <div id="app-footer"></div>.
-import { withDemo, isDemo } from './demo-data.js';
 import { mark, wordmark } from './logo.js';
 
 const PUBLIC_NAV = [
@@ -62,18 +61,18 @@ function brand(href) {
 function publicHeader() {
   const file = currentFile();
   const links = PUBLIC_NAV.map(([href, label]) =>
-    `<a href="${withDemo(href)}"${file === href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+    `<a href="${href}"${file === href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `
   <header class="site-header">
     <div class="container">
-      ${brand(withDemo('index.html'))}
+      ${brand('index.html')}
       <button class="icon-btn menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" data-menu-toggle>${ICONS.menu}</button>
-      <nav class="main-nav" aria-label="Primary" data-main-nav>${links}<a class="nav-extra" href="${withDemo('settings.html')}">Settings</a><a class="nav-extra" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a></nav>
+      <nav class="main-nav" aria-label="Primary" data-main-nav>${links}<a class="nav-extra" href="settings.html">Settings</a><a class="nav-extra" href="auth.html?mode=signup&role=vendor" data-create-store>Create store</a></nav>
       <div class="header-actions">
-        <a class="icon-btn nav-wide" href="${withDemo('settings.html')}" aria-label="Settings">${ICONS.settings}</a>
-        <a class="icon-btn" href="${withDemo('cart.html')}" aria-label="Cart">${ICONS.cart}<span class="cart-count" data-cart-count hidden></span></a>
-        <a class="icon-btn" href="${withDemo('auth.html')}" aria-label="Sign in" data-account-link>${ICONS.person}</a>
-        <a class="btn btn-sm nav-wide" href="${withDemo('auth.html?mode=signup&role=vendor')}" data-create-store>Create store</a>
+        <a class="icon-btn nav-wide" href="settings.html" aria-label="Settings">${ICONS.settings}</a>
+        <a class="icon-btn" href="cart.html" aria-label="Cart">${ICONS.cart}<span class="cart-count" data-cart-count hidden></span></a>
+        <a class="icon-btn" href="auth.html" aria-label="Sign in" data-account-link>${ICONS.person}</a>
+        <a class="btn btn-sm nav-wide" href="auth.html?mode=signup&role=vendor" data-create-store>Create store</a>
       </div>
     </div>
   </header>`;
@@ -83,14 +82,14 @@ function workspaceHeader(role) {
   return `
   <header class="site-header">
     <div class="container">
-      ${brand(withDemo(role === 'admin' ? 'admin.html' : 'vendor-dashboard.html'))}
+      ${brand(role === 'admin' ? 'admin.html' : 'vendor-dashboard.html')}
       <nav class="main-nav" aria-label="Workspace">
-        <a href="${withDemo('marketplace.html')}">Marketplace</a>
-        <a href="${withDemo(role === 'admin' ? 'admin.html' : 'vendor-dashboard.html')}" aria-current="page">${role === 'admin' ? 'Admin console' : 'Vendor workspace'}</a>
+        <a href="marketplace.html">Marketplace</a>
+        <a href="${role === 'admin' ? 'admin.html' : 'vendor-dashboard.html'}" aria-current="page">${role === 'admin' ? 'Admin console' : 'Vendor workspace'}</a>
       </nav>
       <div class="header-actions">
-        <a class="icon-btn" href="${withDemo('settings.html')}" aria-label="Settings">${ICONS.settings}</a>
-        <a class="icon-btn" href="${withDemo('account.html')}" aria-label="Dashboard">${ICONS.person}</a>
+        <a class="icon-btn" href="settings.html" aria-label="Settings">${ICONS.settings}</a>
+        <a class="icon-btn" href="account.html" aria-label="Dashboard">${ICONS.person}</a>
         <button class="icon-btn" type="button" aria-label="Sign out" data-signout>${ICONS.out}</button>
       </div>
     </div>
@@ -98,8 +97,7 @@ function workspaceHeader(role) {
 }
 
 function sidebar(role) {
-  let links = WORKSPACE_NAV[role] || [];
-  if (isDemo() && role === 'vendor') links = links.slice(0, 4); // demo covers overview, orders, products, payouts
+  const links = WORKSPACE_NAV[role] || [];
   const file = currentFile();
   const hash = location.hash;
   return `
@@ -109,11 +107,10 @@ function sidebar(role) {
       ${links.map(([href, label]) => {
         const targetFile = href.split('#')[0];
         const active = targetFile === file && (!href.includes('#') || href.endsWith(hash));
-        return `<a href="${withDemo(href)}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+        return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
       }).join('')}
-      ${isDemo() ? '<span class="nav-label" style="margin-top:16px">Demo mode</span><span class="small muted" style="padding:0 10px">Sample data · nothing is saved</span><a href="?demo=0" style="margin-top:8px">Exit demo</a>' : ''}
       ${role === 'vendor' ? `<span class="nav-label">Legacy</span>
-        <a href="${withDemo('legacy/JOVAN/vendor/index.html')}" target="_blank" rel="noopener">Old dashboard ↗</a>` : ''}
+        <a href="legacy/JOVAN/vendor/index.html" target="_blank" rel="noopener">Old dashboard ↗</a>` : ''}
     </nav>
   </aside>`;
 }
@@ -173,7 +170,7 @@ export function initLayout() {
     const items = [['index.html', 'Home'], ['marketplace.html', 'Search'], ['cart.html', 'Cart'], ['account.html', 'Orders'], ['auth.html', 'Account']];
     document.body.insertAdjacentHTML('beforeend', `
       <nav class="mobile-tabbar shop-tabbar" aria-label="Shop navigation">
-        ${items.map(([href, label]) => `<a href="${withDemo(href)}"${currentFile() === href ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+        ${items.map(([href, label]) => `<a href="${href}"${currentFile() === href ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>`);
     document.body.classList.add('has-shop-tabs');
   }

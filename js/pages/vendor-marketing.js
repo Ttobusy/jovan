@@ -7,10 +7,6 @@ import { mountMarketingTools } from '../member-tools.js';
 const ctx = await vendorContext();
 
 async function init() {
-  if (ctx.demo) {
-    $('#main').innerHTML = '<div class="card" style="max-width:560px"><h2 class="mt-0">Marketing needs your real store</h2><p class="muted">Demo mode cannot save discount codes. Exit demo to use it.</p><a class="btn btn-secondary" href="vendor-dashboard.html?demo=1">Back to the demo dashboard</a></div>';
-    return;
-  }
   $('#discount-form').addEventListener('submit', create);
   await load();
   await mountMarketingTools($('#member-tools'), ctx.vendor);

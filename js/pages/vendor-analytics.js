@@ -1,27 +1,17 @@
 import { supabase } from '../supabase.js';
 import { $, escapeHtml, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira } from '../money.js';
+import { readAll } from '../dash.js';
 import { vendorContext } from './vendor-common.js';
 import { mountReports } from '../member-tools.js';
-import { DEMO_ORDERS } from '../demo-data.js';
 
 const ctx = await vendorContext();
 
 async function init() {
-  let items;
-  if (ctx.demo) {
-    items = DEMO_ORDERS.map((i) => ({
-      ...i,
-      commission_kobo: Number(i.line_total_kobo) - Number(i.vendor_net_kobo),
-      orders: { ...i.orders, created_at: i.created_at }
-    }));
-  } else {
-    const { data, error } = await supabase.from('order_items')
-      .select('title_snapshot, quantity, line_total_kobo, vendor_net_kobo, commission_kobo, fulfillment_status, created_at, orders(status, payment_status, created_at)')
-      .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(1000);
-    if (error) return toast(error.message, 'error');
-    items = data || [];
-  }
+  const items = await readAll(() => supabase.from('order_items')
+    .select('title_snapshot, quantity, line_total_kobo, vendor_net_kobo, commission_kobo, fulfillment_status, created_at, orders(status, payment_status, created_at)')
+    .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).order('id')).catch((err) => { toast(err.message, 'error'); });
+  if (!items) return;
 
   const paid = (items || []).filter((i) => i.orders?.payment_status === 'success');
   const net = paid.reduce((n, i) => n + Number(i.vendor_net_kobo), 0);

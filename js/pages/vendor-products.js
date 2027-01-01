@@ -3,10 +3,8 @@ import { api } from '../api.js';
 import { ask, $, escapeHtml, formatDate, setBusy, statusClass, statusLabel, toast, emptyState } from '../ui.js';
 import { formatNaira, parseNairaInput } from '../money.js';
 import { vendorContext, getCategories, slugify } from './vendor-common.js';
-import { DEMO_PRODUCTS } from '../demo-data.js';
 
 const ctx = await vendorContext();
-const demo = Boolean(ctx?.demo);
 if (ctx?.vendor) init(ctx); else if (ctx) location.replace('vendor-dashboard.html');
 
 let products = [];
@@ -14,17 +12,9 @@ let categories = [];
 let pendingImages = [];
 
 // Shows the change in BizLedger, if the store is connected. Never holds up this page.
-const tellBizLedger = () => { if (!demo) api('/api/vendor?action=bizledger-sync', { method: 'POST' }).catch(() => { /* it is queued and goes later */ }); };
+const tellBizLedger = () => { api('/api/vendor?action=bizledger-sync', { method: 'POST' }).catch(() => { /* it is queued and goes later */ }); };
 
 async function init({ me, vendor }) {
-  if (demo) {
-    $('#add-product').disabled = true;
-    $('#add-product').textContent = 'Demo only';
-    products = DEMO_PRODUCTS.filter((p) => p.vendor_id === vendor.id).map((p) => ({ ...p, status: 'active' }));
-    render();
-    $('#product-search').addEventListener('input', render);
-    return;
-  }
   categories = await getCategories();
   const top = categories.filter((c) => !c.parent_id);
   const services = categories.filter((c) => c.parent_id);
@@ -98,10 +88,9 @@ function render() {
             <td><span class="badge ${statusClass(p.status)}">${statusLabel(p.status)}</span></td>
             <td>${formatDate(p.created_at)}</td>
             <td class="table-actions">
-              ${demo ? '<span class="small muted">Preview only</span>' : `
-                <button class="btn btn-sm btn-secondary" data-edit="${p.id}">Edit</button>
-                <button class="btn btn-sm btn-ghost" data-toggle="${p.id}">${p.status === 'active' ? 'Unlist' : 'List'}</button>
-                <button class="btn btn-sm btn-danger" data-delete="${p.id}">Delete</button>`}
+              <button class="btn btn-sm btn-secondary" data-edit="${p.id}">Edit</button>
+              <button class="btn btn-sm btn-ghost" data-toggle="${p.id}">${p.status === 'active' ? 'Unlist' : 'List'}</button>
+              <button class="btn btn-sm btn-danger" data-delete="${p.id}">Delete</button>
             </td>
           </tr>`).join('')}</tbody>
       </table></div>`;

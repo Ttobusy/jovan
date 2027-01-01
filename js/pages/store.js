@@ -6,16 +6,15 @@ import { applyTheme } from '../theme.js';
 import { activeOffer, pinFirst, planBadge } from '../plans.js';
 import { currentUser } from '../auth.js';
 import { storeLink, whatsappLink, countVisit } from '../links.js';
-import { isDemo, withDemo, DEMO_VENDORS, DEMO_PRODUCTS } from '../demo-data.js';
+import { demoOn } from '../demo.js';
 
 const params = new URLSearchParams(location.search);
 // ?slug= is today's form. ?store= and ?id= are in links shared from the older site.
 const asked = (params.get('slug') || params.get('store') || params.get('id') || '').trim();
 const storeId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(asked) ? asked : null;
-let slug = storeId ? null : asked.toLowerCase().replace(/[^a-z0-9-].*$/, '').replace(/-+$/, '');
+const slug = storeId ? null : asked.toLowerCase().replace(/[^a-z0-9-].*$/, '').replace(/-+$/, '');
 const root = $('#store-root');
 
-if (!slug && !storeId && isDemo()) slug = DEMO_VENDORS[0].slug;
 if (!slug && !storeId) {
   root.innerHTML = `<div class="container section">${emptyState('No store selected.', 'Browse the marketplace to find one.', '<a class="btn btn-sm" href="marketplace.html">Go to marketplace</a>')}</div>`;
 } else {
@@ -23,7 +22,7 @@ if (!slug && !storeId) {
 }
 
 async function notFound() {
-  if (!isDemo() && supabase) {
+  if (supabase) {
     // The store may have a new link, or may be the visitor's own unpublished one.
     const { data: now } = slug ? await supabase.rpc('find_store', { p_slug: slug }) : { data: null };
     if (now && now !== slug) return location.replace(`store.html?slug=${encodeURIComponent(now)}`);
@@ -40,28 +39,18 @@ async function notFound() {
 }
 
 async function init() {
-  let vendor;
-  let products;
-
-  if (isDemo()) {
-    vendor = DEMO_VENDORS.find((v) => (slug && v.slug === slug) || (storeId && v.id === storeId));
-    if (!vendor) return notFound();
-    products = DEMO_PRODUCTS.filter((p) => p.vendor_id === vendor.id);
-  } else {
-    const query = supabase.from('public_vendors').select('*');
-    const { data, error } = await (slug ? query.eq('slug', slug) : query.eq('id', storeId)).maybeSingle();
-    if (error || !data) return notFound();
-    vendor = data;
-    const { data: liveProducts } = await supabase.from('public_products').select('*')
-      .eq('vendor_id', vendor.id).order('created_at', { ascending: false });
-    products = liveProducts;
-  }
+  const query = supabase.from('public_vendors').select('*');
+  const { data, error } = await (slug ? query.eq('slug', slug) : query.eq('id', storeId)).maybeSingle();
+  if (error || !data) return notFound();
+  const vendor = data;
+  const { data: liveProducts } = await supabase.from('public_products').select('*')
+    .eq('vendor_id', vendor.id).order('created_at', { ascending: false });
 
   document.title = `${vendor.name} · JOVAN`;
   const meta = document.querySelector('meta[name="description"]');
   if (meta) meta.content = vendor.tagline || `Shop ${vendor.name} on JOVAN.`;
 
-  products = pinFirst(vendor, products);
+  const products = pinFirst(vendor, liveProducts);
   const offer = activeOffer(vendor);
   root.innerHTML = `
     <div id="store-theme">
@@ -104,7 +93,6 @@ async function init() {
       <div>
         <div class="between" style="margin-bottom:16px">
           <h2 class="mb-0">${products?.length || 0} item${products?.length === 1 ? '' : 's'}</h2>
-          ${isDemo() ? '<span class="badge badge-info">Demo storefront</span>' : ''}
         </div>
         ${products?.length
           ? `<div class="product-grid">${products.map((p) => productCard(p)).join('')}</div>`
@@ -117,7 +105,7 @@ async function init() {
   if (themed) applyTheme(themed, vendor.theme || {});
   bindQuickAdd();
   initSaved();
-  try { localStorage.setItem('jovan.resume', JSON.stringify({ label: vendor.name, href: 'store.html?slug=' + encodeURIComponent(vendor.slug), kind: 'store', at: Date.now() })); } catch {}
+  if (!demoOn) try { localStorage.setItem('jovan.resume', JSON.stringify({ label: vendor.name, href: 'store.html?slug=' + encodeURIComponent(vendor.slug), kind: 'store', at: Date.now() })); } catch {}
 
   countVisit(vendor.id);
   const storeUrl = storeLink(vendor.slug);
@@ -129,8 +117,8 @@ async function init() {
   });
 
   const followBtn = $('#follow-btn');
-  if (isDemo()) {
-    followBtn.textContent = 'Following is off in demo';
+  if (demoOn) {
+    followBtn.textContent = 'Following is off in the demo';
     followBtn.disabled = true;
   } else {
     const me = await currentUser().catch(() => null);

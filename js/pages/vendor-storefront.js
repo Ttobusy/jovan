@@ -13,10 +13,6 @@ let categories = [];
 let theme = {};
 
 async function init() {
-  if (ctx.demo) {
-    document.querySelector('#main').innerHTML = '<div class="card" style="max-width:560px"><h2 class="mt-0">Storefront editing is not part of the demo</h2><p class="muted">The demo covers the overview, orders, products and payouts. Open those from the sidebar, or exit demo to use your real workspace.</p><a class="btn btn-secondary" href="vendor-dashboard.html?demo=1">Back to the demo dashboard</a></div>';
-    return;
-  }
   ({ vendor, me } = ctx);
   categories = await getCategories();
   theme = vendor.theme && typeof vendor.theme === 'object' ? { ...vendor.theme } : {};

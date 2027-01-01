@@ -7,6 +7,8 @@ import { initDashboardShell } from './dashboard-shell.js';
 import { initMotion } from './motion.js';
 import { initStills } from './film.js';
 import { embedded, initEmbed } from './embed.js';
+import { demoOn } from './demo.js';
+import { initDemoBar } from './demo-bar.js';
 
 initEmbed();
 initTheme();
@@ -14,7 +16,8 @@ initLayout();
 initMotion();
 initStills();
 initCopy();
-if (!embedded) initConciergeWidget();
+initDemoBar();
+if (!embedded && !demoOn) initConciergeWidget();
 await initDashboardShell().catch((err) => console.warn('Dashboard shell:', err));
 initHeader().catch((err) => console.warn('Header init:', err));
 

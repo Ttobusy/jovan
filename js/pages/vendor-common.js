@@ -2,19 +2,8 @@
 import { supabase } from '../supabase.js';
 import { requireUser } from '../auth.js';
 import { $, toast, escapeHtml } from '../ui.js';
-import { isDemo, DEMO_ACCOUNT_VENDOR } from '../demo-data.js';
 
 export async function vendorContext() {
-  if (isDemo()) {
-    return {
-      demo: true,
-      me: {
-        user: { id: 'demo-user', email: 'vendor.demo@example.com' },
-        profile: { role: 'vendor', full_name: 'Ada Okafor' }
-      },
-      vendor: DEMO_ACCOUNT_VENDOR
-    };
-  }
   const me = await requireUser();
   if (!me) return null;
   const { data: vendor, error } = await supabase.from('vendors')

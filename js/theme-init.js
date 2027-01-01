@@ -1,6 +1,8 @@
 // Applied before first paint so the chosen palette never flashes.
 // Stores the visitor's choice ('system', a palette id, or 'custom').
 (function () {
+  // The vendor demo hides what only makes sense for a real account. See demo.js.
+  if (/[?&]demo=1(&|$)/.test(location.search)) document.documentElement.setAttribute('data-demo', '');
   // Shown inside BizLedger: wear its colours. Only BizLedger may frame these pages.
   if (window.self !== window.top) {
     var mode = 'light';

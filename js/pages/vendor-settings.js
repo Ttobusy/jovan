@@ -72,10 +72,6 @@ function showBizLedger(s) {
 }
 
 async function init() {
-  if (ctx.demo) {
-    document.querySelector('#main').innerHTML = '<div class="card" style="max-width:560px"><h2 class="mt-0">Settings are not part of the demo</h2><p class="muted">The demo covers the overview, orders, products and payouts. Open those from the sidebar, or exit demo to use your real workspace.</p><a class="btn btn-secondary" href="vendor-dashboard.html?demo=1">Back to the demo dashboard</a></div>';
-    return;
-  }
   const { me, vendor } = ctx;
   $('#set-email').value = me.user.email || '';
   $('#set-name').value = me.profile?.full_name || '';

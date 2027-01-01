@@ -5,6 +5,7 @@ import { mark, wordmark } from './logo.js';
 import { currentUser } from './auth.js';
 import { storeLink } from './links.js';
 import { escapeHtml, debounce, toast } from './ui.js';
+import { demoOn } from './demo.js';
 
 const icon = (paths) => `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const ICONS = {
@@ -137,11 +138,11 @@ export async function initDashboardShell() {
               <a href="vendor-storefront.html">Store settings</a>
               <button class="menu-item" type="button" data-copy-store="${escapeHtml(vendor.slug)}">Copy store link</button>`
               : '<a href="vendor-dashboard.html">Open a store</a>'}
-            <a href="account.html">My account</a>
+            ${demoOn ? '' : '<a href="account.html">My account</a>'}
             <a href="settings.html">Settings &amp; appearance</a>
             ${isAdmin ? '<a href="vendor-dashboard.html">Vendor workspace</a>' : me?.profile?.role === 'admin' ? '<a href="admin.html">Admin console</a>' : ''}
             <a href="support.html">Support</a>
-            <button class="menu-item" type="button" data-signout>${ICONS.logout} Sign out</button>
+            ${demoOn ? '<a href="index.html">Leave demo</a>' : `<button class="menu-item" type="button" data-signout>${ICONS.logout} Sign out</button>`}
           </div>
         </details>
       </div>
@@ -243,7 +244,7 @@ export async function initDashboardShell() {
     if (unread) { notifBadge.textContent = unread > 9 ? '9+' : String(unread); notifBadge.hidden = false; }
     notifMenu.innerHTML = `<div class="menu-head"><strong>Notifications</strong><div class="tiny muted">${unread} unread</div></div>` +
       ((notes || []).length
-        ? notes.map((n) => `<a href="account.html"><strong style="font-weight:${n.read_at ? '500' : '700'}">${escapeHtml(n.title)}</strong><span class="tiny muted" style="display:block">${escapeHtml((n.body || '').slice(0, 80))}</span></a>`).join('')
+        ? notes.map((n) => `<a href="${demoOn ? 'vendor-orders.html' : 'account.html'}"><strong style="font-weight:${n.read_at ? '500' : '700'}">${escapeHtml(n.title)}</strong><span class="tiny muted" style="display:block">${escapeHtml((n.body || '').slice(0, 80))}</span></a>`).join('')
         : '<p class="small muted" style="padding:8px 10px">Nothing yet.</p>') +
       (unread ? '<button class="menu-item" type="button" data-read-all>Mark all as read</button>' : '');
     notifMenu.querySelector('[data-read-all]')?.addEventListener('click', async () => {

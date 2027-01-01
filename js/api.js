@@ -1,5 +1,6 @@
 // Browser → serverless API helper. Adds the Supabase access token.
 import { supabase } from './supabase.js';
+import { demoOn, loadDemo } from './demo.js';
 
 export class ApiError extends Error {
   constructor(message, status = 0, code = '') {
@@ -11,6 +12,7 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, headers = {} } = {}) {
+  if (demoOn) return (await loadDemo()).api(path, { body });
   const h = { ...headers };
   if (body !== undefined) h['content-type'] = 'application/json';
   if (supabase) {

@@ -4,7 +4,6 @@ import { planBadge } from './plans.js';
 import { formatNaira } from './money.js';
 import { addToCart } from './cart.js';
 import { toast } from './ui.js';
-import { withDemo } from './demo-data.js';
 
 export function productCard(p, { saved = false, rating = null } = {}) {
   const img = p.images?.[0];
@@ -60,7 +59,7 @@ export function shopCard(v, photos = [], { following = false } = {}) {
 
 export function storeCard(v) {
   return `
-  <a class="store-card" href="${withDemo(`store.html?slug=${encodeURIComponent(v.slug)}`)}">
+  <a class="store-card" href="store.html?slug=${encodeURIComponent(v.slug)}">
     <span class="store-avatar">${v.logo_url ? `<img src="${escapeHtml(v.logo_url)}" alt="" loading="lazy">` : escapeHtml(initials(v.name))}</span>
     <span>
       <h3>${escapeHtml(v.name)} ${planBadge(v)}</h3>

@@ -7,11 +7,6 @@ const ctx = await vendorContext();
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
 async function init() {
-  if (ctx.demo) {
-    $('#main').innerHTML = '<div class="card" style="max-width:560px"><h2 class="mt-0">Reviews need real data</h2><p class="muted">Demo mode has no reviews. Exit demo to see your own.</p><a class="btn btn-secondary" href="vendor-dashboard.html?demo=1">Back to the demo dashboard</a></div>';
-    return;
-  }
-
   const { data, error } = await supabase.from('reviews')
     .select('id, rating, title, body, status, created_at, products(title)')
     .eq('vendor_id', ctx.vendor.id).order('created_at', { ascending: false }).limit(200);

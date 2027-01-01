@@ -24,13 +24,13 @@
   <!-- modules -->
   <link rel="modulepreload" href="js/boot.js">
   <link rel="modulepreload" href="js/layout.js">
-  <link rel="modulepreload" href="js/demo-data.js">
   <link rel="modulepreload" href="js/logo.js">
   <link rel="modulepreload" href="js/header.js">
   <link rel="modulepreload" href="js/cart.js">
   <link rel="modulepreload" href="js/auth.js">
   <link rel="modulepreload" href="js/supabase.js">
   <link rel="modulepreload" href="js/vendor/supabase.js">
+  <link rel="modulepreload" href="js/demo.js">
   <link rel="modulepreload" href="js/embed.js">
   <link rel="modulepreload" href="js/ui.js">
   <link rel="modulepreload" href="js/copy.js">
@@ -42,6 +42,7 @@
   <link rel="modulepreload" href="js/film.js">
   <link rel="modulepreload" href="js/film-frames.js">
   <link rel="modulepreload" href="js/film-paint.js">
+  <link rel="modulepreload" href="js/demo-bar.js">
   <link rel="modulepreload" href="js/pages/vendor-settings.js">
   <link rel="modulepreload" href="js/pages/vendor-common.js">
   <!-- /modules -->
@@ -66,7 +67,7 @@
             <div id="bl-body" aria-live="polite"></div>
           </section>
 
-          <section class="card">
+          <section class="card" data-real-only>
             <h2>Security</h2>
             <p class="small muted">We never store your password. Supabase handles it securely.</p>
             <div class="cluster">
@@ -85,7 +86,7 @@
             <a class="btn btn-secondary btn-sm" href="pricing.html">See plans</a>
           </section>
 
-          <section class="card" style="border-color:color-mix(in srgb, var(--rust) 40%, var(--line))">
+          <section class="card" data-real-only style="border-color:color-mix(in srgb, var(--rust) 40%, var(--line))">
             <span class="eyebrow" style="color:var(--rust)">Danger zone</span>
             <h3>Delete my store</h3>
             <p class="small muted">This removes your storefront, products, AI drafts and plan records. Paid order records are kept for accounting and disputes. This cannot be undone.</p>

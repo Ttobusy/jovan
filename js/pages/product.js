@@ -6,12 +6,10 @@ import { productCard, bindQuickAdd } from '../components.js';
 import { countVisit } from '../links.js';
 import { initSaved, recentIds, saved } from '../saved.js';
 import { fetchDelivery, deliveryText } from '../delivery.js';
-import { isDemo, withDemo, DEMO_PRODUCTS } from '../demo-data.js';
 
-let id = new URLSearchParams(location.search).get('id');
+const id = new URLSearchParams(location.search).get('id');
 const root = $('#product-root');
 
-if (!id && isDemo()) id = DEMO_PRODUCTS[0].id;
 if (!id) {
   root.innerHTML = emptyState('No product selected.', 'Browse the marketplace to find something.', '<a class="btn btn-sm" href="marketplace.html">Browse products</a>');
 } else {
@@ -22,16 +20,11 @@ async function init() {
   let p;
   let related;
 
-  if (isDemo()) {
-    p = DEMO_PRODUCTS.find((x) => x.id === id);
-    related = DEMO_PRODUCTS.filter((x) => x.vendor_id === p?.vendor_id && x.id !== id).slice(0, 4);
-  } else {
-    const { data, error } = await supabase.from('public_products').select('*').eq('id', id).maybeSingle();
-    if (error) p = null; else p = data;
-    if (p) {
-      const res = await supabase.from('public_products').select('*').eq('vendor_id', p.vendor_id).neq('id', p.id).limit(4);
-      related = res.data;
-    }
+  const { data, error } = await supabase.from('public_products').select('*').eq('id', id).maybeSingle();
+  if (error) p = null; else p = data;
+  if (p) {
+    const res = await supabase.from('public_products').select('*').eq('vendor_id', p.vendor_id).neq('id', p.id).limit(4);
+    related = res.data;
   }
 
   if (!p) {
@@ -64,7 +57,7 @@ async function init() {
     </div>
     <div class="stack">
       <div>
-        <a class="product-vendor" href="${withDemo(`store.html?slug=${encodeURIComponent(p.vendor_slug)}`)}">${escapeHtml(p.vendor_name)}</a>
+        <a class="product-vendor" href="store.html?slug=${encodeURIComponent(p.vendor_slug)}">${escapeHtml(p.vendor_name)}</a>
         <h1 style="margin:6px 0 12px">${escapeHtml(p.title)}</h1>
         <p style="margin:0"><span class="money" style="font-size:1.5rem">${formatNaira(p.price_kobo)}</span>
           ${p.compare_at_kobo ? `<span class="product-compare" style="font-size:1rem">${formatNaira(p.compare_at_kobo)}</span>` : ''}${off ? ` <span class="badge badge-paid">${off}% off</span>` : ''}</p>
@@ -72,7 +65,6 @@ async function init() {
         <p style="margin-top:8px">
           <span class="badge ${out ? 'badge-failed' : 'badge-paid'}">${out ? 'Out of stock' : service ? 'Available' : p.stock <= 5 ? `Only ${p.stock} left` : `${p.stock} in stock`}</span>
           ${p.category_slug ? `<span class="chip">${escapeHtml(p.category_slug.replace(/-/g, ' '))}</span>` : ''}
-          ${isDemo() ? '<span class="badge badge-info">Demo listing</span>' : ''}
         </p>
       </div>
       <div class="prose" style="margin:0"><p>${escapeHtml(p.description || 'No description yet. Contact the store for details.').replace(/\n/g, '<br>')}</p></div>
@@ -151,24 +143,22 @@ async function init() {
     $('#related-grid').innerHTML = related.map((x) => productCard(x)).join('');
   }
 
-  if (!isDemo()) {
-    const { data: revs } = await supabase.from('reviews')
-      .select('id, rating, title, body, created_at')
-      .eq('product_id', p.id).eq('status', 'published')
-      .order('created_at', { ascending: false }).limit(10);
-    if (revs?.length) {
-      const avg = revs.reduce((n, r) => n + r.rating, 0) / revs.length;
-      $('#reviews-section').hidden = false;
-      $('#reviews-average').textContent = `★ ${avg.toFixed(1)} from ${revs.length} review${revs.length === 1 ? '' : 's'}`;
-      $('#rating-line').hidden = false;
-      $('#rating-line').innerHTML = `<a href="#reviews-section">★ ${avg.toFixed(1)} · ${revs.length} review${revs.length === 1 ? '' : 's'}</a>`;
-      $('#reviews-list').innerHTML = revs.map((r) => `
-        <article class="card">
-          <div class="between"><strong class="stars" role="img" aria-label="${r.rating} out of 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
-          ${r.title ? `<h3 style="margin:6px 0 2px">${escapeHtml(r.title)}</h3>` : ''}
-          <p class="small" style="margin:0">${escapeHtml(r.body || '')}</p>
-          <p class="tiny muted" style="margin:6px 0 0">Verified buyer</p>
-        </article>`).join('');
-    }
+  const { data: revs } = await supabase.from('reviews')
+    .select('id, rating, title, body, created_at')
+    .eq('product_id', p.id).eq('status', 'published')
+    .order('created_at', { ascending: false }).limit(10);
+  if (revs?.length) {
+    const avg = revs.reduce((n, r) => n + r.rating, 0) / revs.length;
+    $('#reviews-section').hidden = false;
+    $('#reviews-average').textContent = `★ ${avg.toFixed(1)} from ${revs.length} review${revs.length === 1 ? '' : 's'}`;
+    $('#rating-line').hidden = false;
+    $('#rating-line').innerHTML = `<a href="#reviews-section">★ ${avg.toFixed(1)} · ${revs.length} review${revs.length === 1 ? '' : 's'}</a>`;
+    $('#reviews-list').innerHTML = revs.map((r) => `
+      <article class="card">
+        <div class="between"><strong class="stars" role="img" aria-label="${r.rating} out of 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong><span class="small muted">${formatDate(r.created_at)}</span></div>
+        ${r.title ? `<h3 style="margin:6px 0 2px">${escapeHtml(r.title)}</h3>` : ''}
+        <p class="small" style="margin:0">${escapeHtml(r.body || '')}</p>
+        <p class="tiny muted" style="margin:6px 0 0">Verified buyer</p>
+      </article>`).join('');
   }
 }

@@ -7,6 +7,7 @@ import { storeLink, whatsappLink } from '../links.js';
 import { ago, bars, chartCard, count, dayKey, deviceName, kpi, naira, named, perDay, periods, rangePicker, readAll, sourceName, todo, total, visits } from '../dash.js';
 import { startTour } from '../tour.js';
 import { mountBundleBanner } from '../bundle.js';
+import { demoOn } from '../demo.js';
 
 const VENDOR_TOUR = [
   { selector: '.sidebar', title: 'Your workspace', body: 'Every tool lives here - Home, Orders, Products, Customers, Payments, Marketing, Analytics and Online store. Settings is pinned at the bottom.' },
@@ -113,7 +114,7 @@ async function renderDashboard({ me, vendor }) {
     [(first?.products?.length || 0) > 0, 'Add your first product', 'vendor-products.html'],
     [Boolean(vendor.paystack_subaccount_code), 'Set your payout account', 'vendor-payouts.html'],
     [vendor.status === 'published', 'Publish your store', 'vendor-storefront.html'],
-    [false, 'Try AI Studio for a fresh storefront', 'ai-studio.html']
+    ...(demoOn ? [] : [[false, 'Try AI Studio for a fresh storefront', 'ai-studio.html']])
   ];
   const doneCount = steps.filter(([done]) => done).length, share = Math.round((doneCount / steps.length) * 100);
   $('#next-steps').innerHTML = `
