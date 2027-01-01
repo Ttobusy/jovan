@@ -45,8 +45,8 @@ async function paintCards(products, container) {
 // ── Categories ─────────────────────────────────────────────────────────
 async function loadCategories() {
   if (!supabase) return;
-  const { data } = await supabase.from('categories').select('slug, name').eq('active', true).order('position');
-  const all = [{ slug: '', name: 'All' }, ...(data || [])];
+  const { data } = await supabase.from('categories').select('slug, name, parent_id').eq('active', true).order('position');
+  const all = [{ slug: '', name: 'All' }, ...(data || []).sort((a, b) => Boolean(a.parent_id) - Boolean(b.parent_id))];
   $('#category-filters').innerHTML = all.map((c) =>
     `<button class="chip${c.slug === category ? ' active' : ''}" type="button" data-cat="${escapeHtml(c.slug)}" aria-pressed="${c.slug === category}">${escapeHtml(c.name)}</button>`).join('');
   document.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {

@@ -31,7 +31,8 @@ export function slugify(name) {
 export async function getCategories() {
   const { data } = await supabase.from('categories')
     .select('id, slug, name, parent_id, commission_bps').eq('active', true).order('position');
-  return data || [];
+  // Goods first, then services, so a new product never starts out as a service.
+  return (data || []).sort((a, b) => Boolean(a.parent_id) - Boolean(b.parent_id));
 }
 
 /** Renders the "open your store" onboarding form when the user has no store. */

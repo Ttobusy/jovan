@@ -97,3 +97,8 @@ changed. Colours and fonts unchanged (see DESIGN.md addendum).
 - Twice as many pictures (337 for computers, 211 for phones). The in-betweens are fetched only near the visitor, and not on metered data.
 - The film follows the scroll two to four times more closely. The length of the story is unchanged.
 - The large promise lines, workspace card and awning no longer redraw on every scroll step.
+
+## 1 January 2027: fixes found with the local demo
+- Product and store categories list goods first and services last, and a new product starts in the store's own category. Before, goods and services were mixed together, and a new product started in whichever category came first.
+- Lettering on a store's own accent colour (offer bar, buttons) is now dark or light, whichever can be read.
+- The local demo lives in `../jovan-demo/` and is never part of the published site.

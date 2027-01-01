@@ -101,7 +101,7 @@ function openForm(product) {
   $('#p-price').value = product ? (product.price_kobo / 100) : '';
   $('#p-compare').value = product?.compare_at_kobo ? product.compare_at_kobo / 100 : '';
   $('#p-stock').value = product?.stock ?? 1;
-  $('#p-category').value = product?.category_id || categories[0]?.id || '';
+  $('#p-category').value = product?.category_id || ctx.vendor.category_id || categories[0]?.id || '';
   $('#p-custom-category').value = product?.custom_category || '';
   syncCategoryFields();
   $('#p-desc').value = product?.description || '';

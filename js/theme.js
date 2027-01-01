@@ -20,6 +20,13 @@ export function themePalette(theme = {}) {
   return merged;
 }
 
+/** Dark or light lettering, whichever reads better on a colour. */
+export function readableOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (light + 0.05) > (light + 0.05) / 0.0567 ? '#fffaf3' : '#1c120e'; // 0.0567 is the dark ink's own brightness + .05
+}
+
 export function applyTheme(el, theme) {
   const p = themePalette(theme);
   el.style.setProperty('--paper', p.paper);
@@ -28,6 +35,8 @@ export function applyTheme(el, theme) {
   el.style.setProperty('--ink-muted', p.muted);
   el.style.setProperty('--surface-2', p.soft);
   el.style.setProperty('--terracotta', p.accent);
+  el.style.setProperty('--terracotta-strong', `color-mix(in srgb, ${p.accent} 84%, ${p.ink})`);
+  el.style.setProperty('--on-primary', readableOn(p.accent));
   el.style.setProperty('--line', p.soft);
   el.style.background = p.paper;
   el.style.color = p.ink;
