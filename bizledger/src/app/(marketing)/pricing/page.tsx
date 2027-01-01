@@ -14,7 +14,7 @@ const STEPS = [
 ];
 
 const QUESTIONS = [
-  ["Is it really free with JOVAN?", "Yes. You do not pay for BizLedger for the business you connect, as long as your JOVAN store stays connected. You get everything in it. JOVAN takes a commission on each sale you make there, and nothing when you have not sold."],
+  ["Is it really free with JOVAN?", "Yes. You do not pay for BizLedger for the business you connect, as long as your JOVAN store stays connected. You get everything in it. JOVAN takes a commission on each sale you make there, from 7% to 20% depending on what you sell, and nothing when you have not sold."],
   ["What happens after the free days?", "Online payment is not switched on yet. Write to us before your free days end and we will agree monthly or yearly with you directly. Your records stay where they are."],
   ["Do I pay for each member of staff?", "No. Add as many people as you need."],
   ["Is there a limit on the task bot?", `The bot answers up to ${AI_REPLIES_PER_DAY} free-form messages a day for each business using AI. After that it switches to its built-in commands, such as “spent 5,000 on fuel” and “prepare payroll”, which have no limit.`],
@@ -29,7 +29,7 @@ export default function PricingPage() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:py-24">
           <div>
             <h1 className="max-w-[10ch] font-display text-[clamp(2.8rem,7vw,6rem)] font-bold leading-[0.95] tracking-[-0.035em]">One price for the whole shop</h1>
-            <p className="mt-6 max-w-md text-xl leading-relaxed text-white/90">Try all of it for {TRIAL_DAYS} days. Paying by the year costs the same as ten months.</p>
+            <p className="mt-6 max-w-md text-xl leading-relaxed text-white/90">Try all of it for {TRIAL_DAYS} days. Paying by the year costs the same as ten months. <a href="#jovan" className="font-semibold text-white underline underline-offset-4">With a JOVAN store it is ₦0.</a></p>
           </div>
           <div className="flex justify-center"><PriceSlip /></div>
         </div>
@@ -37,6 +37,7 @@ export default function PricingPage() {
       <section id="jovan" className="scroll-mt-16 bg-slip-mint py-16 text-slip-ink sm:py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Free with a JOVAN store</h2>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed">Everything on the slip above, for ₦0 instead of ₦50,000 a year. It stays free for as long as your store is connected, and it covers the sales you make outside JOVAN as well.</p>
           <ol className="mt-8 grid gap-x-12 gap-y-6 md:grid-cols-3">
             {STEPS.map(([title, text], i) => <li key={title} className="border-t-2 border-slip-ink pt-4"><h3 className="text-xl font-semibold"><span className="tnum">{i + 1}.</span> {title}</h3><p className="mt-2 text-lg leading-relaxed">{text}</p></li>)}
           </ol>

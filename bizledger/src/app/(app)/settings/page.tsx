@@ -6,6 +6,7 @@ import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { pageMeta } from "@/lib/seo";
 import { JovanLink } from "@/components/marketing/jovan-link";
+import { linkedStore } from "@/lib/store";
 import { PLANS, TRIAL_DAYS, planByCode } from "@/lib/plans";
 import { formatDate } from "@/lib/format";
 import { BusinessForm, type BusinessSettingsData } from "@/components/settings/business-form";
@@ -114,7 +115,9 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?:
     });
   }
 
+  let store: string | null = null;
   if (tab === "billing") {
+    store = await linkedStore(business.id);
     const { data } = await supabase
       .from("subscriptions")
       .select("plan:plan_code, status, trial_ends_at, current_period_end")
@@ -239,7 +242,9 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ tab?:
                 <div className="rounded-xl border border-border bg-surface-2 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-faint">Trial / period</p>
                   <p className="mt-1 text-sm text-muted">
-                    {sub?.trial_ends_at
+                    {store
+                      ? `Free while ${store} is connected`
+                      : sub?.trial_ends_at
                       ? `Trial ends ${formatDate(sub.trial_ends_at)}`
                       : business.trial_ends_at
                         ? `Trial ends ${formatDate(business.trial_ends_at)}`

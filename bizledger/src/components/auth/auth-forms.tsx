@@ -84,10 +84,10 @@ export function SignUpForm() {
         </div>
 
         <div className="rounded-xl bg-slip-mint px-4 py-3 text-slip-ink">
-          <p className="font-semibold">Free with a JOVAN store</p>
+          <p className="font-semibold">₦0 a year with a JOVAN store</p>
           <p className="mt-0.5 text-sm leading-relaxed">
-            Sell on JOVAN and connect your store, and you do not pay for BizLedger.{" "}
-            <JovanLink className="font-semibold underline underline-offset-4">Open your store on JOVAN</JovanLink>, then carry on here.
+            Connect your store and you get all of BizLedger without the ₦50,000 a year. Your paid orders are written up for you. No store yet?{" "}
+            <JovanLink className="font-semibold underline underline-offset-4">Open one free</JovanLink>, then carry on here.
           </p>
         </div>
 

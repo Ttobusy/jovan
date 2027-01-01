@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { JovanLink } from "@/components/marketing/jovan-link";
 import { MarketingMenu } from "@/components/marketing/menu";
 import { Wordmark } from "@/components/shell/logo";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { COMPANY } from "@/content/company";
 
 const LINKS = [
+  { href: "/#free", label: "Free with JOVAN" },
   { href: "/demo", label: "Live demo" },
   { href: "/#connect", label: "How it links" },
   { href: "/pricing", label: "Pricing" },
@@ -19,13 +19,13 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-canvas">
       <a href="#main" className="sr-only z-[70] rounded-xl bg-paper px-4 py-3 font-semibold text-slip-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
       <p className="bg-slip-mint px-5 pt-2.5 text-center sm:pt-0 text-[15px] leading-snug text-slip-ink sm:px-8">
-        BizLedger is free with a JOVAN store.{" "}
-        <JovanLink className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Open your store on JOVAN</JovanLink>
+        Sell on JOVAN and BizLedger costs you ₦0, not ₦50,000 a year.{" "}
+        <Link href="/#free" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">See how it works</Link>
       </p>
       <header className="sticky top-0 z-40 bg-field text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-5 sm:px-8">
           <Link href="/" aria-label="BizLedger home" className="mr-auto"><Wordmark size={34} /></Link>
-          <nav aria-label="Main" className="hidden items-center md:flex">
+          <nav aria-label="Main" className="hidden items-center lg:flex">
             {LINKS.map((l) => <Link key={l.href} href={l.href} className="flex h-11 items-center px-3.5 text-[15px] font-medium text-white/90 hover:text-white hover:underline hover:underline-offset-[6px]">{l.label}</Link>)}
             <Link href="/login" className="flex h-11 items-center px-3.5 text-[15px] font-medium text-white/90 hover:text-white hover:underline hover:underline-offset-[6px]">Sign in</Link>
           </nav>

@@ -30,6 +30,7 @@ Schibsted Grotesk (`font-display`) for headings, big prices and stamps. Inter (`
 | Scene | What moves | What it says |
 |---|---|---|
 | Hero | The receipt prints | This is a receipt book |
+| Free with JOVAN (second section) | The yearly price is struck out for ₦0, then a JOVAN order writes itself into the books | Why it is free, and what you get |
 | One sale, four more books | The pad tilts and its copies come apart | One entry updates everything |
 | Name your bot | Slips slide in and get stamped | It drafts, you approve |
 | Last working day | A till roll moves sideways | It covers the whole day |

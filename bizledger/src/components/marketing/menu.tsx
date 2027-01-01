@@ -13,7 +13,7 @@ export function MarketingMenu({ links }: { links: Array<{ href: string; label: s
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button type="button" aria-expanded={open} aria-controls="site-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((v) => !v)} className="-mr-2.5 flex size-11 items-center justify-center">
         {open ? <X className="size-6" /> : <Menu className="size-6" />}
       </button>
